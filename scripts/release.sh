@@ -4,6 +4,10 @@
 #   scripts/release.sh pin VERSION     build every target, write shim/release.json
 #   scripts/release.sh verify          rebuild and refuse unless every sha256
 #                                      matches shim/release.json
+#   CDLOCK_DIST=DIR                    build into DIR instead of ./dist (the
+#                                      release workflow builds in an empty
+#                                      directory so the attested products are
+#                                      only these binaries)
 #   (The release workflow uploads in a separate job that holds the write
 #    token and builds nothing; see .github/workflows/release.yml.)
 #
@@ -11,8 +15,12 @@
 # its action will check, and CI's rebuild has to reproduce them byte for byte.
 set -euo pipefail
 
+# The exact toolchain, so a rebuild on any machine reproduces the pinned bytes
+# (go1.27.5 builds a different cdlock-verifier). go fetches it if missing.
+export GOTOOLCHAIN=go1.27.4
+
 root=$(cd "$(dirname "$0")/.." && pwd)
-out="$root/dist"
+out="${CDLOCK_DIST:-$root/dist}"
 targets="linux/amd64 linux/arm64 darwin/amd64 darwin/arm64"
 
 build() {
@@ -63,5 +71,5 @@ case "${1:-}" in
     echo "reproduced $version"
     ;;
   *)
-    sed -n '2,10p' "$0"; exit 2 ;;
+    sed -n '2,14p' "$0"; exit 2 ;;
 esac
