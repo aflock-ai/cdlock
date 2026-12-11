@@ -73,7 +73,7 @@ The lint refuses a missing or wildcard subject, a missing audience, a subject th
         with:
           mode: verify
           # ...
-          gate-pushgate-release: 6a4e31bc-a182-4cdf-a909-c4419377c802      # Pushgate policy release id
+          gate-pushgate-release: 0f0e3c2a-7b1d-4c5e-9a8f-2d4b6c8e0a1b      # Pushgate policy release id
           gate-ci-policy: ${{ vars.CDLOCK_CI_POLICY }}                    # signed cilock CI policy (DSSE)
           gate-ci-policy-signer: alice@example.com                         # who approved it with `cilock policy publish`
           archivista-token: ${{ secrets.CDLOCK_ARCHIVISTA_TOKEN }}

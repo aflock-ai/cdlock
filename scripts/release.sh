@@ -20,11 +20,11 @@ build() {
   mkdir -p "$out"
   for t in $targets; do
     local os=${t%/*} arch=${t#*/}
-    CGO_ENABLED=0 GOOS=$os GOARCH=$arch go build -trimpath \
+    CGO_ENABLED=0 GOOS=$os GOARCH=$arch go build -trimpath -buildvcs=false \
       -ldflags "-s -w -buildid= -X main.version=$version" \
       -o "$out/cdlock_${os}_${arch}" "$root/cmd/cdlock"
   done
-  CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath \
+  CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -buildvcs=false \
     -ldflags "-s -w -buildid= -X main.version=$version" \
     -o "$out/cdlock-verifier_linux_amd64" "$root/cmd/cdlock-verifier"
 }

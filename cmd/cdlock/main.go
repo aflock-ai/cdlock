@@ -35,7 +35,7 @@ const usage = `cdlock: secure-by-default deploy workflows in GitHub Actions synt
   cdlock transpose -to workflow POLICY
   cdlock refine -policy SIGNED [-format text|json] WORKFLOW
   cdlock digest IMAGE.tar
-  cdlock trust [-environment NAME] [-format text|json] ROLE.json...   (AWS role trust policy or get-role output)
+  cdlock trust [-environment NAME] [-repo OWNER/NAME] [-skip-non-trust] [-format text|json] ROLE.json...   (AWS role trust policy or get-role output)
   cdlock trust generate -repo OWNER/NAME -environment NAME -account ID [-format json|terraform|cloudformation]
   cdlock version
 

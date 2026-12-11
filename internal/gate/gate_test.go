@@ -47,10 +47,10 @@ func testTrust(t *testing.T) Trust {
 var good = Pushgate{
 	Commit:       "ef211576a0e1c2d3b4a5f60718293a4b5c6d7e8f",
 	Repository:   "testifysec/judge",
-	RepositoryID: "648234269",
-	Release:      "6a4e31bc-a182-4cdf-a909-c4419377c802",
+	RepositoryID: "123456789",
+	Release:      "0f0e3c2a-7b1d-4c5e-9a8f-2d4b6c8e0a1b",
 	PolicyDigest: "d961fab5526bb584a8411ec6dddb56e0f6692e46cb0c29204b017e5b1a20c736",
-	Tenant:       "bb84a7e4-9ce3-434b-a0c6-d9e6e247ec16",
+	Tenant:       "3c9d5e7f-1a2b-4c6d-8e0f-a1b2c3d4e5f6",
 }
 
 func verdict() map[string]any {
@@ -58,7 +58,7 @@ func verdict() map[string]any {
 		"verificationResult": "PASSED",
 		"commit":             good.Commit,
 		"repository":         "github.com/testifysec/judge",
-		"repository_id":      "648234269",
+		"repository_id":      "123456789",
 		"tenant":             good.Tenant,
 		"policy": map[string]any{
 			"uri":    "https://pushgate.dev/policy/release/" + good.Release,

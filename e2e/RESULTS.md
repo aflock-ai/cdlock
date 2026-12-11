@@ -1,6 +1,6 @@
 # End-to-end results, 2026-12-11
 
-Real evidence signed by cilock (keyless, the agent-dfw1 platform agent's SPIFFE identity under the TestifySec Platform Fulcio CA, platform TSA) and stored in the TestifySec platform's Archivista. Policies written with the scripts here and signed with a local P-256 key (`cilock sign -k ... --offline`). Verified with `cdlock-verifier` built from this branch, and with `cilock verify` where noted.
+Real evidence signed by cilock (keyless, an enrolled platform agent's SPIFFE identity on a build host under the TestifySec Platform Fulcio CA, platform TSA) and stored in the TestifySec platform's Archivista. Policies written with the scripts here and signed with a local P-256 key (`cilock sign -k ... --offline`). Verified with `cdlock-verifier` built from this branch, and with `cilock verify` where noted.
 
 ## The pipeline that produced the evidence
 

@@ -35,6 +35,13 @@ jobs:
           python3 -I site/build_examples.py /tmp/findings.json
           python3 -I site/build_additions.py
           git diff --exit-code site/public/index.html
+      - id: pinned
+        name: this runner reproduces the pinned release sha256s
+        run: |
+          if [ -n "$(jq -r '.version // ""' shim/release.json)" ]; then
+            scripts/release.sh verify
+            mv dist dist-pinned
+          fi
       - id: reproducible
         name: release builds reproduce
         run: |
