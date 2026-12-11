@@ -171,6 +171,12 @@
     if (!ex) return;
     var list = Array.prototype.slice.call(ex.querySelectorAll('[role="tab"]'));
     ex.classList.add('tabs-on');
+    // Narrow screens pick the target from a native select.
+    var sel = ex.querySelector('.ex-select select');
+    if (sel) sel.addEventListener('change', function () {
+      var t = document.getElementById('tab-' + sel.value);
+      if (t) select(t, false);
+    });
     function select(t, focus) {
       list.forEach(function (o) {
         var on = o === t;
@@ -181,15 +187,15 @@
         if (p) p.classList.toggle('active', on);
       });
       document.dispatchEvent(new CustomEvent('cdlock:tab'));
-      if (focus) t.focus();
-      t.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      if (focus) { t.focus(); t.scrollIntoView({ block: 'nearest' }); }
+      if (sel && sel.value !== t.id.slice(4)) sel.value = t.id.slice(4);
     }
     list.forEach(function (t, i) {
       t.addEventListener('click', function () { select(t, false); });
       t.addEventListener('keydown', function (e) {
         var j = null;
-        if (e.key === 'ArrowRight') j = (i + 1) % list.length;
-        if (e.key === 'ArrowLeft') j = (i - 1 + list.length) % list.length;
+        if (e.key === 'ArrowRight' || e.key === 'ArrowDown') j = (i + 1) % list.length;
+        if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') j = (i - 1 + list.length) % list.length;
         if (e.key === 'Home') j = 0;
         if (e.key === 'End') j = list.length - 1;
         if (j !== null) { e.preventDefault(); select(list[j], true); }
