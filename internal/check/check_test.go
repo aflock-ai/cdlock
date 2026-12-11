@@ -8,7 +8,6 @@ import (
 	"testing"
 
 	"github.com/aflock-ai/cdlock/internal/diag"
-	"github.com/aflock-ai/cdlock/internal/workflow"
 )
 
 // header reads "# profile: x" and "# expect: a, b" from a fixture.
@@ -38,11 +37,7 @@ func header(t *testing.T, data []byte) (Profile, []string) {
 
 // Run parses and checks one file.
 func run(path string, data []byte, prof Profile) []diag.Finding {
-	w, fs := workflow.Parse(path, data)
-	if w != nil {
-		fs = append(fs, Workflow(w, prof)...)
-	}
-	diag.Sort(fs)
+	_, fs := File(path, data, prof)
 	return fs
 }
 

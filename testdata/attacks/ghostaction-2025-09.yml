@@ -1,7 +1,7 @@
 # GhostAction, 2025-09: a stolen write token pushed a workflow that posted
 # every repository secret to an attacker endpoint.
 # profile: github
-# expect: expression-unknown, permissions-missing, run-interpolation, secrets-reference
+# expect: permissions-missing, run-interpolation, secrets-reference
 on: push
 jobs:
   security:

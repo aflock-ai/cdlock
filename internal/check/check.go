@@ -52,6 +52,29 @@ func (c *checker) refuse(line int, code, format string, a ...any) {
 	c.fs = append(c.fs, diag.Finding{Code: code, Message: fmt.Sprintf(format, a...), File: c.w.Path, Line: line})
 }
 
+// File parses a workflow and runs every rule for profile, returning the
+// workflow (nil if it did not parse) and all findings, sorted. The github
+// profile lints workflows as GitHub runs them, so it drops the findings that
+// only say a key, context or function GitHub accepts is outside the cdlock
+// subset (key-not-in-subset, expression-unknown); its security rules stay.
+func File(path string, data []byte, profile Profile) (*workflow.Workflow, []diag.Finding) {
+	w, fs := workflow.Parse(path, data)
+	if w != nil {
+		fs = append(fs, Workflow(w, profile)...)
+	}
+	if profile == GitHub {
+		kept := fs[:0]
+		for _, f := range fs {
+			if f.Code != "key-not-in-subset" && f.Code != "expression-unknown" {
+				kept = append(kept, f)
+			}
+		}
+		fs = kept
+	}
+	diag.Sort(fs)
+	return w, fs
+}
+
 // Workflow runs every rule for profile and returns the findings, sorted.
 func Workflow(w *workflow.Workflow, profile Profile) []diag.Finding {
 	c := &checker{w: w, profile: profile}
