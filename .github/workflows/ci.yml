@@ -34,6 +34,11 @@ jobs:
           go run ./cmd/cdlock check -profile github -format json examples/*/github.yml > /tmp/findings.json || true
           python3 -I site/build_examples.py /tmp/findings.json
           git diff --exit-code site/public/index.html
+      - id: wasm
+        name: the browser checker on cdlock.dev is built from this tree
+        run: |
+          scripts/build-wasm.sh
+          git diff --exit-code site/public/check
       - id: release-policy
         name: the release policy body matches release/make-policy.py
         run: |
