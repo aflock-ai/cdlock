@@ -85,7 +85,7 @@ The lint refuses a missing or wildcard subject, a missing audience, a subject th
 - The gate runs the verifier binary, so it needs a linux/amd64 runner, and reading evidence needs `archivista-token`.
 - A Pushgate verdict names the commit that was pushed. If your landing process rewrites commits (a rebase or merge on landing), the commit on your default branch has no verdict of its own, and the gate refuses it.
 
-By default the Action runs under cilock, signs an attestation of the result with the platform's keyless signing, and stores it in the TestifySec platform. `attest: "false"` turns that off. `platform-url` points at a self-hosted platform.
+By default (`attest: auto`) the Action signs an attestation of the result with the platform's keyless signing and stores it in the TestifySec platform when the repository is enrolled there (bound to a product); otherwise it runs the check unsigned and says how to enroll. `attest: "true"` requires signing; `attest: "false"` turns it off. `platform-url` points at a self-hosted platform.
 
 Pin the action to a commit. The commit pins the binary: `shim/release.json` carries the sha256 of every release asset, and the action refuses a download that differs. No release is published yet.
 

@@ -101,11 +101,13 @@ inputs:
     default: ""
   attest:
     description: >-
-      Run the check under cilock and sign an attestation of the result, stored
-      in the TestifySec platform. Needs `permissions: id-token: write` on the
-      job. Set "false" to opt out; the check then runs with no signing and
-      nothing leaves the runner.
-    default: "true"
+      Sign an attestation of the result with cilock and store it in the
+      TestifySec platform. "auto" (the default) signs when the platform says
+      this repository is enrolled (bound to a product) and otherwise runs the
+      check unsigned with one notice; "true" always signs and fails if the
+      platform refuses; "false" never signs, and nothing leaves the runner.
+      Signing needs `permissions: id-token: write` on the job.
+    default: "auto"
   platform-url:
     description: "TestifySec platform URL used when attest is true. Self-hosted platforms override this."
     default: "https://platform.testifysec.com"
@@ -150,6 +152,15 @@ runs:
         CDLOCK_ARCHIVISTA_TOKEN: ${{ inputs.archivista-token }}
       run: bash "$ACTION_PATH/shim/gate.sh"
 
+    - id: attestmode
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        CDLOCK_ATTEST: ${{ inputs.attest }}
+        CDLOCK_PLATFORM_URL: ${{ inputs.platform-url }}
+        CDLOCK_PRODUCT: ${{ inputs.product }}
+      run: bash "$ACTION_PATH/shim/attest-mode.sh"
+
     - id: role
       if: ${{ inputs.mode == 'trust' && inputs.role-arn != '' }}
       shell: bash
@@ -161,7 +172,7 @@ runs:
         echo "CDLOCK_ROLE_FILE=$RUNNER_TEMP/cdlock-role.json" >> "$GITHUB_ENV"
 
     - id: attested
-      if: ${{ inputs.attest == 'true' }}
+      if: ${{ steps.attestmode.outputs.attest == 'true' }}
       # cilock-action v4.12.0. Pinned by commit; first-party, so it is exempt
       # from the 7-day dependency cooldown cdlock recommends for third parties.
       uses: aflock-ai/cilock-action@833376bce2d638e8b3b3379d2937158953b27cae
@@ -190,7 +201,7 @@ runs:
         git-allow-subdirectory: "true"
 
     - id: plain
-      if: ${{ inputs.attest != 'true' }}
+      if: ${{ steps.attestmode.outputs.attest != 'true' }}
       shell: bash
       env:
         ACTION_PATH: ${{ github.action_path }}
