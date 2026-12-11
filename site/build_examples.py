@@ -759,6 +759,41 @@ def mix(slug, plan, scenes, total):
     return cues
 
 
+def standalone(svg, cues, total):
+    """The film as a self-contained, self-playing SVG for the README (GitHub
+    shows a README's SVG as an image: no page CSS, no script, no audio). The
+    site's GitHub-film styles are embedded with a dark variant, and the
+    narration is burned in as subtitles."""
+    css = open(os.path.join(ROOT, "site", "public", "style.css")).read()
+    a = css.index(".ghf { display: block;")
+    b = css.index(".exw-src { margin: 0;")
+    rules = css[a:b]
+    rules = re.sub(r"\.ghf-m \{ display: none; \}\n@media \(max-width: 640px\) \{[^}]*\}[^}]*\}\n", "", rules)
+    root = re.search(r":root \{ (--gh-bg:.*?) \}", css, re.S).group(1)
+    dark = re.search(r"\.dark \{ (--gh-bg:.*?) \}", css, re.S).group(1)
+    fonts = "--sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif; --mono: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace; --cap-bg: #f6f8fa; --cap-ink: #1f2328;"
+    style = (f"svg.ghf {{ {fonts} {root} }}\n@media (prefers-color-scheme: dark) {{ svg.ghf {{ {dark} --cap-bg: #151b23; --cap-ink: #f0f6fc; }} }}\n"
+             + rules + "\n.cap-bg { fill: var(--cap-bg); } .cap { fill: var(--cap-ink); font-size: 16px; }\n")
+    m = re.match(r'<svg class="ghf ghf-d" data-t="[^"]*" viewBox="0 0 (\d+) (\d+)"', svg)
+    w, h = int(m.group(1)), int(m.group(2))
+    hh = h + 64
+    kt = lambda x: f"{min(max(x / total, 0), 1):.4f}"
+    caps = [f'<rect class="cap-bg" x="0" y="{h + 6}" width="{w}" height="58" rx="10"/>']
+    for k, (start, end, text) in enumerate(cues):
+        lines = wrap(text, 104)
+        nxt = cues[k + 1][0] - 0.2 if k + 1 < len(cues) else total - 0.3
+        a2, b2 = start, min(end + 0.4, nxt)
+        anim = (f'<animate attributeName="opacity" dur="{total}s" repeatCount="indefinite" '
+                f'keyTimes="0;{kt(a2)};{kt(a2 + 0.15)};{kt(b2)};{kt(min(b2 + 0.15, total))};1" values="0;0;1;1;0;0"/>')
+        y0 = h + 35 - (len(lines) - 1) * 10
+        body = "".join(f'<text class="cap" x="{w / 2:.0f}" y="{y0 + i * 21}" text-anchor="middle">{html.escape(l)}</text>' for i, l in enumerate(lines))
+        caps.append(f'<g opacity="0">{anim}{body}</g>')
+    inner = svg[svg.index(">") + 1:svg.rindex("</svg>")]
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" class="ghf" viewBox="0 0 {w} {hh}" width="{w}" height="{hh}" role="img" '
+            f'aria-label="cdlock on a pull request: check refuses the deploy workflow, the hardening commit passes, the deploy gate verifies signed evidence, and the cluster admits only the signed image">'
+            f'<style>{style}</style>{inner}{"".join(caps)}</svg>')
+
+
 def chrome(label):
     """Text a film may show that is not recorded: its title and station labels."""
     return {label, "recorded run", "✓", "✕"} | {a[i] for a in ACTS for i in (1, 2, 3)}
@@ -849,6 +884,8 @@ def main():
         when = time.strftime("%Y-%m-%d", time.gmtime(header["timestamp"]))
         mm = lambda x: f"{int(x) // 60}:{int(x) % 60:02d}"
         transcript = "".join(f"<p>{html.escape(' '.join(c[2] for c in cues if scenes[k] <= c[0] < (scenes[k + 1] if k + 1 < len(scenes) else 1e9)))}</p>" for k in range(len(scenes)))
+        if slug == "kubernetes":
+            open(os.path.join(ROOT, "site", "public", "walkthrough-kubernetes.svg"), "w").write(standalone(d, cues, total))
         films[slug] = f'''<div class="wp" data-t="{total}" data-cues="{html.escape(json.dumps(cues))}">
   <div class="wp-stage">{d}{m}</div>
   <p class="wp-cap" aria-hidden="true"></p>
