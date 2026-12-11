@@ -1,0 +1,19 @@
+# The Fly.io continuous-deployment guide: a never-expiring deploy token in a repository secret, flyctl from a branch-pinned action, Fly builds the checked-out source.
+# profile: github
+# expect: checkout-persist-credentials, permissions-missing, secrets-reference, uses-unpinned
+name: Fly Deploy
+on:
+  push:
+    branches:
+      - main
+jobs:
+  deploy:
+    name: Deploy app
+    runs-on: ubuntu-latest
+    concurrency: deploy-group
+    steps:
+      - uses: actions/checkout@v4
+      - uses: superfly/flyctl-actions/setup-flyctl@master
+      - run: flyctl deploy --remote-only
+        env:
+          FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}

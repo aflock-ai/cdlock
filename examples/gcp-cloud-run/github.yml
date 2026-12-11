@@ -1,0 +1,29 @@
+# profile: github
+# expect: checkout-persist-credentials, deploy-checkout, uses-unpinned
+name: deploy service to cloud run
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - id: checkout
+        uses: actions/checkout@v4
+      - id: auth
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/123/locations/global/workloadIdentityPools/github/providers/github
+          service_account: deployer@example-prod.iam.gserviceaccount.com
+      - id: deploy
+        uses: google-github-actions/deploy-cloudrun@v2
+        with:
+          service: svc
+          region: us-central1
+          source: .
