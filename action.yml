@@ -1,0 +1,90 @@
+name: "cdlock"
+description: "Secure-by-default deploy workflows in GitHub Actions syntax: check, transpose to a signed policy, refuse widenings"
+author: "Aflock AI"
+branding:
+  icon: "lock"
+  color: "blue"
+
+inputs:
+  paths:
+    description: >-
+      Workflow files or directories to check, separated by spaces. Directories
+      contribute the .yml and .yaml files directly inside them.
+    default: ".cdlock/workflows"
+  profile:
+    description: >-
+      Rule set. `cdlock` is the full subset run by cdlock runners. `github`
+      lints ordinary GitHub Actions deploy workflows with the same injection,
+      trigger, pinning, cache and credential rules.
+    default: "cdlock"
+  policy:
+    description: >-
+      Path to the signed policy (JSON or DSSE envelope). When set, each
+      workflow is transposed and compared with it, and any widening or missing
+      step fails the run. cdlock does not verify the envelope signature; check
+      it with cilock first, and read it from a ref the change under test
+      cannot edit.
+    default: ""
+  attest:
+    description: >-
+      Run the check under cilock and sign an attestation of the result, stored
+      in the TestifySec platform. Needs `permissions: id-token: write` on the
+      job. Set "false" to opt out; the check then runs with no signing and
+      nothing leaves the runner.
+    default: "true"
+  platform-url:
+    description: "TestifySec platform URL used when attest is true. Self-hosted platforms override this."
+    default: "https://platform.testifysec.com"
+  product:
+    description: "Platform product UUID, only when this repository maps to more than one product."
+    default: ""
+
+outputs:
+  report:
+    description: "Path to the JSON report (findings and the files checked)."
+    value: ${{ steps.paths.outputs.report }}
+
+runs:
+  using: "composite"
+  steps:
+    - id: paths
+      shell: bash
+      run: echo "report=$RUNNER_TEMP/cdlock-report.json" >> "$GITHUB_OUTPUT"
+
+    - id: install
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+      run: bash "$ACTION_PATH/shim/install.sh"
+
+    - id: attested
+      if: ${{ inputs.attest == 'true' }}
+      # cilock-action v4.12.0. Pinned by commit; first-party, so it is exempt
+      # from the 7-day dependency cooldown cdlock recommends for third parties.
+      uses: aflock-ai/cilock-action@833376bce2d638e8b3b3379d2937158953b27cae
+      env:
+        CDLOCK_PATHS: ${{ inputs.paths }}
+        CDLOCK_PROFILE: ${{ inputs.profile }}
+        CDLOCK_POLICY: ${{ inputs.policy }}
+        CDLOCK_REPORT: ${{ steps.paths.outputs.report }}
+      with:
+        step: cdlock-check
+        argv: |
+          bash
+          ${{ github.action_path }}/shim/run.sh
+        platform-url: ${{ inputs.platform-url }}
+        product: ${{ inputs.product }}
+        product-include-glob: "cdlock-report.json"
+        workingdir: ${{ runner.temp }}
+        git-allow-subdirectory: "true"
+
+    - id: plain
+      if: ${{ inputs.attest != 'true' }}
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        CDLOCK_PATHS: ${{ inputs.paths }}
+        CDLOCK_PROFILE: ${{ inputs.profile }}
+        CDLOCK_POLICY: ${{ inputs.policy }}
+        CDLOCK_REPORT: ${{ steps.paths.outputs.report }}
+      run: bash "$ACTION_PATH/shim/run.sh"
