@@ -23,6 +23,13 @@ inputs:
   environment:
     description: "trust mode: the GitHub environment the role must be pinned to."
     default: ""
+  repo:
+    description: >-
+      trust mode with paths: the OWNER/NAME the trust policies must name.
+      Defaults to this repository; `any` skips the check, for an
+      infrastructure repository that holds roles for several repositories.
+      With role-arn the role must always trust this repository.
+    default: ""
   digest:
     description: "verify mode: the artifact to deploy, as sha256:<hex> or repo@sha256:<hex>."
     default: ""
@@ -111,6 +118,7 @@ runs:
         CDLOCK_PLATFORM_URL: ${{ inputs.platform-url }}
         CDLOCK_ARCHIVISTA_TOKEN: ${{ inputs.archivista-token }}
         CDLOCK_ENVIRONMENT: ${{ inputs.environment }}
+        CDLOCK_REPO: ${{ inputs.repo }}
       with:
         step: cdlock-${{ inputs.mode }}
         argv: |
@@ -137,4 +145,5 @@ runs:
         CDLOCK_PLATFORM_URL: ${{ inputs.platform-url }}
         CDLOCK_ARCHIVISTA_TOKEN: ${{ inputs.archivista-token }}
         CDLOCK_ENVIRONMENT: ${{ inputs.environment }}
+        CDLOCK_REPO: ${{ inputs.repo }}
       run: bash "$ACTION_PATH/shim/run.sh"

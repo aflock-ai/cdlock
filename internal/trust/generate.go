@@ -93,7 +93,7 @@ data "aws_iam_policy_document" "{{.Name}}_trust" {
 }
 
 resource "aws_iam_role" "{{.Name}}" {
-  name                 = "{{.Name}}"
+  name                 = "{{.RoleName}}"
   assume_role_policy   = data.aws_iam_policy_document.{{.Name}}_trust.json
   max_session_duration = 3600
 }
@@ -105,7 +105,7 @@ Resources:
   DeployRole:
     Type: AWS::IAM::Role
     Properties:
-      RoleName: {{.Name}}
+      RoleName: {{.RoleName}}
       MaxSessionDuration: 3600
       AssumeRolePolicyDocument:
         Version: "2012-10-17"
@@ -125,13 +125,14 @@ func (g Generate) render(t *template.Template) ([]byte, error) {
 	if err := g.validate(); err != nil {
 		return nil, err
 	}
-	// Terraform names may not start with a digit; the prefix keeps them valid.
+	// Terraform labels may not start with a digit or hold hyphens; the prefix
+	// keeps them valid. The IAM role itself is named with hyphens.
 	name := "deploy_" + regexp.MustCompile(`[^a-z0-9]+`).ReplaceAllString(
 		strings.ToLower(g.Repo[strings.Index(g.Repo, "/")+1:]+"_"+g.Environment), "_")
 	var b bytes.Buffer
 	err := t.Execute(&b, map[string]string{
 		"Repo": g.Repo, "Environment": g.Environment, "Provider": g.provider(),
-		"Subject": g.subject(), "Name": name,
+		"Subject": g.subject(), "Name": name, "RoleName": strings.ReplaceAll(name, "_", "-"),
 	})
 	return b.Bytes(), err
 }

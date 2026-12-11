@@ -37,7 +37,7 @@ jobs:
           profile: github
 ```
 
-**Verify** in the deploy job, before any credential exists. The deploy job checks out nothing and builds nothing; its first step checks the artifact's build evidence against your signed policy, then it takes a short OIDC credential for one role and makes one call. `examples/hardened-github/deploy.yml` is the full workflow, and tests keep it clean.
+**Verify** in the deploy job, before it takes a cloud credential. The deploy job checks out nothing and builds nothing; its first step checks the artifact's build evidence against your signed policy, then it takes a short OIDC credential for one role and makes one call. `examples/hardened-github/deploy.yml` is the full workflow, and tests keep it clean.
 
 ```yaml
   deploy:
@@ -51,6 +51,7 @@ jobs:
           digest: ${{ needs.build.outputs.digest }}
           policy: ${{ vars.CDLOCK_PRODUCTION_POLICY }}   # organization variables: a pull request can't change them
           policy-key: ${{ vars.CDLOCK_POLICY_KEY }}
+          archivista-token: ${{ secrets.CDLOCK_ARCHIVISTA_TOKEN }}   # if your platform's Archivista requires one
       - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e
         with: { role-to-assume: arn:aws:iam::123456789012:role/deploy-api-production, role-duration-seconds: "900", aws-region: us-east-1 }
       - env: { DIGEST: "${{ needs.build.outputs.digest }}" }
@@ -60,10 +61,10 @@ jobs:
 **Trust**: every role a GitHub job assumes through OIDC needs a trust policy, and hand-written ones are where most leaks start. cdlock writes it, checks it, and re-checks the live one at deploy time:
 
 - `cdlock trust generate -repo acme/api -environment production -account 123456789012 -format terraform` writes the role's trust policy as JSON, Terraform or CloudFormation: only that repository's jobs in that environment can assume it. Tests lint every generated policy with the same rules.
-- `mode: trust` with `paths:` lints trust policies committed with your infrastructure code.
-- `mode: trust` with `role-arn:` in the deploy job reads the role's live trust policy (it needs `iam:GetRole` on that one role) and stops the deploy if someone loosened it in the console. `examples/hardened-github` shows it, with the role's permission policy.
+- `mode: trust` with `paths:` lints trust policies committed with your infrastructure code. Files with no `Principal` (permission policies) are skipped. The policies must name this repository; an infrastructure repository that holds roles for several repositories sets `repo: any` (or `repo: OWNER/NAME`).
+- `mode: trust` with `role-arn:` in the deploy job reads the role's live trust policy (it needs `iam:GetRole` on that one role) and stops the deploy if someone loosened it in the console, or if it trusts a repository other than the one running the job. `examples/hardened-github` shows it, with the role's permission policy.
 
-The lint refuses a missing or wildcard subject, a missing audience, and a subject that does not pin the deploy environment. Kubernetes deployed by Flux needs none of this: CI holds no cluster credential at all.
+The lint refuses a missing or wildcard subject, a missing audience, a subject that names another repository, and a subject that does not pin the deploy environment. Kubernetes deployed by Flux needs none of this: CI holds no cluster credential at all.
 
 By default the Action runs under cilock, signs an attestation of the result with the platform's keyless signing, and stores it in the TestifySec platform. `attest: "false"` turns that off. `platform-url` points at a self-hosted platform.
 

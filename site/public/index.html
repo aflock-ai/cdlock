@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>cdlock: lock down continuous deployment</title>
-<meta name="description" content="cdlock is a GitHub Action and an in-cluster verifier. It refuses the deploy patterns attackers used to steal credentials, verifies every artifact against a signed policy before any credential exists, pins cloud roles to one environment, and admits only verified images.">
+<meta name="description" content="cdlock is a GitHub Action and an in-cluster verifier. It refuses the deploy patterns attackers used to steal credentials, verifies every artifact against a signed policy before the deploy takes a cloud credential, pins cloud roles to one environment, and admits only verified images.">
 <meta name="theme-color" content="#1a1d21">
 <meta property="og:title" content="cdlock: lock down continuous deployment">
 <meta property="og:description" content="Four checks between a pull request and production: check, verify, trust, admit.">
@@ -179,9 +179,9 @@
       <div class="step-copy">
         <span class="step-n" aria-hidden="true">02</span>
         <span class="eyebrow">First step of the deploy job</span>
-        <h3>Verify proves the artifact before any credential exists.</h3>
+        <h3>Verify proves the artifact before the job takes a cloud credential.</h3>
         <p>The deploy job's first step checks the image digest's build evidence against your signed policy, with the same verifier your cluster runs. No evidence, no deploy. Then the job checks out nothing, builds nothing, and takes a 15 minute credential for one role.</p>
-        <p class="note">The policy and its key come from organization variables, so a pull request can't swap them.</p>
+        <p class="note">The policy and its key come from organization variables, so a pull request can't swap them. The job can already mint an OIDC token at this step, which is why the role's trust policy matters (step 03).</p>
       </div>
       <div class="step-art">
         <div class="sample-terminal code-card reveal" role="region" aria-label="A hardened deploy job">
@@ -197,6 +197,7 @@
           <span class="k">digest</span>: ${{ needs.build.outputs.digest }}
           <span class="k">policy</span>: ${{ vars.CDLOCK_PRODUCTION_POLICY }}
           <span class="k">policy-key</span>: ${{ vars.CDLOCK_POLICY_KEY }}
+          <span class="k">archivista-token</span>: ${{ secrets.CDLOCK_ARCHIVISTA_TOKEN }}
       - <span class="k">uses</span>: aws-actions/configure-aws-credentials@dc15517…
         <span class="k">with</span>: { <span class="k">role-to-assume</span>: …/deploy-api-production,
                 <span class="k">role-duration-seconds</span>: "900" }
@@ -217,9 +218,9 @@
       <div class="step-copy">
         <span class="step-n" aria-hidden="true">03</span>
         <span class="eyebrow">The cloud role</span>
-        <h3>Trust pins the role to one environment, and keeps it there.</h3>
+        <h3>Trust pins the role to one repository and environment, and keeps it there.</h3>
         <p>An OIDC role is only as narrow as its trust policy. One wildcard in the subject and any branch, pull request or repository in the org can assume it. cdlock writes the policy for you, lints it in CI, and re-reads the live one before every deploy, in case someone loosened it in the console.</p>
-        <ul class="code-list"><li>trust-sub-wildcard</li><li>trust-sub-environment</li><li>trust-aud-missing</li><li>trust-no-github</li></ul>
+        <ul class="code-list"><li>trust-sub-wildcard</li><li>trust-sub-repo</li><li>trust-sub-environment</li><li>trust-aud-missing</li><li>trust-no-github</li></ul>
         <p class="note">AWS today, as JSON, Terraform or CloudFormation. GCP and Azure next.</p>
       </div>
       <div class="step-art">

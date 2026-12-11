@@ -390,6 +390,8 @@ func cmdTrust(args []string, stdout io.Writer) (exit, error) {
 	}
 	fl := flag.NewFlagSet("trust", flag.ContinueOnError)
 	env := fl.String("environment", "", "the GitHub environment the role is for")
+	repo := fl.String("repo", "", "OWNER/NAME whose jobs may assume the role")
+	skip := fl.Bool("skip-non-trust", false, "skip files with no Principal (permission policies) instead of refusing them")
 	format := fl.String("format", "text", "text or json")
 	if err := fl.Parse(args); err != nil {
 		return 2, err
@@ -398,12 +400,20 @@ func cmdTrust(args []string, stdout io.Writer) (exit, error) {
 		return 2, errors.New("trust needs at least one trust policy file")
 	}
 	var all []diag.Finding
+	checked := 0
 	for _, p := range fl.Args() {
 		b, err := os.ReadFile(p)
 		if err != nil {
 			return 2, err
 		}
-		fs, err := trust.CheckAWS(p, b, trust.Options{Environment: *env})
+		if *skip && !trust.IsTrustPolicy(b) {
+			if *format != "json" {
+				fmt.Fprintf(stdout, "%s: skipped: no Principal, so not a trust policy\n", p)
+			}
+			continue
+		}
+		checked++
+		fs, err := trust.CheckAWS(p, b, trust.Options{Environment: *env, Repo: *repo})
 		if err != nil {
 			return 2, err
 		}
@@ -416,7 +426,10 @@ func cmdTrust(args []string, stdout io.Writer) (exit, error) {
 		for _, f := range all {
 			fmt.Fprintln(stdout, f)
 		}
-		fmt.Fprintf(stdout, "%d polic(ies), %d refusal(s)\n", fl.NArg(), len(all))
+		fmt.Fprintf(stdout, "%d polic(ies), %d refusal(s)\n", checked, len(all))
+	}
+	if checked == 0 {
+		return 2, errors.New("no trust policy among the files given")
 	}
 	if len(all) > 0 {
 		return 1, nil

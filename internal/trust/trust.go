@@ -23,6 +23,10 @@ type Options struct {
 	// Environment, when set, is the GitHub environment the role is for; the
 	// subject must name exactly it.
 	Environment string
+	// Repo, when set, is the OWNER/NAME whose jobs may assume the role; the
+	// subject must name exactly it (GitHub owner and repository names are
+	// case-insensitive).
+	Repo string
 }
 
 // CheckAWS lints one AWS trust policy.
@@ -51,8 +55,11 @@ func CheckAWS(file string, data []byte, o Options) ([]diag.Finding, error) {
 			refuse("trust-sub-missing", "%s: no %s:sub condition, so any repository on GitHub can assume this role", where, issuer)
 			continue
 		}
-		wild, noEnv := false, false
+		wild, noEnv, otherRepo := false, false, false
 		for _, v := range sub {
+			if o.Repo != "" && !pinsRepo(v.value, o.Repo) {
+				otherRepo = true
+			}
 			if v.like && strings.ContainsAny(v.value, "*?") {
 				wild = true
 			}
@@ -62,6 +69,9 @@ func CheckAWS(file string, data []byte, o Options) ([]diag.Finding, error) {
 		}
 		if wild {
 			refuse("trust-sub-wildcard", "%s: a wildcard subject lets other repositories, branches or pull requests assume this role", where)
+		}
+		if otherRepo {
+			refuse("trust-sub-repo", "%s: the subject must name repository %s (repo:%s:environment:NAME), so no other repository's jobs can assume this role", where, o.Repo, o.Repo)
 		}
 		if noEnv {
 			want := "a GitHub environment"
@@ -114,6 +124,28 @@ func exactly(vs []condValue, want string) bool {
 		}
 	}
 	return true
+}
+
+func pinsRepo(sub, repo string) bool {
+	return strings.HasPrefix(strings.ToLower(sub), "repo:"+strings.ToLower(repo)+":")
+}
+
+// IsTrustPolicy reports whether data is a policy document with at least one
+// statement naming a Principal. Identity (permission) policies have none, so
+// they can sit beside trust policies in a directory the Action lints.
+func IsTrustPolicy(data []byte) bool {
+	doc, err := policyDoc(data)
+	if err != nil {
+		return true // let CheckAWS report the parse error
+	}
+	for _, st := range list(doc["Statement"]) {
+		if m, ok := st.(map[string]any); ok {
+			if _, has := m["Principal"]; has {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 func pinsEnvironment(sub, env string) bool {

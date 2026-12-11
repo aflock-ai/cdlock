@@ -28,8 +28,13 @@ if [ "${CDLOCK_MODE:-check}" = trust ]; then
   envflag=()
   [ -n "${CDLOCK_ENVIRONMENT:-}" ] && envflag=(-environment "$CDLOCK_ENVIRONMENT")
   if [ -n "${CDLOCK_ROLE_FILE:-}" ]; then
-    exec "$bin" trust "${envflag[@]}" "$CDLOCK_ROLE_FILE"
+    # The role this job assumed must trust this repository, whatever the
+    # repo input says.
+    exec "$bin" trust "${envflag[@]}" -repo "${GITHUB_REPOSITORY:?}" "$CDLOCK_ROLE_FILE"
   fi
+  repo="${CDLOCK_REPO:-${GITHUB_REPOSITORY:-}}"
+  [ "$repo" = any ] && repo=""
+  [ -n "$repo" ] && envflag+=(-repo "$repo")
   files=()
   for p in "${paths[@]}"; do
     if [ -d "$p" ]; then
@@ -39,7 +44,7 @@ if [ "${CDLOCK_MODE:-check}" = trust ]; then
     fi
   done
   [ ${#files[@]} -gt 0 ] || { echo "::error title=cdlock::trust mode found no trust policy files in paths"; exit 2; }
-  exec "$bin" trust "${envflag[@]}" "${files[@]}"
+  exec "$bin" trust "${envflag[@]}" -skip-non-trust "${files[@]}"
 fi
 if [ "${CDLOCK_MODE:-check}" != check ]; then
   echo "::error title=cdlock::mode must be check, trust or verify"

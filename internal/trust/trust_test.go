@@ -64,3 +64,47 @@ func TestHardenedExampleTrustPolicy(t *testing.T) {
 		t.Fatalf("example trust policy refused: %v %v", fs, err)
 	}
 }
+
+func TestCheckAWSRepo(t *testing.T) {
+	doc := func(sub string) []byte {
+		return []byte(`{"Statement":[{"Effect":"Allow",` + fed + `,"Condition":{"StringEquals":{
+			"token.actions.githubusercontent.com:aud":"sts.amazonaws.com",
+			"token.actions.githubusercontent.com:sub":"` + sub + `"}}}]}`)
+	}
+	cases := []struct {
+		sub, repo string
+		want      []string
+	}{
+		{"repo:acme/api:environment:production", "acme/api", nil},
+		{"repo:Acme/API:environment:production", "acme/api", nil},
+		{"repo:other/x:environment:production", "acme/api", []string{"trust-sub-repo"}},
+		{"repo:acme/api-evil:environment:production", "acme/api", []string{"trust-sub-repo"}},
+		{"repo:other/x:environment:production", "", nil},
+	}
+	for _, c := range cases {
+		fs, err := CheckAWS("role.json", doc(c.sub), Options{Environment: "production", Repo: c.repo})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := diag.Codes(fs); !reflect.DeepEqual(got, c.want) {
+			t.Errorf("sub %q repo %q: got %v, want %v", c.sub, c.repo, got, c.want)
+		}
+	}
+}
+
+func TestIsTrustPolicy(t *testing.T) {
+	perm, err := os.ReadFile("../../examples/hardened-github/permissions-policy.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if IsTrustPolicy(perm) {
+		t.Error("the hardened example's permission policy was taken for a trust policy")
+	}
+	tp, err := os.ReadFile("../../examples/hardened-github/trust-policy.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !IsTrustPolicy(tp) {
+		t.Error("the hardened example's trust policy was not recognised")
+	}
+}

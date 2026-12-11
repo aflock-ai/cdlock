@@ -46,12 +46,13 @@ jobs:
       cancel-in-progress: false
     steps:
       - id: verify
-        uses: aflock-ai/cdlock@f03f2c4868df5071dd37375388eecddedf983dd6
+        uses: aflock-ai/cdlock@46e9e3a22268f57462fb6f96e11d54f2a8cfab9e
         with:
           mode: verify
           digest: ${{ needs.build.outputs.digest }}
           policy: ${{ vars.CDLOCK_PRODUCTION_POLICY }}
           policy-key: ${{ vars.CDLOCK_POLICY_KEY }}
+          archivista-token: ${{ secrets.CDLOCK_ARCHIVISTA_TOKEN }}
       - id: aws
         uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e
         with:
@@ -60,7 +61,7 @@ jobs:
           aws-region: us-east-1
       - id: trust
         name: refuse to deploy if the role's live trust policy was loosened
-        uses: aflock-ai/cdlock@8de7ffa026e88ffcdddc5f3049fa8aaf48f1fcee
+        uses: aflock-ai/cdlock@46e9e3a22268f57462fb6f96e11d54f2a8cfab9e
         with:
           mode: trust
           role-arn: arn:aws:iam::123456789012:role/deploy-api-production

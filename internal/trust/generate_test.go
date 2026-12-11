@@ -15,7 +15,7 @@ func TestGenerateLintsClean(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		fs, err := CheckAWS("generated.json", doc, Options{Environment: env})
+		fs, err := CheckAWS("generated.json", doc, Options{Environment: env, Repo: g.Repo})
 		if err != nil || len(fs) > 0 {
 			t.Fatalf("%s: generated policy refused: %v %v\n%s", env, fs, err, doc)
 		}
