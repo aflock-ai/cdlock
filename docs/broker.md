@@ -2,7 +2,7 @@
 
 Status: design, 2026-12-10. Not built. This expands DESIGN.md section 4.3.
 
-The broker executor is a closed-source, paid TestifySec product. What it must check is not: the work-order format and the verification rules in this document are the open specification, so customers and auditors can hold any implementation to them, and a customer can write their own executor.
+The broker executor is a closed-source, paid TestifySec product. Its decision is modelled in Lean in `formal/broker`, with the threat model and what is and is not proved. What it must check is not: the work-order format and the verification rules in this document are the open specification, so customers and auditors can hold any implementation to them, and a customer can write their own executor.
 
 ## Why it exists
 

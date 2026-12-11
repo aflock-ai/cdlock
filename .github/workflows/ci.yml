@@ -41,3 +41,16 @@ jobs:
           scripts/release.sh pin v0.0.0-ci >/dev/null
           mv dist dist-first
           scripts/release.sh verify
+  lean:
+    runs-on: ubuntu-latest
+    steps:
+      - id: checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: "false"
+      - id: lean
+        name: build the broker security model
+        uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee
+        with:
+          lake-package-directory: formal/broker
+
