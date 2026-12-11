@@ -27,7 +27,7 @@ jobs:
         name: cdlock checks its own workflows and examples
         run: |
           go run ./cmd/cdlock check -profile github -format github .github/workflows
-          go run ./cmd/cdlock check -format github examples/*/cdlock.yml testdata/valid
+          go run ./cmd/cdlock check -profile cdlock -format github examples/*/cdlock.yml testdata/valid
       - id: site-examples
         name: site examples match the examples and the checker
         run: |

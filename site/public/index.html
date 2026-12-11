@@ -455,7 +455,7 @@
         <button class="ex-tab active" role="tab" id="tab-kubernetes" aria-controls="ex-kubernetes" aria-selected="true" tabindex="0">Kubernetes</button><button class="ex-tab" role="tab" id="tab-gke" aria-controls="ex-gke" aria-selected="false" tabindex="-1">GKE</button><button class="ex-tab" role="tab" id="tab-helm" aria-controls="ex-helm" aria-selected="false" tabindex="-1">Helm</button><button class="ex-tab" role="tab" id="tab-aws-ecs" aria-controls="ex-aws-ecs" aria-selected="false" tabindex="-1">Amazon ECS</button><button class="ex-tab" role="tab" id="tab-aws-lambda" aria-controls="ex-aws-lambda" aria-selected="false" tabindex="-1">AWS Lambda</button><button class="ex-tab" role="tab" id="tab-elastic-beanstalk" aria-controls="ex-elastic-beanstalk" aria-selected="false" tabindex="-1">Elastic Beanstalk</button><button class="ex-tab" role="tab" id="tab-aws-s3-static-site" aria-controls="ex-aws-s3-static-site" aria-selected="false" tabindex="-1">Amazon S3</button><button class="ex-tab" role="tab" id="tab-gcp-cloud-run" aria-controls="ex-gcp-cloud-run" aria-selected="false" tabindex="-1">Cloud Run</button><button class="ex-tab" role="tab" id="tab-app-engine" aria-controls="ex-app-engine" aria-selected="false" tabindex="-1">App Engine</button><button class="ex-tab" role="tab" id="tab-azure-container-apps" aria-controls="ex-azure-container-apps" aria-selected="false" tabindex="-1">Azure Container Apps</button><button class="ex-tab" role="tab" id="tab-azure-app-service" aria-controls="ex-azure-app-service" aria-selected="false" tabindex="-1">Azure App Service</button><button class="ex-tab" role="tab" id="tab-cloudflare-workers" aria-controls="ex-cloudflare-workers" aria-selected="false" tabindex="-1">Cloudflare Workers</button><button class="ex-tab" role="tab" id="tab-vercel" aria-controls="ex-vercel" aria-selected="false" tabindex="-1">Vercel</button><button class="ex-tab" role="tab" id="tab-heroku" aria-controls="ex-heroku" aria-selected="false" tabindex="-1">Heroku</button><button class="ex-tab" role="tab" id="tab-fly-io" aria-controls="ex-fly-io" aria-selected="false" tabindex="-1">Fly.io</button><button class="ex-tab" role="tab" id="tab-terraform" aria-controls="ex-terraform" aria-selected="false" tabindex="-1">Terraform</button><button class="ex-tab" role="tab" id="tab-vm-systemd" aria-controls="ex-vm-systemd" aria-selected="false" tabindex="-1">VMs (systemd)</button>
       </div>
       <div class="ex-panel active" role="tabpanel" id="ex-kubernetes" aria-labelledby="tab-kubernetes">
-  <div class="ex-col ex-film"><div class="wp-slot" data-film="/films/kubernetes.html"><a class="wp-fallback" href="/films/kubernetes.html">Open the Kubernetes walkthrough</a></div>
+  <div class="ex-col ex-film"><div class="wp-slot" data-film="/films/kubernetes"><a class="wp-fallback" href="/films/kubernetes">Open the Kubernetes walkthrough</a></div>
 <p class="exw-src">Captured 2026-12-11 from a real pull request: cdlock check and the deploy gate ran on GitHub-hosted runners, cdlock built from the pull request's commit. Narration: ElevenLabs.
 <a href="https://github.com/aflock-ai/cdlock/tree/main/examples/kubernetes">The example on GitHub</a> · <a href="/casts/kubernetes.cast">terminal recording</a> · <a href="https://github.com/aflock-ai/cdlock/tree/main/site/walkthrough">how it was made</a></p></div>
   <div class="ex-col">
@@ -473,7 +473,7 @@
 <li><span class="ann-file">L23</span><span class="ann-code">uses-unpinned</span><span class="ann-msg">docker/build-push-action@v6 is not pinned to a full commit SHA; tags and branches move</span></li></ol>
   </div>
 </div><div class="ex-panel" role="tabpanel" id="ex-gke" aria-labelledby="tab-gke">
-  <div class="ex-col ex-film"><div class="wp-slot" data-film="/films/gke.html"><a class="wp-fallback" href="/films/gke.html">Open the GKE walkthrough</a></div>
+  <div class="ex-col ex-film"><div class="wp-slot" data-film="/films/gke"><a class="wp-fallback" href="/films/gke">Open the GKE walkthrough</a></div>
 <p class="exw-src">Captured 2026-12-11 from a real pull request: cdlock check and the deploy gate ran on GitHub-hosted runners, cdlock built from the pull request's commit. Narration: ElevenLabs.
 <a href="https://github.com/aflock-ai/cdlock/tree/main/examples/gke">The example on GitHub</a> · <a href="/casts/gke.cast">terminal recording</a> · <a href="https://github.com/aflock-ai/cdlock/tree/main/site/walkthrough">how it was made</a></p></div>
   <div class="ex-col">
@@ -488,7 +488,7 @@
 <li><span class="ann-file">L43</span><span class="ann-code">deploy-build</span><span class="ann-msg">a deploy job builds or installs nothing while it holds the credential; build in another job and hand over the artifact</span></li></ol>
   </div>
 </div><div class="ex-panel" role="tabpanel" id="ex-helm" aria-labelledby="tab-helm">
-  <div class="ex-col ex-film"><div class="wp-slot" data-film="/films/helm.html"><a class="wp-fallback" href="/films/helm.html">Open the Helm walkthrough</a></div>
+  <div class="ex-col ex-film"><div class="wp-slot" data-film="/films/helm"><a class="wp-fallback" href="/films/helm">Open the Helm walkthrough</a></div>
 <p class="exw-src">Captured 2026-12-11 from a real pull request: cdlock check and the deploy gate ran on GitHub-hosted runners, cdlock built from the pull request's commit. Narration: ElevenLabs.
 <a href="https://github.com/aflock-ai/cdlock/tree/main/examples/helm">The example on GitHub</a> · <a href="/casts/helm.cast">terminal recording</a> · <a href="https://github.com/aflock-ai/cdlock/tree/main/site/walkthrough">how it was made</a></p></div>
   <div class="ex-col">
@@ -505,7 +505,7 @@
 <li><span class="ann-file">L26</span><span class="ann-code">run-interpolation</span><span class="ann-msg">${{ }} in run: is expanded before the shell parses it; pass the value through env: and read &quot;$NAME&quot;</span></li></ol>
   </div>
 </div><div class="ex-panel" role="tabpanel" id="ex-aws-ecs" aria-labelledby="tab-aws-ecs">
-  <div class="ex-col ex-film"><div class="wp-slot" data-film="/films/aws-ecs.html"><a class="wp-fallback" href="/films/aws-ecs.html">Open the Amazon ECS walkthrough</a></div>
+  <div class="ex-col ex-film"><div class="wp-slot" data-film="/films/aws-ecs"><a class="wp-fallback" href="/films/aws-ecs">Open the Amazon ECS walkthrough</a></div>
 <p class="exw-src">Captured 2026-12-11 from a real pull request: cdlock check and the deploy gate ran on GitHub-hosted runners, cdlock built from the pull request's commit. Narration: ElevenLabs.
 <a href="https://github.com/aflock-ai/cdlock/tree/main/examples/aws-ecs">The example on GitHub</a> · <a href="/casts/aws-ecs.cast">terminal recording</a> · <a href="https://github.com/aflock-ai/cdlock/tree/main/site/walkthrough">how it was made</a></p></div>
   <div class="ex-col">
@@ -527,7 +527,7 @@
 <li><span class="ann-file">L33</span><span class="ann-code">uses-unpinned</span><span class="ann-msg">aws-actions/amazon-ecs-deploy-task-definition@v2 is not pinned to a full commit SHA; tags and branches move</span></li></ol>
   </div>
 </div><div class="ex-panel" role="tabpanel" id="ex-aws-lambda" aria-labelledby="tab-aws-lambda">
-  <div class="ex-col ex-film"><div class="wp-slot" data-film="/films/aws-lambda.html"><a class="wp-fallback" href="/films/aws-lambda.html">Open the AWS Lambda walkthrough</a></div>
+  <div class="ex-col ex-film"><div class="wp-slot" data-film="/films/aws-lambda"><a class="wp-fallback" href="/films/aws-lambda">Open the AWS Lambda walkthrough</a></div>
 <p class="exw-src">Captured 2026-12-11 from a real pull request: cdlock check and the deploy gate ran on GitHub-hosted runners, cdlock built from the pull request's commit. Narration: ElevenLabs.
 <a href="https://github.com/aflock-ai/cdlock/tree/main/examples/aws-lambda">The example on GitHub</a> · <a href="/casts/aws-lambda.cast">terminal recording</a> · <a href="https://github.com/aflock-ai/cdlock/tree/main/site/walkthrough">how it was made</a></p></div>
   <div class="ex-col">
@@ -545,7 +545,7 @@
 <li><span class="ann-file">L27</span><span class="ann-code">deploy-build</span><span class="ann-msg">a deploy job builds or installs nothing while it holds the credential; build in another job and hand over the artifact</span></li></ol>
   </div>
 </div><div class="ex-panel" role="tabpanel" id="ex-elastic-beanstalk" aria-labelledby="tab-elastic-beanstalk">
-  <div class="ex-col ex-film"><div class="wp-slot" data-film="/films/elastic-beanstalk.html"><a class="wp-fallback" href="/films/elastic-beanstalk.html">Open the Elastic Beanstalk walkthrough</a></div>
+  <div class="ex-col ex-film"><div class="wp-slot" data-film="/films/elastic-beanstalk"><a class="wp-fallback" href="/films/elastic-beanstalk">Open the Elastic Beanstalk walkthrough</a></div>
 <p class="exw-src">Captured 2026-12-11 from a real pull request: cdlock check and the deploy gate ran on GitHub-hosted runners, cdlock built from the pull request's commit. Narration: ElevenLabs.
 <a href="https://github.com/aflock-ai/cdlock/tree/main/examples/elastic-beanstalk">The example on GitHub</a> · <a href="/casts/elastic-beanstalk.cast">terminal recording</a> · <a href="https://github.com/aflock-ai/cdlock/tree/main/site/walkthrough">how it was made</a></p></div>
   <div class="ex-col">
@@ -566,7 +566,7 @@
 <li><span class="ann-file">L15</span><span class="ann-code">uses-unpinned</span><span class="ann-msg">einaregilsson/beanstalk-deploy@v22 is not pinned to a full commit SHA; tags and branches move</span></li></ol>
   </div>
 </div><div class="ex-panel" role="tabpanel" id="ex-aws-s3-static-site" aria-labelledby="tab-aws-s3-static-site">
-  <div class="ex-col ex-film"><div class="wp-slot" data-film="/films/aws-s3-static-site.html"><a class="wp-fallback" href="/films/aws-s3-static-site.html">Open the Amazon S3 walkthrough</a></div>
+  <div class="ex-col ex-film"><div class="wp-slot" data-film="/films/aws-s3-static-site"><a class="wp-fallback" href="/films/aws-s3-static-site">Open the Amazon S3 walkthrough</a></div>
 <p class="exw-src">Captured 2026-12-11 from a real pull request: cdlock check and the deploy gate ran on GitHub-hosted runners, cdlock built from the pull request's commit. Narration: ElevenLabs.
 <a href="https://github.com/aflock-ai/cdlock/tree/main/examples/aws-s3-static-site">The example on GitHub</a> · <a href="/casts/aws-s3-static-site.cast">terminal recording</a> · <a href="https://github.com/aflock-ai/cdlock/tree/main/site/walkthrough">how it was made</a></p></div>
   <div class="ex-col">
@@ -585,7 +585,7 @@
 <li><span class="ann-file">L20</span><span class="ann-code">uses-unpinned</span><span class="ann-msg">aws-actions/configure-aws-credentials@v4 is not pinned to a full commit SHA; tags and branches move</span></li></ol>
   </div>
 </div><div class="ex-panel" role="tabpanel" id="ex-gcp-cloud-run" aria-labelledby="tab-gcp-cloud-run">
-  <div class="ex-col ex-film"><div class="wp-slot" data-film="/films/gcp-cloud-run.html"><a class="wp-fallback" href="/films/gcp-cloud-run.html">Open the Cloud Run walkthrough</a></div>
+  <div class="ex-col ex-film"><div class="wp-slot" data-film="/films/gcp-cloud-run"><a class="wp-fallback" href="/films/gcp-cloud-run">Open the Cloud Run walkthrough</a></div>
 <p class="exw-src">Captured 2026-12-11 from a real pull request: cdlock check and the deploy gate ran on GitHub-hosted runners, cdlock built from the pull request's commit. Narration: ElevenLabs.
 <a href="https://github.com/aflock-ai/cdlock/tree/main/examples/gcp-cloud-run">The example on GitHub</a> · <a href="/casts/gcp-cloud-run.cast">terminal recording</a> · <a href="https://github.com/aflock-ai/cdlock/tree/main/site/walkthrough">how it was made</a></p></div>
   <div class="ex-col">
@@ -601,7 +601,7 @@
 <li><span class="ann-file">L22</span><span class="ann-code">uses-unpinned</span><span class="ann-msg">google-github-actions/deploy-cloudrun@v2 is not pinned to a full commit SHA; tags and branches move</span></li></ol>
   </div>
 </div><div class="ex-panel" role="tabpanel" id="ex-app-engine" aria-labelledby="tab-app-engine">
-  <div class="ex-col ex-film"><div class="wp-slot" data-film="/films/app-engine.html"><a class="wp-fallback" href="/films/app-engine.html">Open the App Engine walkthrough</a></div>
+  <div class="ex-col ex-film"><div class="wp-slot" data-film="/films/app-engine"><a class="wp-fallback" href="/films/app-engine">Open the App Engine walkthrough</a></div>
 <p class="exw-src">Captured 2026-12-11 from a real pull request: cdlock check and the deploy gate ran on GitHub-hosted runners, cdlock built from the pull request's commit. Narration: ElevenLabs.
 <a href="https://github.com/aflock-ai/cdlock/tree/main/examples/app-engine">The example on GitHub</a> · <a href="/casts/app-engine.cast">terminal recording</a> · <a href="https://github.com/aflock-ai/cdlock/tree/main/site/walkthrough">how it was made</a></p></div>
   <div class="ex-col">
@@ -619,7 +619,7 @@
 <li><span class="ann-file">L20</span><span class="ann-code">uses-unpinned</span><span class="ann-msg">google-github-actions/deploy-appengine@v3 is not pinned to a full commit SHA; tags and branches move</span></li></ol>
   </div>
 </div><div class="ex-panel" role="tabpanel" id="ex-azure-container-apps" aria-labelledby="tab-azure-container-apps">
-  <div class="ex-col ex-film"><div class="wp-slot" data-film="/films/azure-container-apps.html"><a class="wp-fallback" href="/films/azure-container-apps.html">Open the Azure Container Apps walkthrough</a></div>
+  <div class="ex-col ex-film"><div class="wp-slot" data-film="/films/azure-container-apps"><a class="wp-fallback" href="/films/azure-container-apps">Open the Azure Container Apps walkthrough</a></div>
 <p class="exw-src">Captured 2026-12-11 from a real pull request: cdlock check and the deploy gate ran on GitHub-hosted runners, cdlock built from the pull request's commit. Narration: ElevenLabs.
 <a href="https://github.com/aflock-ai/cdlock/tree/main/examples/azure-container-apps">The example on GitHub</a> · <a href="/casts/azure-container-apps.cast">terminal recording</a> · <a href="https://github.com/aflock-ai/cdlock/tree/main/site/walkthrough">how it was made</a></p></div>
   <div class="ex-col">
@@ -635,7 +635,7 @@
 <li><span class="ann-file">L23</span><span class="ann-code">uses-unpinned</span><span class="ann-msg">azure/container-apps-deploy-action@v2 is not pinned to a full commit SHA; tags and branches move</span></li></ol>
   </div>
 </div><div class="ex-panel" role="tabpanel" id="ex-azure-app-service" aria-labelledby="tab-azure-app-service">
-  <div class="ex-col ex-film"><div class="wp-slot" data-film="/films/azure-app-service.html"><a class="wp-fallback" href="/films/azure-app-service.html">Open the Azure App Service walkthrough</a></div>
+  <div class="ex-col ex-film"><div class="wp-slot" data-film="/films/azure-app-service"><a class="wp-fallback" href="/films/azure-app-service">Open the Azure App Service walkthrough</a></div>
 <p class="exw-src">Captured 2026-12-11 from a real pull request: cdlock check and the deploy gate ran on GitHub-hosted runners, cdlock built from the pull request's commit. Narration: ElevenLabs.
 <a href="https://github.com/aflock-ai/cdlock/tree/main/examples/azure-app-service">The example on GitHub</a> · <a href="/casts/azure-app-service.cast">terminal recording</a> · <a href="https://github.com/aflock-ai/cdlock/tree/main/site/walkthrough">how it was made</a></p></div>
   <div class="ex-col">
@@ -651,7 +651,7 @@
 <li><span class="ann-file">L43</span><span class="ann-code">uses-unpinned</span><span class="ann-msg">azure/webapps-deploy@v2 is not pinned to a full commit SHA; tags and branches move</span></li></ol>
   </div>
 </div><div class="ex-panel" role="tabpanel" id="ex-cloudflare-workers" aria-labelledby="tab-cloudflare-workers">
-  <div class="ex-col ex-film"><div class="wp-slot" data-film="/films/cloudflare-workers.html"><a class="wp-fallback" href="/films/cloudflare-workers.html">Open the Cloudflare Workers walkthrough</a></div>
+  <div class="ex-col ex-film"><div class="wp-slot" data-film="/films/cloudflare-workers"><a class="wp-fallback" href="/films/cloudflare-workers">Open the Cloudflare Workers walkthrough</a></div>
 <p class="exw-src">Captured 2026-12-11 from a real pull request: cdlock check and the deploy gate ran on GitHub-hosted runners, cdlock built from the pull request's commit. Narration: ElevenLabs.
 <a href="https://github.com/aflock-ai/cdlock/tree/main/examples/cloudflare-workers">The example on GitHub</a> · <a href="/casts/cloudflare-workers.cast">terminal recording</a> · <a href="https://github.com/aflock-ai/cdlock/tree/main/site/walkthrough">how it was made</a></p></div>
   <div class="ex-col">
@@ -666,7 +666,7 @@
 <li><span class="ann-file">L15</span><span class="ann-code">uses-unpinned</span><span class="ann-msg">cloudflare/wrangler-action@v3 is not pinned to a full commit SHA; tags and branches move</span></li></ol>
   </div>
 </div><div class="ex-panel" role="tabpanel" id="ex-vercel" aria-labelledby="tab-vercel">
-  <div class="ex-col ex-film"><div class="wp-slot" data-film="/films/vercel.html"><a class="wp-fallback" href="/films/vercel.html">Open the Vercel walkthrough</a></div>
+  <div class="ex-col ex-film"><div class="wp-slot" data-film="/films/vercel"><a class="wp-fallback" href="/films/vercel">Open the Vercel walkthrough</a></div>
 <p class="exw-src">Captured 2026-12-11 from a real pull request: cdlock check and the deploy gate ran on GitHub-hosted runners, cdlock built from the pull request's commit. Narration: ElevenLabs.
 <a href="https://github.com/aflock-ai/cdlock/tree/main/examples/vercel">The example on GitHub</a> · <a href="/casts/vercel.cast">terminal recording</a> · <a href="https://github.com/aflock-ai/cdlock/tree/main/site/walkthrough">how it was made</a></p></div>
   <div class="ex-col">
@@ -689,7 +689,7 @@
 <li><span class="ann-file">L21</span><span class="ann-code">secrets-reference</span><span class="ann-msg">secrets.VERCEL_TOKEN: read outside a deploy job (one with environment:); a workflow pushed to any branch can read a repository secret, so store it as an environment secret behind a required reviewer and read it only there, or replace it with OIDC</span></li></ol>
   </div>
 </div><div class="ex-panel" role="tabpanel" id="ex-heroku" aria-labelledby="tab-heroku">
-  <div class="ex-col ex-film"><div class="wp-slot" data-film="/films/heroku.html"><a class="wp-fallback" href="/films/heroku.html">Open the Heroku walkthrough</a></div>
+  <div class="ex-col ex-film"><div class="wp-slot" data-film="/films/heroku"><a class="wp-fallback" href="/films/heroku">Open the Heroku walkthrough</a></div>
 <p class="exw-src">Captured 2026-12-11 from a real pull request: cdlock check and the deploy gate ran on GitHub-hosted runners, cdlock built from the pull request's commit. Narration: ElevenLabs.
 <a href="https://github.com/aflock-ai/cdlock/tree/main/examples/heroku">The example on GitHub</a> · <a href="/casts/heroku.cast">terminal recording</a> · <a href="https://github.com/aflock-ai/cdlock/tree/main/site/walkthrough">how it was made</a></p></div>
   <div class="ex-col">
@@ -708,7 +708,7 @@
 <li><span class="ann-file">L15</span><span class="ann-code">uses-unpinned</span><span class="ann-msg">akhileshns/heroku-deploy@v3.15.15 is not pinned to a full commit SHA; tags and branches move</span></li></ol>
   </div>
 </div><div class="ex-panel" role="tabpanel" id="ex-fly-io" aria-labelledby="tab-fly-io">
-  <div class="ex-col ex-film"><div class="wp-slot" data-film="/films/fly-io.html"><a class="wp-fallback" href="/films/fly-io.html">Open the Fly.io walkthrough</a></div>
+  <div class="ex-col ex-film"><div class="wp-slot" data-film="/films/fly-io"><a class="wp-fallback" href="/films/fly-io">Open the Fly.io walkthrough</a></div>
 <p class="exw-src">Captured 2026-12-11 from a real pull request: cdlock check and the deploy gate ran on GitHub-hosted runners, cdlock built from the pull request's commit. Narration: ElevenLabs.
 <a href="https://github.com/aflock-ai/cdlock/tree/main/examples/fly-io">The example on GitHub</a> · <a href="/casts/fly-io.cast">terminal recording</a> · <a href="https://github.com/aflock-ai/cdlock/tree/main/site/walkthrough">how it was made</a></p></div>
   <div class="ex-col">
@@ -726,7 +726,7 @@
 <li><span class="ann-file">L15</span><span class="ann-code">secrets-reference</span><span class="ann-msg">secrets.FLY_API_TOKEN: read outside a deploy job (one with environment:); a workflow pushed to any branch can read a repository secret, so store it as an environment secret behind a required reviewer and read it only there, or replace it with OIDC</span></li></ol>
   </div>
 </div><div class="ex-panel" role="tabpanel" id="ex-terraform" aria-labelledby="tab-terraform">
-  <div class="ex-col ex-film"><div class="wp-slot" data-film="/films/terraform.html"><a class="wp-fallback" href="/films/terraform.html">Open the Terraform walkthrough</a></div>
+  <div class="ex-col ex-film"><div class="wp-slot" data-film="/films/terraform"><a class="wp-fallback" href="/films/terraform">Open the Terraform walkthrough</a></div>
 <p class="exw-src">Captured 2026-12-11 from a real pull request: cdlock check and the deploy gate ran on GitHub-hosted runners, cdlock built from the pull request's commit. Narration: ElevenLabs.
 <a href="https://github.com/aflock-ai/cdlock/tree/main/examples/terraform">The example on GitHub</a> · <a href="/casts/terraform.cast">terminal recording</a> · <a href="https://github.com/aflock-ai/cdlock/tree/main/site/walkthrough">how it was made</a></p></div>
   <div class="ex-col">
@@ -746,7 +746,7 @@
 <li><span class="ann-file">L24</span><span class="ann-code">terraform-lockfile</span><span class="ann-msg">terraform init in a deploy job needs -lockfile=readonly, so it installs only the provider hashes the committed .terraform.lock.hcl names</span></li></ol>
   </div>
 </div><div class="ex-panel" role="tabpanel" id="ex-vm-systemd" aria-labelledby="tab-vm-systemd">
-  <div class="ex-col ex-film"><div class="wp-slot" data-film="/films/vm-systemd.html"><a class="wp-fallback" href="/films/vm-systemd.html">Open the VMs (systemd) walkthrough</a></div>
+  <div class="ex-col ex-film"><div class="wp-slot" data-film="/films/vm-systemd"><a class="wp-fallback" href="/films/vm-systemd">Open the VMs (systemd) walkthrough</a></div>
 <p class="exw-src">Captured 2026-12-11 from a real pull request: cdlock check and the deploy gate ran on GitHub-hosted runners, cdlock built from the pull request's commit. Narration: ElevenLabs.
 <a href="https://github.com/aflock-ai/cdlock/tree/main/examples/vm-systemd">The example on GitHub</a> · <a href="/casts/vm-systemd.cast">terminal recording</a> · <a href="https://github.com/aflock-ai/cdlock/tree/main/site/walkthrough">how it was made</a></p></div>
   <div class="ex-col">
