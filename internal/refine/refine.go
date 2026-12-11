@@ -14,8 +14,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/aflock-ai/rookery/attestation/policy"
-
+	policy "github.com/aflock-ai/cdlock/internal/policyjson"
 	"github.com/aflock-ai/cdlock/internal/transpose"
 	"github.com/aflock-ai/cdlock/internal/workflow"
 )

@@ -16,11 +16,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aflock-ai/rookery/attestation/policy"
-
 	"github.com/aflock-ai/cdlock/internal/check"
 	"github.com/aflock-ai/cdlock/internal/diag"
 	"github.com/aflock-ai/cdlock/internal/ocidigest"
+	policy "github.com/aflock-ai/cdlock/internal/policyjson"
 	"github.com/aflock-ai/cdlock/internal/refine"
 	"github.com/aflock-ai/cdlock/internal/transpose"
 	"github.com/aflock-ai/cdlock/internal/workflow"
@@ -97,10 +96,21 @@ func files(paths []string) ([]string, error) {
 	return out, nil
 }
 
+// maxWorkflow caps a workflow file; real ones are a few KiB.
+const maxWorkflow = 1 << 20
+
 func load(path string, prof check.Profile) (*workflow.Workflow, []diag.Finding, error) {
-	data, err := os.ReadFile(path)
+	f, err := os.Open(path)
 	if err != nil {
 		return nil, nil, err
+	}
+	defer f.Close()
+	data, err := io.ReadAll(io.LimitReader(f, maxWorkflow+1))
+	if err != nil {
+		return nil, nil, err
+	}
+	if len(data) > maxWorkflow {
+		return nil, []diag.Finding{{Code: "yaml-too-large", Message: "workflow files are capped at 1 MiB", File: path, Line: 1}}, nil
 	}
 	w, fs := workflow.Parse(path, data)
 	if w != nil {
@@ -322,7 +332,7 @@ func cmdRefine(args []string, stdout, stderr io.Writer) (exit, error) {
 		}
 		return 1, nil
 	}
-	proposed, err := transpose.ToPolicy(w, transpose.Options{Expires: signed.Expires.Time, TrustDomain: *td})
+	proposed, err := transpose.ToPolicy(w, transpose.Options{Expires: signed.Expires, TrustDomain: *td})
 	if err != nil {
 		return 2, err
 	}

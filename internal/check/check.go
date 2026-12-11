@@ -123,6 +123,7 @@ func (c *checker) perms(set, empty bool, grants []string, line int, deployJob, t
 		if deployJob {
 			allowed["id-token:write"] = true
 			allowed["deployments:write"] = true
+			allowed["contents:write"] = true // publishing a release is a deploy
 		}
 	}
 	for _, g := range grants {

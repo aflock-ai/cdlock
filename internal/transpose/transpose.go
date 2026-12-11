@@ -16,9 +16,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/aflock-ai/rookery/attestation/policy"
-	metav1 "github.com/aflock-ai/rookery/attestation/policy/metav1"
-
+	policy "github.com/aflock-ai/cdlock/internal/policyjson"
 	"github.com/aflock-ai/cdlock/internal/verbs"
 	"github.com/aflock-ai/cdlock/internal/workflow"
 )
@@ -78,7 +76,7 @@ func ToPolicy(w *workflow.Workflow, o Options) (*policy.Policy, error) {
 	meta, _ := json.Marshal(workflowMeta{Name: w.Name, On: w.On})
 	p := &policy.Policy{
 		Description:          MetaPrefix + string(meta),
-		Expires:              metav1.NewTime(o.Expires.UTC().Truncate(time.Second)),
+		Expires:              o.Expires.UTC().Truncate(time.Second),
 		Roots:                o.Roots,
 		TimestampAuthorities: o.TSAs,
 		Steps:                map[string]policy.Step{},

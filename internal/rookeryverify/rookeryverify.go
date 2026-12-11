@@ -41,7 +41,7 @@ type Verifier struct {
 // not parse is a startup error, not a runtime refusal: a verifier that
 // cannot read its policy must not start.
 func New(cfg admit.Config, src source.Sourcer) (*Verifier, error) {
-	v := &Verifier{policies: map[string]dsse.Envelope{}, source: src, timeout: 20 * time.Second}
+	v := &Verifier{policies: map[string]dsse.Envelope{}, source: src, timeout: 10 * time.Second} // under the webhook's 15s timeout
 	if len(cfg.PolicyKeys) == 0 {
 		return nil, fmt.Errorf("no policyKeys: refusing to trust unsigned policies")
 	}

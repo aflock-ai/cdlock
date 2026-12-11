@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 )
 
 const dA = "1111111111111111111111111111111111111111111111111111111111111111"
@@ -149,5 +150,24 @@ func TestKyvernoEndpoint(t *testing.T) {
 	json.Unmarshal(post(t, h, "/v1/verify", VerifyRequest{Namespace: "prod-api", Image: "ecr/api@sha256:" + dB}).Body.Bytes(), &dec)
 	if dec.Allowed {
 		t.Fatal("kyverno verify allowed unverified image")
+	}
+}
+
+func TestFailureCachedBriefly(t *testing.T) {
+	f := &fakeV{ok: map[string]bool{}}
+	d := decider(f)
+	now := time.Unix(1000, 0)
+	d.now = func() time.Time { return now }
+	img := []string{"ecr/api@sha256:" + dA}
+	d.Decide(context.Background(), "prod-api", img)
+	now = now.Add(5 * time.Second)
+	d.Decide(context.Background(), "prod-api", img)
+	if f.calls != 1 {
+		t.Fatalf("refusal re-verified after 5s: %d calls", f.calls)
+	}
+	f.ok["deploy-api/"+dA] = true // evidence lands
+	now = now.Add(6 * time.Second)
+	if dec := d.Decide(context.Background(), "prod-api", img); !dec.Allowed {
+		t.Fatal("refusal outlived the 10s failure cache")
 	}
 }

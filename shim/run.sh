@@ -13,13 +13,13 @@ status=0
 if [ "$status" -eq 0 ] && [ -n "${CDLOCK_POLICY:-}" ]; then
   for p in "${paths[@]}"; do
     if [ -d "$p" ]; then
-      files=$(find "$p" -maxdepth 1 -type f \( -name '*.yml' -o -name '*.yaml' \) | sort)
+      # NUL-separated so file names with spaces or glob characters stay whole.
+      while IFS= read -r -d '' f; do
+        "$bin" refine -policy "$CDLOCK_POLICY" "$f" || status=$?
+      done < <(find "$p" -maxdepth 1 -type f \( -name '*.yml' -o -name '*.yaml' \) -print0 | sort -z)
     else
-      files=$p
+      "$bin" refine -policy "$CDLOCK_POLICY" "$p" || status=$?
     fi
-    for f in $files; do
-      "$bin" refine -policy "$CDLOCK_POLICY" "$f" || status=$?
-    done
   done
 fi
 exit "$status"

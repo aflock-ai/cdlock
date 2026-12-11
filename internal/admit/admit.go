@@ -81,7 +81,17 @@ type Decider struct {
 
 	mu    sync.Mutex
 	cache map[string]cached
+	// slots bounds concurrent verifications, so a flood of requests cannot
+	// fan out into unbounded evidence lookups.
+	slots chan struct{}
 }
+
+// failureTTL is how long a refusal is reused: short, so a deploy whose
+// evidence lands a moment later is not held up for the full cache period.
+const failureTTL = 10 * time.Second
+
+// maxConcurrent bounds verifications in flight per replica.
+const maxConcurrent = 16
 
 type cached struct {
 	err error
@@ -93,7 +103,7 @@ func NewDecider(cfg Config, v Verifier) *Decider {
 	if cfg.CacheSeconds <= 0 {
 		cfg.CacheSeconds = 60
 	}
-	return &Decider{cfg: cfg, v: v, now: time.Now, cache: map[string]cached{}}
+	return &Decider{cfg: cfg, v: v, now: time.Now, cache: map[string]cached{}, slots: make(chan struct{}, maxConcurrent)}
 }
 
 var digestRe = regexp.MustCompile(`^[^@\s]+@sha256:([0-9a-f]{64})$`)
@@ -143,11 +153,23 @@ func (d *Decider) verify(ctx context.Context, policy, digest string) error {
 	key := policy + "\x00" + digest
 	ttl := time.Duration(d.cfg.CacheSeconds) * time.Second
 	d.mu.Lock()
-	if c, ok := d.cache[key]; ok && d.now().Sub(c.at) < ttl {
-		d.mu.Unlock()
-		return c.err
+	if c, ok := d.cache[key]; ok {
+		limit := ttl
+		if c.err != nil && failureTTL < ttl {
+			limit = failureTTL
+		}
+		if d.now().Sub(c.at) < limit {
+			d.mu.Unlock()
+			return c.err
+		}
 	}
 	d.mu.Unlock()
+	select {
+	case d.slots <- struct{}{}:
+		defer func() { <-d.slots }()
+	case <-ctx.Done():
+		return fmt.Errorf("verifier busy: %w", ctx.Err())
+	}
 	err := d.v.Verify(ctx, policy, digest)
 	d.mu.Lock()
 	if len(d.cache) > 4096 {

@@ -22,6 +22,7 @@ import (
 	"github.com/aflock-ai/rookery/attestation/source"
 
 	"github.com/aflock-ai/cdlock/internal/admit"
+	pj "github.com/aflock-ai/cdlock/internal/policyjson"
 	"github.com/aflock-ai/cdlock/internal/transpose"
 	"github.com/aflock-ai/cdlock/internal/workflow"
 )
@@ -76,8 +77,8 @@ func signedPolicyTrust(t *testing.T, k key, trust bool) []byte {
 	o := transpose.Options{Expires: time.Now().Add(24 * time.Hour)}
 	if trust {
 		ca := selfSignedCA(t)
-		o.Roots = map[string]policy.Root{"fulcio-root": {Certificate: ca}}
-		o.TSAs = map[string]policy.Root{"platform-tsa": {Certificate: ca}}
+		o.Roots = map[string]pj.Root{"fulcio-root": {Certificate: ca}}
+		o.TSAs = map[string]pj.Root{"platform-tsa": {Certificate: ca}}
 	}
 	p, err := transpose.ToPolicy(w, o)
 	if err != nil {

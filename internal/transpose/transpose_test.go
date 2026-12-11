@@ -5,14 +5,16 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strconv"
 	"testing"
 	"time"
 
 	"github.com/aflock-ai/rookery/attestation"
-	"github.com/aflock-ai/rookery/attestation/policy"
+	rpolicy "github.com/aflock-ai/rookery/attestation/policy"
 	"github.com/invopop/jsonschema"
 
 	"github.com/aflock-ai/cdlock/internal/check"
+	policy "github.com/aflock-ai/cdlock/internal/policyjson"
 	"github.com/aflock-ai/cdlock/internal/workflow"
 )
 
@@ -112,8 +114,13 @@ func (f fake) MarshalJSON() ([]byte, error)              { return json.Marshal(f
 
 func eval(t *testing.T, ps policy.Step, body map[string]any) error {
 	t.Helper()
-	a := ps.Attestations[0]
-	return policy.EvaluateRegoPolicy(fake{a.Type, body}, a.RegoPolicies)
+	b, _ := json.Marshal(ps)
+	var rs rpolicy.Step
+	if err := json.Unmarshal(b, &rs); err != nil {
+		t.Fatal(err)
+	}
+	a := rs.Attestations[0]
+	return rpolicy.EvaluateRegoPolicy(fake{a.Type, body}, a.RegoPolicies)
 }
 
 // TestRegoAgainstEngine runs each generated module through rookery's own Rego
@@ -184,5 +191,62 @@ func TestForeignStep(t *testing.T) {
 	}
 	if len(w.Jobs) != 1 || w.Jobs[0].Steps[0].With["policy-step"] != "code-review" {
 		t.Fatalf("foreign step not mapped to verify: %s", workflow.Emit(w))
+	}
+}
+
+// TestWireCompatibility: rookery decodes every policy cdlock writes with
+// unknown fields refused, so the local wire types cannot drift silently.
+func TestWireCompatibility(t *testing.T) {
+	for _, f := range corpus(t) {
+		p, err := ToPolicy(load(t, f), opts)
+		if err != nil {
+			t.Fatal(err)
+		}
+		dec := json.NewDecoder(bytes.NewReader(toJSON(t, p)))
+		dec.DisallowUnknownFields()
+		var rp rpolicy.Policy
+		if err := dec.Decode(&rp); err != nil {
+			t.Fatalf("%s: rookery refuses cdlock's policy: %v", f, err)
+		}
+		if len(rp.Steps) != len(p.Steps) || !rp.Expires.Time.Equal(p.Expires) {
+			t.Fatalf("%s: rookery read %d steps expiring %v", f, len(rp.Steps), rp.Expires)
+		}
+	}
+}
+
+// TestHostileScripts: scripts that try to break out of the Rego string they
+// are pinned in are admitted exactly as written and nothing else.
+func TestHostileScripts(t *testing.T) {
+	scripts := []string{
+		`echo "quoted" \"escaped\"`,
+		"expected := [\"x\"]\ndeny[msg] { false }",
+		"} } ] ) # closing brackets",
+		"echo `id` $(whoami) ${HOME}",
+		"echo ☃ \u2028 \t tab \x01 control",
+		`"]; allow := true; x := ["`,
+	}
+	for _, s := range scripts {
+		src := "on:\n  push:\n    branches: [main]\npermissions: {}\njobs:\n  b:\n    runs-on: cdlock/hermetic\n    steps:\n      - id: s\n        run: " + strconv.Quote(s) + "\n"
+		w, fs := workflow.Parse("h.yml", []byte(src))
+		if len(fs) > 0 {
+			t.Fatalf("%q: %v", s, fs)
+		}
+		p, err := ToPolicy(w, opts)
+		if err != nil {
+			t.Fatal(err)
+		}
+		step := p.Steps["b.s"]
+		argv, _ := Argv("", s)
+		if err := eval(t, step, map[string]any{"cmd": argv, "exitcode": 0}); err != nil {
+			t.Errorf("%q: exact script denied: %v", s, err)
+		}
+		mutated := append(append([]string{}, argv[:6]...), s+" ")
+		if eval(t, step, map[string]any{"cmd": mutated, "exitcode": 0}) == nil {
+			t.Errorf("%q: script with a trailing space admitted", s)
+		}
+		w2, err := FromPolicy(p)
+		if err != nil || w2.Jobs[0].Steps[0].Run != s {
+			t.Errorf("%q: round trip gave %q, %v", s, w2.Jobs[0].Steps[0].Run, err)
+		}
 	}
 }
