@@ -1,6 +1,6 @@
-// cdlock.dev: theme toggle, hero terminal typing, scroll reveals.
+// cdlock.dev: theme toggle, example tabs, additions highlighting, scroll reveals.
 // Everything degrades to a complete static page: with no JS or with reduced
-// motion, every line and section is visible and the gate shows one frame.
+// motion, every section is visible and the hero line shows its final frame.
 (function () {
   var root = document.documentElement;
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -82,28 +82,12 @@
       if (target) requestAnimationFrame(function () { target.scrollIntoView(); });
     }
 
-    var gate = document.getElementById('gate');
+    // Hero line: with reduced motion, hold the frame where every attack has
+    // been refused and the signed digest has reached the cluster.
+    var line = document.getElementById('line');
     if (reduce) {
-      // Hold the frame where the signed digest is inside the gate.
-      if (gate && gate.pauseAnimations) { gate.pauseAnimations(); gate.setCurrentTime(4.9); }
-      var seq = document.getElementById('broker-seq');
-      if (seq && seq.pauseAnimations) { seq.pauseAnimations(); seq.setCurrentTime(9.5); }
+      if (line && line.pauseAnimations) { line.pauseAnimations(); line.setCurrentTime(9.2); }
       return;
-    }
-
-    // Hero terminal: type the refine run line by line.
-    var typed = document.getElementById('typed');
-    if (typed) {
-      var lines = typed.querySelectorAll('.t-line');
-      typed.classList.add('typing');
-      var i = 0;
-      (function next() {
-        if (i >= lines.length) return;
-        lines[i].classList.add('shown');
-        var delay = i === 0 ? 900 : (lines[i].classList.contains('t-muted') ? 160 : 380);
-        i++;
-        setTimeout(next, delay);
-      })();
     }
 
     // Scroll reveals. Nothing is hidden until the reader scrolls: before
