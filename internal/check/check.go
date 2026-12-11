@@ -32,7 +32,9 @@ var (
 	globRe   = regexp.MustCompile(`[*?\[\]!]`)
 	// A deploy job that builds or installs runs code from outside the
 	// signed artifact while it holds the credential.
-	buildRe = regexp.MustCompile(`(?m)(^|[\s;&|(])(npm|npx|yarn|pnpm|pip3?|pipx|poetry|gem|bundle|cargo|mvn|gradle|make|apt-get|apt|apk|yum|dnf|brew|docker\s+build|docker\s+buildx|go\s+(build|install|get|run|generate))(\s|$)`)
+	buildRe        = regexp.MustCompile(`(?m)(^|[\s;&|(])(npm|npx|yarn|pnpm|pip3?|pipx|poetry|gem|bundle|cargo|mvn|gradle|make|apt-get|apt|apk|yum|dnf|brew|docker\s+build|docker\s+buildx|go\s+(build|install|get|run|generate))(\s|$)`)
+	tfInitRe       = regexp.MustCompile(`(?m)(^|[\s;&|(])terraform\s+(-chdir=\S+\s+)?init(\s|$)`)
+	exactVersionRe = regexp.MustCompile(`^v?[0-9]+\.[0-9]+\.[0-9]+$`)
 	// Inputs and variable names that carry long-lived cloud keys.
 	staticKeyWith = map[string]bool{"aws-access-key-id": true, "aws-secret-access-key": true, "credentials_json": true, "creds": true, "client-secret": true}
 	staticKeyEnv  = regexp.MustCompile(`(?i)(ACCESS_KEY_ID|SECRET_ACCESS_KEY|SERVICE_ACCOUNT_KEY|GOOGLE_CREDENTIALS|CLIENT_SECRET|AZURE_CREDENTIALS)`)
@@ -343,6 +345,21 @@ func (c *checker) step(j *workflow.Job, s *workflow.Step, i int, earlier map[str
 		if s.Run != "" && buildRe.MatchString(s.Run) {
 			c.refuse(s.Line, "deploy-build", "a deploy job builds or installs nothing while it holds the credential; build in another job and hand over the artifact")
 		}
+		// Terraform providers are code that runs beside the credential. A
+		// deploy job installs exactly the providers the committed lock file
+		// names, never newer ones (HashiCorp, HCSEC-2026-64: pin, commit
+		// .terraform.lock.hcl, init -lockfile=readonly, never -upgrade).
+		if s.Run != "" && tfInitRe.MatchString(s.Run) {
+			if strings.Contains(s.Run, "-upgrade") {
+				c.refuse(s.Line, "terraform-upgrade", "terraform init -upgrade in a deploy job installs whatever provider versions are newest at run time; commit .terraform.lock.hcl and upgrade in a reviewed pull request")
+			}
+			if !strings.Contains(s.Run, "-lockfile=readonly") {
+				c.refuse(s.Line, "terraform-lockfile", "terraform init in a deploy job needs -lockfile=readonly, so it installs only the provider hashes the committed .terraform.lock.hcl names")
+			}
+		}
+		if strings.HasPrefix(s.Uses, "hashicorp/setup-terraform@") && !exactVersionRe.MatchString(s.With["terraform_version"]) {
+			c.refuse(s.Line, "terraform-version-unpinned", "hashicorp/setup-terraform needs an exact terraform_version (for example 1.9.8); an absent, latest or ranged version changes the binary between runs")
+		}
 	}
 	if s.Run != "" {
 		if c.profile == Cdlock && s.Shell != "" && s.Shell != "bash" && s.Shell != "sh" {
@@ -479,7 +496,16 @@ func (c *checker) textCtx(s string, line int, j *workflow.Job, earlier map[strin
 	for _, body := range expr.Find(s) {
 		refs, probs := expr.Validate(body, expr.Context{AllowSecrets: secretsOK})
 		for _, p := range probs {
-			c.refuse(line, p.Code, "%s", p.Message)
+			msg := p.Message
+			if p.Code == "secrets-reference" && c.profile == GitHub {
+				// A repository secret is readable by any workflow pushed to any
+				// branch, whatever permissions it declares (HashiCorp,
+				// HCSEC-2026-64). Reading it only in a job with environment:
+				// lets it be an environment secret behind a reviewer.
+				name := strings.SplitN(msg, ":", 2)[0]
+				msg = name + ": read outside a deploy job (one with environment:); a workflow pushed to any branch can read a repository secret, so store it as an environment secret behind a required reviewer and read it only there, or replace it with OIDC"
+			}
+			c.refuse(line, p.Code, "%s", msg)
 		}
 		for _, r := range refs {
 			c.ref(r, line, j, earlier)
