@@ -25,6 +25,27 @@
       label();
     });
 
+    // Annotated workflow: hovering or focusing an addition highlights its
+    // lines, and hovering a marked line highlights its addition.
+    var addList = document.querySelectorAll('.add-list li[data-n]');
+    var addLines = document.querySelectorAll('.add-code .al[data-n]');
+    function hl(n) {
+      Array.prototype.forEach.call(addLines, function (el) { el.classList.toggle('hl', el.getAttribute('data-n') === n); });
+      Array.prototype.forEach.call(addList, function (el) { el.classList.toggle('hl', el.getAttribute('data-n') === n); });
+    }
+    Array.prototype.forEach.call(addList, function (el) {
+      var n = el.getAttribute('data-n');
+      el.addEventListener('mouseenter', function () { hl(n); });
+      el.addEventListener('focus', function () { hl(n); });
+      el.addEventListener('mouseleave', function () { hl(null); });
+      el.addEventListener('blur', function () { hl(null); });
+    });
+    Array.prototype.forEach.call(addLines, function (el) {
+      var n = el.getAttribute('data-n');
+      el.addEventListener('mouseenter', function () { hl(n); });
+      el.addEventListener('mouseleave', function () { hl(null); });
+    });
+
     // Example tabs (ARIA tabs: click, arrows, Home/End).
     var ex = document.querySelector('.examples');
     if (ex) {
@@ -55,10 +76,18 @@
       });
     }
 
+    // Re-apply a #fragment after layout settles (tabs, fonts).
+    if (location.hash.length > 1) {
+      var target = document.getElementById(location.hash.slice(1));
+      if (target) requestAnimationFrame(function () { target.scrollIntoView(); });
+    }
+
     var gate = document.getElementById('gate');
     if (reduce) {
       // Hold the frame where the signed digest is inside the gate.
       if (gate && gate.pauseAnimations) { gate.pauseAnimations(); gate.setCurrentTime(4.9); }
+      var seq = document.getElementById('broker-seq');
+      if (seq && seq.pauseAnimations) { seq.pauseAnimations(); seq.setCurrentTime(9.5); }
       return;
     }
 

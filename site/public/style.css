@@ -194,6 +194,50 @@ html.dark .icon-purple { color: #b9a8f5; }
 html.motion .action-stack .reveal:nth-child(2) { transition-delay: .12s; }
 .action-stack .reveal.armed:nth-child(2) { transition-delay: .12s; }
 
+/* additions: annotated workflow */
+.additions { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 32px; margin-top: 40px; align-items: start; }
+.add-code { position: sticky; top: 96px; }
+.add-code .ex-code { max-height: none; }
+.ex-code .mk, .add-list .mk { display: inline-grid; place-items: center; border-radius: 50%; background: var(--accent); color: var(--paper); font: 600 11px var(--mono); }
+.ex-code .mk { width: 18px; height: 18px; margin-left: 10px; vertical-align: 1px; }
+.ex-code code > .al { cursor: default; transition: background .15s; }
+.ex-code code > .al.hl { background: color-mix(in srgb, var(--accent) 16%, transparent); box-shadow: inset 3px 0 0 var(--accent); }
+.add-list { list-style: none; margin: 0; padding: 0; }
+.add-list li { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 14px; padding: 18px 14px; border-radius: 12px; border: 1px solid transparent; transition: background .15s, border-color .15s; outline: none; }
+.add-list li + li { margin-top: 2px; }
+.add-list li.hl, .add-list li:focus-visible { background: var(--panel); border-color: var(--line); }
+.add-list li:focus-visible { border-color: var(--accent); }
+.add-list .mk { width: 26px; height: 26px; font-size: 12px; margin-top: 2px; }
+.add-list h3 { margin: 0 0 6px; }
+.add-list p { margin: 0; color: var(--muted); font-size: 15.5px; line-height: 1.6; }
+.add-list .why { margin-top: 8px; font-size: 14.5px; }
+.add-list .why b { font: 500 11px var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--accent); margin-right: 6px; }
+
+/* broker sequence */
+.seq-card { margin-top: 36px; }
+.seq-scroll { position: relative; overflow-x: auto; }
+.seq { display: block; width: 100%; min-width: 860px; height: auto; }
+.seq .lane rect { fill: var(--panel-2); stroke: var(--line); }
+.seq .lane text { font: 600 14px var(--sans); fill: var(--ink); text-anchor: middle; }
+.seq .lane line { stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 3 6; }
+.seq .wall line { stroke: var(--red); stroke-width: 2; stroke-dasharray: 8 6; opacity: .7; }
+.seq .wall text { font: 12px var(--mono); fill: var(--red-ink); text-anchor: middle; }
+.seq .m line { stroke: var(--accent); stroke-width: 2; }
+.seq .m path { fill: var(--accent); }
+.seq .m.back line { stroke: var(--green); stroke-dasharray: 6 5; }
+.seq .m.back path { fill: var(--green); }
+.seq .m text { font: 13px var(--mono); fill: var(--ink); text-anchor: middle; }
+.seq .box rect { fill: color-mix(in srgb, var(--accent) 10%, var(--panel)); stroke: var(--accent); }
+.seq .box text { font: 600 13px var(--mono); }
+.seq .box text.sm { font: 12px var(--mono); fill: var(--muted); font-weight: 400; }
+.seq .key circle { fill: var(--amber); }
+.seq .key text.k { font: 14px var(--sans); fill: var(--paper); }
+.seq .drop text { font: 12px var(--mono); fill: var(--muted); text-anchor: start; }
+.status-pill { display: inline-block; font: 500 12px var(--mono); color: var(--amber); border: 1px solid color-mix(in srgb, var(--amber) 50%, var(--line)); border-radius: 999px; padding: 1px 10px; margin-right: 8px; }
+.broker-points { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-top: 24px; }
+.broker-points > div { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 20px; }
+.broker-points p { margin: 0; color: var(--muted); font-size: 15px; line-height: 1.6; }
+
 /* examples tabs */
 .ex-section { border-top: 1px solid var(--line); }
 .examples { margin-top: 36px; }
@@ -275,12 +319,16 @@ html.dark .ex-code .k { color: #9aaeff; }
 @keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
 
 @media (max-width: 980px) {
+  .broker-points { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .additions { grid-template-columns: minmax(0, 1fr); }
+  .add-code { position: static; }
   .ex-panel { grid-template-columns: minmax(0, 1fr); }
   .hero-grid, .split { grid-template-columns: minmax(0, 1fr); gap: 36px; }
   .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .site-header nav { display: none; }
 }
 @media (max-width: 640px) {
+  .broker-points { grid-template-columns: minmax(0, 1fr); }
   .ann { grid-template-columns: minmax(0, 1fr); }
   .ex-refusals li { grid-template-columns: auto minmax(0, 1fr); }
   .ex-refusals .ann-msg { grid-column: 1 / -1; }

@@ -33,6 +33,7 @@ jobs:
         run: |
           go run ./cmd/cdlock check -profile github -format json examples/*/github.yml > /tmp/findings.json || true
           python3 -I site/build_examples.py /tmp/findings.json
+          python3 -I site/build_additions.py
           git diff --exit-code site/public/index.html
       - id: reproducible
         name: release builds reproduce

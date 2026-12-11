@@ -91,7 +91,7 @@ def main():
     <span class="eyebrow">Examples</span>
     <h2>The workflow you have, and the one cdlock runs.</h2>
     <p class="lede wide">Pick a target. On the left is the deploy workflow teams write today, with every line cdlock refuses marked and the refusal it reports. On the right is the same deploy as a cdlock workflow, which checks clean. Both come straight from the repository's examples and the checker's real output.</p>
-    <div class="examples">
+    <div class="examples tabs-on">
       <div class="ex-tabs" role="tablist" aria-label="Deploy targets">
         {"".join(tabs)}
       </div>
