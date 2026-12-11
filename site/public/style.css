@@ -801,3 +801,67 @@ html.wp-locked { overflow: hidden; }
 .try-c { justify-self: start; font: 500 12.5px var(--mono); color: var(--red-ink); background: var(--red-soft); border: 1px solid var(--red-line); border-radius: 6px; padding: 0 6px; }
 .try-m { font-size: 13.5px; color: var(--ink); overflow-wrap: anywhere; }
 @media (max-width: 860px) { .try { grid-template-columns: minmax(0, 1fr); } #try-text { min-height: 280px; } }
+
+/* Plan badges: which plan a feature needs. */
+.tier { display: inline-flex; align-items: center; font: 600 11px var(--mono); letter-spacing: .04em; text-transform: uppercase; border-radius: 999px; padding: 2px 9px; border: 1px solid; white-space: nowrap; }
+.tier-free { color: var(--green-ink); background: var(--green-soft); border-color: var(--green-line); }
+.tier-dev { color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); border-color: color-mix(in srgb, var(--accent) 35%, transparent); }
+.tier-plat { color: var(--ink); background: var(--panel-2); border-color: var(--line); }
+.c3-tiers { display: flex; flex-wrap: wrap; gap: 6px; margin: -2px 0 8px; }
+.tier-key { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 12px; align-items: center; margin-top: 18px; font-size: 14.5px; color: var(--muted); max-width: 640px; }
+
+/* Get started page. */
+.start-hero h1 { font-size: clamp(32px, 5vw, 52px); }
+.diagram { margin: 20px 0 0; overflow-x: auto; width: 100%; }
+.diagram svg { display: block; width: 100%; min-width: 640px; height: auto; }
+.diagram text { font-family: var(--sans); fill: var(--ink); }
+.dg-zone { fill: none; stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 6 5; }
+.dg-zone-now { stroke: var(--green); stroke-dasharray: none; fill: color-mix(in srgb, var(--green) 5%, transparent); }
+.dg-zone-later { stroke: var(--line); }
+.dg-zone-bad { stroke: var(--red); stroke-dasharray: none; fill: color-mix(in srgb, var(--red) 5%, transparent); }
+.dg-zone-t { font: 600 13px var(--mono); fill: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.dg-box rect, .dg-row rect { fill: var(--panel); stroke: var(--line); stroke-width: 1.5; }
+.dg-box.dg-key rect { stroke: var(--accent); stroke-width: 2; }
+.dg-h { font-weight: 700; font-size: 15px; }
+.dg-s, .dg-row text { font-size: 13.5px; fill: var(--muted); }
+.dg-row text { fill: var(--ink); }
+.dg-row.dg-bad rect { stroke: var(--red); fill: var(--red-soft); }
+.dg-row.dg-good rect { stroke: var(--green); fill: var(--green-soft); }
+.dg-line { fill: none; stroke: var(--muted); stroke-width: 2; }
+.dg-arrowhead { fill: var(--muted); }
+.dg-note { font: 500 12px var(--mono); fill: var(--muted); }
+.paths { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 20px; }
+.path { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 22px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.path h3 { margin: 0; font-size: 19px; }
+.path p { margin: 0; color: var(--muted); }
+.path a { color: var(--ink); }
+.mini-steps { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; font-weight: 600; }
+.copy-block { display: flex; align-items: flex-start; gap: 10px; background: var(--term-bg); border: 1px solid var(--term-line); border-radius: 10px; padding: 10px 10px 10px 14px; min-width: 0; }
+.copy-block code, .copy-block pre { flex: 1; min-width: 0; margin: 0; font: 13.5px/1.55 var(--mono); color: var(--term-ink); background: none; padding: 0; overflow-x: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+.copy-pre pre { white-space: pre; overflow-wrap: normal; }
+.copy { flex: 0 0 auto; font: 600 12.5px var(--sans); color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 5px 10px; cursor: pointer; }
+.copy:hover { border-color: var(--muted); }
+.steps { display: flex; flex-direction: column; gap: 28px; }
+.step { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.step-optional { border-style: dashed; }
+.step-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.step-head h2 { margin: 0; font-size: 24px; flex: 1 1 auto; }
+.step-n { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--ink); color: var(--paper); font: 700 15px var(--mono); flex: 0 0 auto; }
+.step > p { margin: 0; color: var(--muted); max-width: 72ch; }
+.what { margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 10px 18px; }
+.what div { display: contents; }
+.what dt { font: 500 12px var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); padding-top: 3px; }
+.what dd { margin: 0; max-width: 72ch; }
+.what a, .step a { color: var(--ink); }
+.aside { font-size: 14.5px; color: var(--muted); margin: 0; }
+.tiered { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.tiered li { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 12px; align-items: start; }
+.tiered li .tier { justify-self: start; margin-top: 3px; }
+.never { margin: 16px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; max-width: 72ch; }
+@media (max-width: 720px) {
+  .paths { grid-template-columns: minmax(0, 1fr); }
+  .what { grid-template-columns: minmax(0, 1fr); gap: 2px 0; }
+  .what dd { margin-bottom: 10px; }
+  .tiered li { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .step { padding: 18px; }
+}
