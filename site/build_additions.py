@@ -23,7 +23,7 @@ ADDITIONS = [
      "A trust boundary instead of a host label. Every job gets a fresh VM, the node's hardware-backed identity signs the evidence, and deploy jobs run on a separate pool from builds.",
      "Reused self-hosted runners let attackers stay: PyTorch in 2024, and Shai-Hulud registering infected hosts as runners in 2025."),
     (["egress:"], "Egress",
-     "The hosts a job may reach. A job with no list reaches nothing, and a deploy job reaches only the broker. Adding a host widens the policy, so people have to sign again.",
+     "The hosts a job may reach. A job with no list reaches nothing, and a deploy job reaches only its target. Adding a host widens the policy, so people have to sign again.",
      "Stolen secrets have to leave somehow. Codecov's uploader and GhostAction's workflows posted them to servers the attackers ran."),
     (["artifacts: { produces", "artifacts: { consumes"], "Artifacts",
      "Build outputs move between jobs by digest, never through a cache or a shared workspace. A deploy job can only consume what a job it needs produced.",
@@ -41,10 +41,10 @@ ADDITIONS = [
      "Waits for the environment's quorum of people to sign this exact deploy: artifact digest, target and policy. The approver, the author and whoever triggered the run must all differ.",
      "GitHub's prevent-self-review setting only blocks whoever triggered the run, so a compromised maintainer can still author the change."),
     (["uses: cdlock/aws-deploy"], "Deploy verbs",
-     "The broker checks the signed intent, mints a credential that lasts minutes, and makes the AWS call itself. The credential never enters this job.",
-     "tj-actions (2025) and Trivy (2026) read secrets straight out of runner memory. Here there is nothing in that memory to read."),
+     "Typed deploy steps the runner implements, so no third-party action runs beside the credential, and each one is recorded as its own signed step.",
+     "In 2025 every tag of tj-actions/changed-files was moved to code that read the runner's memory. A verb is part of the runner: there is no tag to move."),
     (["permissions: {}", "- id: image"], "No token, named steps",
-     "The job token grants nothing, because capabilities come from the broker. Every step has an id, which names its policy step, so a reviewer's diff stays stable.",
+     "The job token grants nothing. Every step has an id, which names its policy step, so a reviewer's diff stays stable.",
      "Nx (2025) used a workflow's default read/write token to push a branch and start its own release."),
 ]
 
@@ -75,7 +75,7 @@ def main():
   <div class="wrap">
     <span class="eyebrow">Next · the cdlock runner (preview)</span>
     <h2>A workflow language where the deploy job holds nothing.</h2>
-    <p class="lede wide">Next, cdlock workflows: GitHub Actions syntax with a few additions, each answering a way deploy credentials were actually stolen. The checker, the policy transposition and refine already understand the language. The runner that executes it and the broker it relies on are designed and not yet built.</p>
+    <p class="lede wide">Next, cdlock workflows: GitHub Actions syntax with a few additions, each answering a way deploy credentials were actually stolen. The checker, the policy transposition and refine already understand the language. The runner that executes it is designed and not yet built.</p>
     <div class="additions">
       <div class="sample-terminal code-card add-code" role="region" aria-label="An annotated cdlock deploy workflow">
         <div class="terminal-top"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span>.cdlock/workflows/deploy.yml</span><span class="sample-tag">annotated</span></div>

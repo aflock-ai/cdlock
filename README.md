@@ -14,7 +14,7 @@ It is the CD half of [cilock](https://cilock.dev). cilock attests what CI did. c
    cluster ◀── cdlock-verifier (webhook or Kyverno) ───┘  admits image digests whose evidence satisfies it
 ```
 
-Status: v0.1. What ships: the GitHub Action (check and verify), `cdlock trust`, and the in-cluster verifier. The cdlock runner and the credential broker are designed (`docs/DESIGN.md`; the broker, a closed-source TestifySec product with an open specification and a Lean model, in `docs/broker.md`) and not yet built. Until the broker ships, a short-lived credential still exists inside a GitHub deploy job; v0.1 makes that job as small and as checked as it can be.
+Status: v0.1. What ships: the GitHub Action (check, verify, trust and an optional gate), `cdlock trust`, and the in-cluster verifier. The cdlock runner is designed (`docs/DESIGN.md`) and not built. A short-lived credential still exists inside a GitHub deploy job; v0.1 makes that job as small and as checked as it can be.
 
 ## Use it in GitHub Actions
 
@@ -189,7 +189,7 @@ The verifier never calls the Kubernetes API, runs with no service-account token,
 
 ## What this does not do yet
 
-- The cdlock runner and credential broker are not built, so the `cdlock` profile, transposition and refine describe workflows nothing runs yet; v0.1's deploy protection is the `github` profile, verify mode, `cdlock trust` and the in-cluster verifier. `cdlock-verb/v0.1` and `deploy-intent/v0.1` are new predicate types specified in `docs/attestations.md` and produced by nothing yet, so a policy transposed from a cdlock workflow cannot pass verification until the runner exists. The `github` profile is useful today; the cdlock profile is the target.
+- The cdlock runner is not built, so the `cdlock` profile, transposition and refine describe workflows nothing runs yet; v0.1's deploy protection is the `github` profile, verify mode, `cdlock trust` and the in-cluster verifier. `cdlock-verb/v0.1` and `deploy-intent/v0.1` are new predicate types specified in `docs/attestations.md` and produced by nothing yet, so a policy transposed from a cdlock workflow cannot pass verification until the runner exists. The `github` profile is useful today; the cdlock profile is the target.
 - Verification of a real deployment end to end (signed collections for a real image through Archivista) is not yet tested; the tests cover the refusal paths with rookery's verifier.
 - The verifier checks images, not pod configuration. Env, args and volumes injected at apply time are not yet bound to the rendered-manifest artifact.
 - Old images with valid old evidence still pass. A per-environment version floor is designed, not enforced.
