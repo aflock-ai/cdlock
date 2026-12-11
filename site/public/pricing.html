@@ -56,7 +56,7 @@
           <li><code>cdlock</code> CLI, including <code>trust generate</code></li>
           <li><code>cdlock-verifier</code>: admission webhook, or behind Kyverno</li>
           <li>Every refusal code, the incident suite and the examples</li>
-          <li>Your own keys and your own evidence store</li>
+          <li>Your own keys and your own evidence store, kept as long as you keep it</li>
           <li>Community support on GitHub</li>
         </ul>
         <a class="button button-outline plan-cta" href="/docs">Get started</a>
@@ -71,6 +71,7 @@
           <li>Every cdlock check signed and stored automatically once the repository is enrolled</li>
           <li>Keyless signing: no keys to issue, rotate or leak</li>
           <li>Hosted evidence that verify and the cluster verifier read</li>
+          <li>Evidence kept for 7 days: enough to gate deploys, not an audit trail</li>
           <li>Everything in Community</li>
         </ul>
         <a class="button button-glow plan-cta" href="https://www.testifysec.com/pricing">See plans</a>
@@ -84,6 +85,7 @@
           <li>Policies approved by named people with <code>cilock policy publish</code></li>
           <li>Known-malicious package and CISA KEV gate</li>
           <li>Commit-to-production tracking, with admission as the production evidence</li>
+          <li>Unlimited evidence retention, for SOC 2 and other audits</li>
           <li>Compliance mapping and free read-only auditor seats</li>
           <li>Standard support</li>
           <li>Everything in Developer</li>
@@ -105,7 +107,7 @@
         <a class="button button-outline plan-cta" href="https://www.testifysec.com/pricing">Talk to us</a>
       </article>
     </div>
-    <p class="plan-note">Pushgate, which checks every push before it reaches GitHub, is priced separately at <a href="https://pushgate.dev">pushgate.dev</a>. Full terms at <a href="https://www.testifysec.com/pricing">testifysec.com/pricing</a>.</p>
+    <p class="plan-note">Already on Pushgate? cdlock is included: a Pushgate plan gives you cdlock's platform features at the same level. Pushgate checks every push before it reaches GitHub; see <a href="https://pushgate.dev">pushgate.dev</a>. Full terms at <a href="https://www.testifysec.com/pricing">testifysec.com/pricing</a>.</p>
   </div>
 </section>
 
@@ -120,8 +122,10 @@
       <dd>The attestations. Every check, build and deploy is signed with a short-lived identity and stored, so verify and the cluster verifier have evidence to read without you running a signing service or an evidence store.</dd></div>
       <div><dt>What does cdlock send to TestifySec?</dt>
       <dd>With <code>attest: "false"</code>, nothing. The CLI makes no network calls. The default, <code>attest: auto</code>, asks the platform whether the repository is enrolled and signs only if it is. The verifier reads evidence only from the store you configure.</dd></div>
+      <div><dt>Is Developer enough for SOC 2?</dt>
+      <dd>No. Developer keeps evidence for 7 days, long enough to gate a deploy but not to show an auditor how your controls ran. A SOC 2 Type II audit looks back over months, so audits need Platform, which keeps evidence with no limit.</dd></div>
       <div><dt>Do I need Pushgate?</dt>
-      <dd>No. The gate is optional; it can require a Pushgate verdict, a signed CI policy, or both.</dd></div>
+      <dd>No. The gate is optional; it can require a Pushgate verdict, a signed CI policy, or both. If you do have Pushgate, cdlock's platform features are included at your Pushgate plan's level.</dd></div>
     </dl>
   </div>
 </section>

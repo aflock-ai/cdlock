@@ -71,8 +71,8 @@ func TestAttackCorpus(t *testing.T) {
 	}
 }
 
-// TestExamples: each examples/<infra>/cdlock.yml passes the cdlock profile
-// with no refusals, its github.yml (the workflow teams write today)
+// TestExamples: each examples/<infra>/cdlock.yml (where present) passes the
+// cdlock profile with no refusals, its github.yml (the workflow teams write today)
 // produces exactly the refusals its header lists, and its hardened.yml
 // passes the github profile.
 func TestExamples(t *testing.T) {
@@ -81,14 +81,16 @@ func TestExamples(t *testing.T) {
 	for _, d := range dirs {
 		sw := filepath.Join(d, "cdlock.yml")
 		gh := filepath.Join(d, "github.yml")
-		if _, err := os.Stat(sw); err != nil {
+		if _, err := os.Stat(gh); err != nil {
 			continue
 		}
 		n++
 		t.Run(filepath.Base(d), func(t *testing.T) {
-			data, _ := os.ReadFile(sw)
-			if fs := run(sw, data, Cdlock); len(fs) > 0 {
-				t.Fatalf("cdlock.yml refused: %v", fs)
+			// cdlock.yml (the cdlock profile) exists for the first ten targets only.
+			if data, err := os.ReadFile(sw); err == nil {
+				if fs := run(sw, data, Cdlock); len(fs) > 0 {
+					t.Fatalf("cdlock.yml refused: %v", fs)
+				}
 			}
 			data, err := os.ReadFile(gh)
 			if err != nil {
