@@ -1,0 +1,44 @@
+name: deploy worker to cloudflare
+on:
+  push:
+    branches: [main]
+permissions: {}
+jobs:
+  build:
+    runs-on: cdlock/hermetic
+    egress: [registry.npmjs.org]
+    artifacts:
+      produces: [bundle]
+    steps:
+      - id: checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: "false"
+      - id: bundle
+        run: |
+          npm ci --ignore-scripts
+          npx wrangler deploy --dry-run --outdir dist
+      - id: publish
+        uses: cdlock/publish
+        with:
+          artifact: bundle
+          path: dist/
+  deploy:
+    needs: [build]
+    runs-on: cdlock/deploy
+    environment: production
+    artifacts:
+      consumes: [bundle]
+    steps:
+      - id: verify
+        uses: cdlock/verify
+        with:
+          artifact: bundle
+      - id: approve
+        uses: cdlock/approve
+      - id: worker
+        uses: cdlock/cf-worker-deploy
+        with:
+          artifact: bundle
+          target: example-account/edge-api
+          rollout: 10,50,100

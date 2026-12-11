@@ -1,0 +1,44 @@
+name: deploy api to ecs
+on:
+  push:
+    branches: [main]
+permissions: {}
+jobs:
+  build:
+    runs-on: cdlock/hermetic
+    egress: [proxy.golang.org]
+    artifacts:
+      produces: [image]
+    steps:
+      - id: checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: "false"
+      - id: image
+        run: make image OUT=out/api.tar
+      - id: publish
+        uses: cdlock/oci-publish
+        with:
+          artifact: image
+          path: out/api.tar
+          repository: 123456789012.dkr.ecr.us-east-1.amazonaws.com/api
+  deploy:
+    needs: [build]
+    runs-on: cdlock/deploy
+    environment: production
+    artifacts:
+      consumes: [image]
+    steps:
+      - id: verify
+        uses: cdlock/verify
+        with:
+          artifact: image
+      - id: approve
+        uses: cdlock/approve
+      - id: ecs
+        uses: cdlock/aws-deploy
+        with:
+          artifact: image
+          service: ecs
+          region: us-east-1
+          target: prod-cluster/api

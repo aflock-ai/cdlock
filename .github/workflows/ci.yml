@@ -1,0 +1,63 @@
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - id: checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: "false"
+      - id: go
+        uses: actions/setup-go@d35c59abb061a4a6fb18e82ac0862c26744d6ab5
+        with:
+          go-version-file: go.mod
+          cache: "false"
+      - id: test
+        run: |
+          test -z "$(gofmt -l .)"
+          go vet ./...
+          go test -count=1 ./...
+      - id: dogfood
+        name: cdlock checks its own workflows and examples
+        run: |
+          go run ./cmd/cdlock check -profile github -format github .github/workflows
+          go run ./cmd/cdlock check -format github examples/*/cdlock.yml testdata/valid
+      - id: site-examples
+        name: site examples match the examples and the checker
+        run: |
+          go run ./cmd/cdlock check -profile github -format json examples/*/github.yml > /tmp/findings.json || true
+          python3 -I site/build_examples.py /tmp/findings.json
+          python3 -I site/build_additions.py
+          git diff --exit-code site/public/index.html
+      - id: pinned
+        name: this runner reproduces the pinned release sha256s
+        run: |
+          if [ -n "$(jq -r '.version // ""' shim/release.json)" ]; then
+            scripts/release.sh verify
+            mv dist dist-pinned
+          fi
+      - id: reproducible
+        name: release builds reproduce
+        run: |
+          scripts/release.sh pin v0.0.0-ci >/dev/null
+          mv dist dist-first
+          scripts/release.sh verify
+  lean:
+    runs-on: ubuntu-latest
+    steps:
+      - id: checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: "false"
+      - id: lean
+        name: build the broker security model
+        uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee
+        with:
+          lake-package-directory: formal/broker
+

@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 700" width="1400" height="700" role="img" aria-labelledby="t d">
+<title id="t">How the cdlock broker works</title>
+<desc id="d">Your people sign the policy and each deploy with keys only they hold. TestifySec carries the sealed work order but cannot read or forge it. In your account, the executor checks every signature against keys you pinned, gets a short-lived credential and makes the deploy call itself. Only the result goes back.</desc>
+<defs><marker id="affa624" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#ffa624"/></marker><marker id="a3dba83" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#3dba83"/></marker><marker id="a9aaeff" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#9aaeff"/></marker></defs>
+<rect width="1400" height="700" fill="#1a1d21"/>
+<text x="60" y="74" font-family="'DM Sans','Inter','Helvetica Neue',Arial,sans-serif" font-size="36" font-weight="800" fill="#e8eaed" text-anchor="start">How the cdlock broker works</text>
+<text x="60" y="108" font-family="'DM Sans','Inter','Helvetica Neue',Arial,sans-serif" font-size="19" font-weight="400" fill="#aeb4c0" text-anchor="start">Your keys decide. TestifySec only carries sealed envelopes. The credential never leaves your account.</text>
+<rect x="60" y="170" width="330" height="230" rx="16" fill="#222529" stroke="#3dba83" stroke-width="2"/>
+<text x="84" y="204" font-family="'DM Mono',ui-monospace,Menlo,Consolas,monospace" font-size="13" font-weight="600" fill="#3dba83" text-anchor="start">YOUR PEOPLE</text>
+<text x="84" y="240" font-family="'DM Sans','Inter','Helvetica Neue',Arial,sans-serif" font-size="23" font-weight="700" fill="#e8eaed" text-anchor="start">Sign with keys</text>
+<text x="84" y="274" font-family="'DM Sans','Inter','Helvetica Neue',Arial,sans-serif" font-size="16" font-weight="400" fill="#aeb4c0" text-anchor="start">only they hold: the policy,</text>
+<text x="84" y="298" font-family="'DM Sans','Inter','Helvetica Neue',Arial,sans-serif" font-size="16" font-weight="400" fill="#aeb4c0" text-anchor="start">and each exact deploy.</text>
+<rect x="470" y="170" width="330" height="230" rx="16" fill="#222529" stroke="#ffa624" stroke-width="2"/>
+<text x="494" y="204" font-family="'DM Mono',ui-monospace,Menlo,Consolas,monospace" font-size="13" font-weight="600" fill="#ffa624" text-anchor="start">TESTIFYSEC</text>
+<text x="494" y="240" font-family="'DM Sans','Inter','Helvetica Neue',Arial,sans-serif" font-size="23" font-weight="700" fill="#e8eaed" text-anchor="start">Carries it sealed</text>
+<text x="494" y="274" font-family="'DM Sans','Inter','Helvetica Neue',Arial,sans-serif" font-size="16" font-weight="400" fill="#aeb4c0" text-anchor="start">Can&#x27;t read it.</text>
+<text x="494" y="298" font-family="'DM Sans','Inter','Helvetica Neue',Arial,sans-serif" font-size="16" font-weight="400" fill="#aeb4c0" text-anchor="start">Can&#x27;t forge it.</text>
+<rect x="870" y="140" width="470" height="400" rx="20" fill="none" stroke="#9aaeff" stroke-opacity="0.5" stroke-width="1.5"/>
+<text x="894" y="168" font-family="'DM Mono',ui-monospace,Menlo,Consolas,monospace" font-size="13" font-weight="600" fill="#9aaeff" text-anchor="start">YOUR CLOUD ACCOUNT</text>
+<rect x="894" y="188" width="422" height="212" rx="16" fill="#222529" stroke="#9aaeff" stroke-width="2"/>
+<text x="918" y="228" font-family="'DM Sans','Inter','Helvetica Neue',Arial,sans-serif" font-size="23" font-weight="700" fill="#e8eaed" text-anchor="start">Executor</text>
+<path d="M920 257 l5 5 l10 -11" fill="none" stroke="#3dba83" stroke-width="2.6" stroke-linecap="round"/>
+<text x="944" y="266" font-family="'DM Sans','Inter','Helvetica Neue',Arial,sans-serif" font-size="16" font-weight="400" fill="#e8eaed" text-anchor="start">signatures match keys you pinned</text>
+<path d="M920 291 l5 5 l10 -11" fill="none" stroke="#3dba83" stroke-width="2.6" stroke-linecap="round"/>
+<text x="944" y="300" font-family="'DM Sans','Inter','Helvetica Neue',Arial,sans-serif" font-size="16" font-weight="400" fill="#e8eaed" text-anchor="start">this exact deploy, never used before</text>
+<path d="M920 325 l5 5 l10 -11" fill="none" stroke="#3dba83" stroke-width="2.6" stroke-linecap="round"/>
+<text x="944" y="334" font-family="'DM Sans','Inter','Helvetica Neue',Arial,sans-serif" font-size="16" font-weight="400" fill="#e8eaed" text-anchor="start">allowed by your signed policy</text>
+<text x="918" y="384" font-family="'DM Sans','Inter','Helvetica Neue',Arial,sans-serif" font-size="15" font-weight="400" fill="#aeb4c0" text-anchor="start">then it gets a credential for minutes</text>
+<rect x="894" y="440" width="422" height="76" rx="16" fill="#222529" stroke="#34373d" stroke-width="1.5"/>
+<text x="918" y="486" font-family="'DM Sans','Inter','Helvetica Neue',Arial,sans-serif" font-size="21" font-weight="700" fill="#e8eaed" text-anchor="start">Cloud API</text>
+<text x="1300" y="486" font-family="'DM Sans','Inter','Helvetica Neue',Arial,sans-serif" font-size="15" font-weight="400" fill="#aeb4c0" text-anchor="end">ECS, Lambda, Workers…</text>
+<rect x="882" y="176" width="446" height="352" rx="20" fill="none" stroke="#f2655a" stroke-width="2" stroke-dasharray="9 7"/>
+<text x="1328" y="560" font-family="'DM Mono',ui-monospace,Menlo,Consolas,monospace" font-size="14" font-weight="500" fill="#f2655a" text-anchor="end">the credential lives only inside the red line</text>
+<rect x="470" y="450" width="330" height="90" rx="16" fill="#222529" stroke="#34373d" stroke-width="1.5"/>
+<text x="494" y="488" font-family="'DM Sans','Inter','Helvetica Neue',Arial,sans-serif" font-size="21" font-weight="700" fill="#e8eaed" text-anchor="start">Your deploy job</text>
+<text x="494" y="516" font-family="'DM Sans','Inter','Helvetica Neue',Arial,sans-serif" font-size="15" font-weight="400" fill="#aeb4c0" text-anchor="start">asks; holds no credential</text>
+<path d="M390 285 H462" fill="none" stroke="#3dba83" stroke-width="3" marker-end="url(#a3dba83)"/>
+<circle cx="426" cy="252" r="17" fill="#ffa624"/><circle cx="426" cy="252" r="17" fill="none" stroke="#ffa624" stroke-width="3" opacity="0"><animate attributeName="r" dur="10s" repeatCount="indefinite" values="17;17;30;17;17" keyTimes="0;0.00;0.06;0.12;1"/><animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="0;0;0.9;0;0" keyTimes="0;0.00;0.06;0.12;1"/></circle>
+<text x="426" y="258" font-family="'DM Mono',ui-monospace,Menlo,Consolas,monospace" font-size="16" font-weight="700" fill="#1a1d21" text-anchor="middle">1</text>
+<path d="M800 285 H886" fill="none" stroke="#ffa624" stroke-width="3" marker-end="url(#affa624)"/>
+<circle cx="843" cy="252" r="17" fill="#ffa624"/><circle cx="843" cy="252" r="17" fill="none" stroke="#ffa624" stroke-width="3" opacity="0"><animate attributeName="r" dur="10s" repeatCount="indefinite" values="17;17;30;17;17" keyTimes="0;0.20;0.26;0.32;1"/><animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="0;0;0.9;0;0" keyTimes="0;0.20;0.26;0.32;1"/></circle>
+<text x="843" y="258" font-family="'DM Mono',ui-monospace,Menlo,Consolas,monospace" font-size="16" font-weight="700" fill="#1a1d21" text-anchor="middle">2</text>
+<path d="M800 470 H840 V345 H886" fill="none" stroke="#ffa624" stroke-width="3" marker-end="url(#affa624)"/>
+<circle cx="840" cy="412" r="17" fill="#ffa624"/><circle cx="840" cy="412" r="17" fill="none" stroke="#ffa624" stroke-width="3" opacity="0"><animate attributeName="r" dur="10s" repeatCount="indefinite" values="17;17;30;17;17" keyTimes="0;0.40;0.46;0.52;1"/><animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="0;0;0.9;0;0" keyTimes="0;0.40;0.46;0.52;1"/></circle>
+<text x="840" y="418" font-family="'DM Mono',ui-monospace,Menlo,Consolas,monospace" font-size="16" font-weight="700" fill="#1a1d21" text-anchor="middle">3</text>
+<path d="M1105 400 V434" fill="none" stroke="#9aaeff" stroke-width="3" marker-end="url(#a9aaeff)"/>
+<circle cx="1150" cy="418" r="17" fill="#ffa624"/><circle cx="1150" cy="418" r="17" fill="none" stroke="#ffa624" stroke-width="3" opacity="0"><animate attributeName="r" dur="10s" repeatCount="indefinite" values="17;17;30;17;17" keyTimes="0;0.60;0.66;0.72;1"/><animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="0;0;0.9;0;0" keyTimes="0;0.60;0.66;0.72;1"/></circle>
+<text x="1150" y="424" font-family="'DM Mono',ui-monospace,Menlo,Consolas,monospace" font-size="16" font-weight="700" fill="#1a1d21" text-anchor="middle">4</text>
+<path d="M892 375 H866 V515 H808" fill="none" stroke="#ffa624" stroke-width="3" marker-end="url(#affa624)"/>
+<circle cx="866" cy="458" r="17" fill="#ffa624"/><circle cx="866" cy="458" r="17" fill="none" stroke="#ffa624" stroke-width="3" opacity="0"><animate attributeName="r" dur="10s" repeatCount="indefinite" values="17;17;30;17;17" keyTimes="0;0.80;0.86;0.92;1"/><animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="0;0;0.9;0;0" keyTimes="0;0.80;0.86;0.92;1"/></circle>
+<text x="866" y="464" font-family="'DM Mono',ui-monospace,Menlo,Consolas,monospace" font-size="16" font-weight="700" fill="#1a1d21" text-anchor="middle">5</text>
+<text x="60" y="616" font-family="'DM Mono',ui-monospace,Menlo,Consolas,monospace" font-size="15" font-weight="700" fill="#ffa624" text-anchor="start">1</text>
+<text x="84" y="616" font-family="'DM Sans','Inter','Helvetica Neue',Arial,sans-serif" font-size="16" font-weight="400" fill="#e8eaed" text-anchor="start">Your people sign</text>
+<text x="490" y="616" font-family="'DM Mono',ui-monospace,Menlo,Consolas,monospace" font-size="15" font-weight="700" fill="#ffa624" text-anchor="start">2</text>
+<text x="514" y="616" font-family="'DM Sans','Inter','Helvetica Neue',Arial,sans-serif" font-size="16" font-weight="400" fill="#e8eaed" text-anchor="start">TestifySec delivers the sealed work order</text>
+<text x="920" y="616" font-family="'DM Mono',ui-monospace,Menlo,Consolas,monospace" font-size="15" font-weight="700" fill="#ffa624" text-anchor="start">3</text>
+<text x="944" y="616" font-family="'DM Sans','Inter','Helvetica Neue',Arial,sans-serif" font-size="16" font-weight="400" fill="#e8eaed" text-anchor="start">The deploy job asks the executor</text>
+<text x="60" y="650" font-family="'DM Mono',ui-monospace,Menlo,Consolas,monospace" font-size="15" font-weight="700" fill="#ffa624" text-anchor="start">4</text>
+<text x="84" y="650" font-family="'DM Sans','Inter','Helvetica Neue',Arial,sans-serif" font-size="16" font-weight="400" fill="#e8eaed" text-anchor="start">The executor checks, then calls the cloud itself</text>
+<text x="490" y="650" font-family="'DM Mono',ui-monospace,Menlo,Consolas,monospace" font-size="15" font-weight="700" fill="#ffa624" text-anchor="start">5</text>
+<text x="514" y="650" font-family="'DM Sans','Inter','Helvetica Neue',Arial,sans-serif" font-size="16" font-weight="400" fill="#e8eaed" text-anchor="start">Only the result goes back</text>
+<text x="60" y="590" font-family="'DM Sans','Inter','Helvetica Neue',Arial,sans-serif" font-size="15" font-weight="500" fill="#3dba83" text-anchor="start">If TestifySec is breached, deploys stop. No credential is ever used.  Proved in Lean: formal/broker</text>
+</svg>

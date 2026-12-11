@@ -1,0 +1,54 @@
+name: deploy api to kubernetes
+on:
+  push:
+    branches: [main]
+permissions: {}
+jobs:
+  build:
+    runs-on: cdlock/hermetic
+    egress: [proxy.golang.org, sum.golang.org]
+    artifacts:
+      produces: [image, manifests]
+    steps:
+      - id: checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: "false"
+      - id: test
+        run: go test ./...
+      - id: image
+        run: make image OUT=out/image.tar
+      - id: publish-image
+        uses: cdlock/oci-publish
+        with:
+          artifact: image
+          path: out/image.tar
+          repository: 123456789012.dkr.ecr.us-east-1.amazonaws.com/api
+      - id: render
+        uses: cdlock/render
+        with:
+          artifact: manifests
+          tool: kustomize
+          path: deploy/overlays/prod
+          image: image
+  deploy:
+    needs: [build]
+    runs-on: cdlock/deploy
+    environment: production
+    artifacts:
+      consumes: [image, manifests]
+    concurrency:
+      group: prod-api
+      cancel-in-progress: false
+    steps:
+      - id: verify
+        uses: cdlock/verify
+        with:
+          artifact: image
+      - id: approve
+        uses: cdlock/approve
+      - id: promote
+        uses: cdlock/k8s-promote
+        with:
+          manifests: manifests
+          target: prod-us-east-1/api

@@ -1,0 +1,33 @@
+# The same deploy as most teams write it today.
+# profile: github
+# expect: checkout-persist-credentials, deploy-checkout, permissions-broad, uses-unpinned
+name: deploy api to kubernetes
+on:
+  push:
+    branches: [main]
+permissions:
+  id-token: write
+  contents: read
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - id: checkout
+        uses: actions/checkout@v4
+      - id: aws
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::123456789012:role/deploy
+          aws-region: us-east-1
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+      - id: build
+        uses: docker/build-push-action@v6
+        with:
+          push: "true"
+          tags: 123456789012.dkr.ecr.us-east-1.amazonaws.com/api:latest
+      - id: apply
+        run: |
+          aws eks update-kubeconfig --name prod
+          kubectl apply -k deploy/overlays/prod

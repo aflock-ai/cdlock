@@ -1,0 +1,576 @@
+<!doctype html>
+<html lang="en" class="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>cdlock: lock down continuous deployment</title>
+<meta name="description" content="cdlock is a GitHub Action and an in-cluster verifier. It refuses the deploy patterns attackers used to steal credentials, verifies every artifact against a signed policy before the deploy takes a cloud credential, pins cloud roles to one environment, and admits only verified images.">
+<meta name="theme-color" content="#1a1d21">
+<meta property="og:title" content="cdlock: lock down continuous deployment">
+<meta property="og:description" content="Four checks between a pull request and production: check, verify, trust, admit.">
+<meta property="og:url" content="https://cdlock.dev/">
+<link rel="canonical" href="https://cdlock.dev/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/dm-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<script src="/app.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <div class="wrap header-row">
+    <a class="brand" href="/" aria-label="cdlock home">
+      <svg class="brand-mark" viewBox="0 0 28 28" aria-hidden="true"><path d="M8.5 12V9.5a5.5 5.5 0 0 1 11 0V12" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><rect x="4.5" y="12" width="19" height="13.5" rx="3.5" fill="currentColor"/><path class="brand-keyhole" d="M14 16.2a1.9 1.9 0 0 0-1 3.5v2h2v-2a1.9 1.9 0 0 0-1-3.5z"/></svg>
+      <span>cdlock</span>
+    </a>
+    <nav aria-label="Main navigation">
+      <a href="#how">How it works</a>
+      <a href="#why">Why</a>
+      <a href="#examples">Examples</a>
+      <a href="#next">What's next</a>
+    </nav>
+    <div class="header-actions">
+      <button class="theme-toggle" id="theme" type="button">Light</button>
+      <a class="button button-small" href="/docs">Docs</a>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+
+<section class="hero">
+  <div class="hero-glow" aria-hidden="true"></div>
+  <div class="wrap hero-copy">
+    <span class="eyebrow"><span class="ver">v0.1</span> The CD half of <a href="https://cilock.dev">cilock</a></span>
+    <h1>Lock down the <span class="underline">deploy job.</span></h1>
+    <p class="hero-description">Each of the big CI credential thefts since 2024 got in through the workflow, then took the credential from a job that held it. cdlock is a GitHub Action and an in-cluster verifier that put four checks between a pull request and production.</p>
+    <div class="hero-actions">
+      <a class="button" href="/docs">Get started</a>
+      <a class="button button-outline" href="#how">See the four checks</a>
+    </div>
+  </div>
+
+  <div class="wrap">
+    <figure class="line-card">
+      <svg class="line" id="line" viewBox="0 0 1200 336" role="img" aria-labelledby="line-title line-desc">
+        <title id="line-title">Four checks from pull request to cluster</title>
+        <desc id="line-desc">A signed image digest moves from the pull request to the cluster and passes four checks. At each one an attack is refused with the reason cdlock reports: a pull request title in run is refused as run-interpolation, an image with no build evidence is refused by verify, a wildcard role subject is refused as trust-sub-wildcard, and a tagged image is refused at admission as image-not-digest.</desc>
+        <line class="rail" x1="40" y1="230" x2="1160" y2="230"/>
+        <line class="rail-flow" x1="40" y1="230" x2="1160" y2="230"/>
+
+        <!-- station 1: check -->
+        <g transform="translate(150 0)">
+          <line class="sh" x1="-46" y1="180" x2="46" y2="180"/>
+          <line class="sh-hit" x1="-46" y1="180" x2="46" y2="180" opacity="0"><animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="0;0;1;0;0" keyTimes="0;0.09;0.1;0.15;1"/></line>
+          <g transform="translate(0 40)"><g opacity="0">
+            <animateTransform attributeName="transform" type="translate" dur="10s" repeatCount="indefinite" values="0 0;0 0;0 112;0 112" keyTimes="0;0.03;0.09;1"/>
+            <animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.03;0.04;0.09;0.115;1"/>
+            <rect class="atk" x="-82" y="-16" width="164" height="32" rx="16"/><text class="atk-t" y="5">PR title in run:</text>
+          </g></g>
+          <text class="chip" y="120" opacity="0"><animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.1;0.11;0.96;0.99;1"/>✕ run-interpolation</text>
+          <circle class="st" cy="230" r="30"/><text class="st-n" y="236">01</text>
+          <g opacity="0"><animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.15;0.16;0.96;0.99;1"/><circle class="st-ok" cy="230" r="30"/><text class="st-okt" y="237">✓</text></g>
+          <text class="st-h" y="292">Pull request</text><text class="st-s" y="316">cdlock check</text>
+        </g>
+
+        <!-- station 2: verify -->
+        <g transform="translate(450 0)">
+          <line class="sh" x1="-46" y1="180" x2="46" y2="180"/>
+          <line class="sh-hit" x1="-46" y1="180" x2="46" y2="180" opacity="0"><animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="0;0;1;0;0" keyTimes="0;0.31;0.32;0.37;1"/></line>
+          <g transform="translate(0 40)"><g opacity="0">
+            <animateTransform attributeName="transform" type="translate" dur="10s" repeatCount="indefinite" values="0 0;0 0;0 112;0 112" keyTimes="0;0.25;0.31;1"/>
+            <animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.25;0.26;0.31;0.335;1"/>
+            <rect class="atk" x="-112" y="-16" width="224" height="32" rx="16"/><text class="atk-t" y="5">image with no evidence</text>
+          </g></g>
+          <text class="chip" y="120" opacity="0"><animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.32;0.33;0.96;0.99;1"/>✕ no evidence, no deploy</text>
+          <circle class="st" cy="230" r="30"/><text class="st-n" y="236">02</text>
+          <g opacity="0"><animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.37;0.38;0.96;0.99;1"/><circle class="st-ok" cy="230" r="30"/><text class="st-okt" y="237">✓</text></g>
+          <text class="st-h" y="292">Deploy job</text><text class="st-s" y="316">mode: verify</text>
+        </g>
+
+        <!-- station 3: trust -->
+        <g transform="translate(750 0)">
+          <line class="sh" x1="-46" y1="180" x2="46" y2="180"/>
+          <line class="sh-hit" x1="-46" y1="180" x2="46" y2="180" opacity="0"><animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="0;0;1;0;0" keyTimes="0;0.53;0.54;0.59;1"/></line>
+          <g transform="translate(0 40)"><g opacity="0">
+            <animateTransform attributeName="transform" type="translate" dur="10s" repeatCount="indefinite" values="0 0;0 0;0 112;0 112" keyTimes="0;0.47;0.53;1"/>
+            <animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.47;0.48;0.53;0.555;1"/>
+            <rect class="atk" x="-92" y="-16" width="184" height="32" rx="16"/><text class="atk-t" y="5">sub: repo:acme/*</text>
+          </g></g>
+          <text class="chip" y="120" opacity="0"><animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.54;0.55;0.96;0.99;1"/>✕ trust-sub-wildcard</text>
+          <circle class="st" cy="230" r="30"/><text class="st-n" y="236">03</text>
+          <g opacity="0"><animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.59;0.6;0.96;0.99;1"/><circle class="st-ok" cy="230" r="30"/><text class="st-okt" y="237">✓</text></g>
+          <text class="st-h" y="292">Cloud role</text><text class="st-s" y="316">mode: trust</text>
+        </g>
+
+        <!-- station 4: admit -->
+        <g transform="translate(1050 0)">
+          <line class="sh" x1="-46" y1="180" x2="46" y2="180"/>
+          <line class="sh-hit" x1="-46" y1="180" x2="46" y2="180" opacity="0"><animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="0;0;1;0;0" keyTimes="0;0.75;0.76;0.81;1"/></line>
+          <g transform="translate(0 40)"><g opacity="0">
+            <animateTransform attributeName="transform" type="translate" dur="10s" repeatCount="indefinite" values="0 0;0 0;0 112;0 112" keyTimes="0;0.69;0.75;1"/>
+            <animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.69;0.7;0.75;0.775;1"/>
+            <rect class="atk" x="-90" y="-16" width="180" height="32" rx="16"/><text class="atk-t" y="5">acme/api:1.4.2</text>
+          </g></g>
+          <text class="chip" y="120" opacity="0"><animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.76;0.77;0.96;0.99;1"/>✕ image-not-digest</text>
+          <circle class="st" cy="230" r="30"/><text class="st-n" y="236">04</text>
+          <g opacity="0"><animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.81;0.82;0.96;0.99;1"/><circle class="st-ok" cy="230" r="30"/><text class="st-okt" y="237">✓</text></g>
+          <text class="st-h" y="292">Cluster</text><text class="st-s" y="316">cdlock-verifier</text>
+        </g>
+
+        <!-- the signed digest -->
+        <g opacity="0">
+          <animate attributeName="opacity" dur="10s" repeatCount="indefinite" values="0;1;1;0;0" keyTimes="0;0.03;0.96;0.99;1"/>
+          <animateMotion dur="10s" repeatCount="indefinite" calcMode="linear" path="M40 230 H1050" keyPoints="0;0.1089;0.1089;0.4059;0.4059;0.703;0.703;1;1" keyTimes="0;0.15;0.2;0.37;0.42;0.59;0.64;0.81;1"/>
+          <circle class="pkt-glow" r="18"/><circle class="pkt" r="8"/>
+        </g>
+      </svg>
+      <ol class="line-list" aria-hidden="true">
+        <li><b>01 · Pull request</b><span>cdlock check</span><code>✕ run-interpolation</code></li>
+        <li><b>02 · Deploy job</b><span>mode: verify</span><code>✕ no evidence, no deploy</code></li>
+        <li><b>03 · Cloud role</b><span>mode: trust</span><code>✕ trust-sub-wildcard</code></li>
+        <li><b>04 · Cluster</b><span>cdlock-verifier</span><code>✕ image-not-digest</code></li>
+      </ol>
+      <figcaption>The green dot is the image digest your build signed. Each red attack stops at the check that owns it, with the refusal cdlock reports.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="how" class="section">
+  <div class="wrap">
+    <span class="eyebrow">How it works</span>
+    <h2>Four checks, from pull request to cluster.</h2>
+    <p class="lede wide">cdlock is a GitHub Action with three modes, plus a verifier that runs in your cluster. Your workflows stay GitHub Actions workflows, and every refusal lands on the line that caused it.</p>
+
+    <article class="step" id="check">
+      <div class="step-copy">
+        <span class="step-n" aria-hidden="true">01</span>
+        <span class="eyebrow">On every pull request</span>
+        <h3>Check refuses the way in.</h3>
+        <p>The Action reads your deploy workflows and refuses the patterns the incidents used: attacker text expanded into shell, privileged pull request triggers, tags that can move, caches and checkouts in deploy jobs, and long-lived cloud keys.</p>
+        <ul class="code-list"><li>trigger-forbidden</li><li>run-interpolation</li><li>uses-unpinned</li><li>cache-in-deploy-file</li><li>deploy-checkout</li><li>static-cloud-key</li></ul>
+      </div>
+      <div class="step-art">
+        <div class="sample-terminal code-card reveal" role="region" aria-label="The pull request check job">
+          <div class="terminal-top"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span>.github/workflows/cdlock.yml</span><span class="sample-tag">yaml</span></div>
+<pre><code><span class="k">on</span>: pull_request
+<span class="k">jobs</span>:
+  <span class="k">cdlock</span>:
+    <span class="k">runs-on</span>: ubuntu-latest
+    <span class="k">permissions</span>: { <span class="k">contents</span>: read, <span class="k">id-token</span>: write }
+    <span class="k">steps</span>:
+      - <span class="k">uses</span>: actions/checkout@11bd7190…
+        <span class="k">with</span>: { <span class="k">persist-credentials</span>: "false" }
+      - <span class="k">uses</span>: aflock-ai/cdlock@&lt;commit&gt;
+        <span class="k">with</span>: { <span class="k">paths</span>: .github/workflows/deploy.yml, <span class="k">profile</span>: github }</code></pre>
+        </div>
+        <div class="annotations reveal" role="region" aria-label="Pull request annotations from cdlock">
+          <div class="ann-head"><span class="ann-x" aria-hidden="true">✕</span><b>cdlock</b><span>6 errors</span></div>
+          <div class="ann"><span class="ann-file">deploy.yml#L15</span><span class="ann-code">deploy-checkout</span><span class="ann-msg">a deploy job takes a built artifact, not the repository: checked-out code would run beside the credential</span></div>
+          <div class="ann"><span class="ann-file">deploy.yml#L15</span><span class="ann-code">uses-unpinned</span><span class="ann-msg">actions/checkout@v4 is not pinned to a full commit SHA; tags and branches move</span></div>
+          <div class="ann"><span class="ann-file">deploy.yml#L16</span><span class="ann-code">static-cloud-key</span><span class="ann-msg">with.aws-secret-access-key passes a long-lived cloud key; use OIDC so a stolen value expires in minutes</span></div>
+          <div class="ann"><span class="ann-file">deploy.yml#L21</span><span class="ann-code">run-interpolation</span><span class="ann-msg">${{ }} in run: is expanded before the shell parses it; pass the value through env: and read "$NAME"</span></div>
+        </div>
+      </div>
+    </article>
+
+    <article class="step" id="verify">
+      <div class="step-copy">
+        <span class="step-n" aria-hidden="true">02</span>
+        <span class="eyebrow">First step of the deploy job</span>
+        <h3>Verify proves the artifact before the job takes a cloud credential.</h3>
+        <p>The deploy job's first step checks the image digest's build evidence against your signed policy, with the same verifier your cluster runs. No evidence, no deploy. Then the job checks out nothing, builds nothing, and takes a 15 minute credential for one role.</p>
+        <p class="note">The policy and its key come from organization variables, so a pull request can't swap them. The job can already mint an OIDC token at this step, which is why the role's trust policy matters (step 03).</p>
+      </div>
+      <div class="step-art">
+        <div class="sample-terminal code-card reveal" role="region" aria-label="A hardened deploy job">
+          <div class="terminal-top"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span>.github/workflows/deploy.yml · deploy job</span><span class="sample-tag">yaml</span></div>
+<pre><code>  <span class="k">deploy</span>:
+    <span class="k">needs</span>: [build]
+    <span class="k">environment</span>: production    <span class="c"># required reviewers</span>
+    <span class="k">permissions</span>: { <span class="k">contents</span>: read, <span class="k">id-token</span>: write }
+    <span class="k">steps</span>:
+      - <span class="k">uses</span>: aflock-ai/cdlock@&lt;commit&gt;
+        <span class="k">with</span>:
+          <span class="k">mode</span>: verify
+          <span class="k">digest</span>: ${{ needs.build.outputs.digest }}
+          <span class="k">policy</span>: ${{ vars.CDLOCK_PRODUCTION_POLICY }}
+          <span class="k">policy-key</span>: ${{ vars.CDLOCK_POLICY_KEY }}
+          <span class="k">archivista-token</span>: ${{ secrets.CDLOCK_ARCHIVISTA_TOKEN }}
+      - <span class="k">uses</span>: aws-actions/configure-aws-credentials@dc15517…
+        <span class="k">with</span>: { <span class="k">role-to-assume</span>: …/deploy-api-production,
+                <span class="k">role-duration-seconds</span>: "900" }
+      - <span class="k">uses</span>: aflock-ai/cdlock@&lt;commit&gt;   <span class="c"># step 03</span>
+        <span class="k">with</span>: { <span class="k">mode</span>: trust, <span class="k">role-arn</span>: …/deploy-api-production,
+                <span class="k">environment</span>: production }
+      - <span class="k">env</span>: { <span class="k">DIGEST</span>: ${{ needs.build.outputs.digest }} }
+        <span class="k">run</span>: aws lambda update-function-code … --image-uri "…@$DIGEST"</code></pre>
+        </div>
+        <div class="annotations reveal" role="region" aria-label="cdlock verify refusing a tag">
+          <div class="ann-head"><span class="ann-x" aria-hidden="true">✕</span><b>cdlock verify</b><span>deploy stopped</span></div>
+          <div class="ann ann-wide"><span class="ann-msg">"ghcr.io/acme/api:1.4.2" is not sha256:&lt;64 hex&gt; or repo@sha256:&lt;64 hex&gt;; tags are not verified</span></div>
+        </div>
+      </div>
+    </article>
+
+    <article class="step" id="trust">
+      <div class="step-copy">
+        <span class="step-n" aria-hidden="true">03</span>
+        <span class="eyebrow">The cloud role</span>
+        <h3>Trust pins the role to one repository and environment, and keeps it there.</h3>
+        <p>An OIDC role is only as narrow as its trust policy. One wildcard in the subject and any branch, pull request or repository in the org can assume it. cdlock writes the policy for you, lints it in CI, and re-reads the live one before every deploy, in case someone loosened it in the console.</p>
+        <ul class="code-list"><li>trust-sub-wildcard</li><li>trust-sub-repo</li><li>trust-sub-environment</li><li>trust-aud-missing</li><li>trust-no-github</li></ul>
+        <p class="note">AWS today, as JSON, Terraform or CloudFormation. GCP and Azure next.</p>
+      </div>
+      <div class="step-art">
+        <div class="sample-terminal code-card reveal" role="region" aria-label="cdlock trust generate writing a Terraform trust policy">
+          <div class="terminal-top"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span>generate once, commit with the role</span><span class="sample-tag">trust</span></div>
+          <div class="terminal-body wrap-lines">
+            <p class="t-line"><span class="prompt">$</span>cdlock trust generate -repo acme/api \</p>
+            <p class="t-line">    -environment production -account 123456789012 -format terraform</p>
+            <p class="t-line t-muted"># Only acme/api jobs in the GitHub environment "production" can assume this role.</p>
+            <p class="t-line">    condition {</p>
+            <p class="t-line">      test     = "StringEquals"</p>
+            <p class="t-line">      variable = "token.actions.githubusercontent.com:sub"</p>
+            <p class="t-line t-green">      values   = ["repo:acme/api:environment:production"]</p>
+            <p class="t-line">    }</p>
+          </div>
+        </div>
+        <div class="sample-terminal code-card reveal" role="region" aria-label="cdlock trust refusing a loosened trust policy">
+          <div class="terminal-top"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span>someone loosened the role in the console</span><span class="sample-tag">deploy</span></div>
+          <div class="terminal-body wrap-lines">
+            <p class="t-line"><span class="prompt">$</span>cdlock trust -environment production role.json</p>
+            <p class="t-line t-red">trust-aud-missing</p>
+            <p class="t-line t-muted">  require token.actions.githubusercontent.com:aud to equal sts.amazonaws.com</p>
+            <p class="t-line t-red">trust-sub-environment</p>
+            <p class="t-line t-muted">  the subject must pin environment production, so only a reviewed deploy job can assume it</p>
+            <p class="t-line t-red">trust-sub-wildcard</p>
+            <p class="t-line t-muted">  a wildcard subject lets other repositories, branches or pull requests assume this role</p>
+            <p class="t-line t-wait">1 polic(ies), 3 refusal(s) · deploy stopped</p>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <article class="step" id="admit">
+      <div class="step-copy">
+        <span class="step-n" aria-hidden="true">04</span>
+        <span class="eyebrow">In your cluster</span>
+        <h3>Admit only what the policy allows.</h3>
+        <p><code>cdlock-verifier</code> admits a workload only when every image is pinned by digest and that digest's evidence satisfies the namespace's signed policy. Run it as an admission webhook, or let Kyverno 1.19 or earlier call it.</p>
+        <ul class="facts">
+          <li>Needs no Kubernetes API access</li>
+          <li>Fails closed; TLS 1.3 with certificate reload</li>
+          <li>Opt in per namespace with the label <code>cdlock.dev/enforce: "true"</code></li>
+        </ul>
+      </div>
+      <div class="step-art">
+        <div class="sample-terminal code-card reveal" role="region" aria-label="kubectl refused by cdlock-verifier">
+          <div class="terminal-top"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span>a tag slipped past review</span><span class="sample-tag">admit</span></div>
+          <div class="terminal-body wrap-lines">
+            <p class="t-line"><span class="prompt">$</span>kubectl apply -f api.yaml</p>
+            <p class="t-line t-red">Error from server: error when creating "api.yaml": admission webhook "verify.cdlock.dev" denied the request: cdlock: ghcr.io/acme/api:1.4.2: image-not-digest: images run by digest (repo@sha256:...); a tag can be moved after verification</p>
+          </div>
+        </div>
+        <div class="sample-terminal code-card reveal" role="region" aria-label="Kyverno policy calling cdlock-verifier">
+          <div class="terminal-top"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span>or behind Kyverno · deploy/kyverno/clusterpolicy.yaml</span><span class="sample-tag">yaml</span></div>
+<pre><code>  <span class="k">context</span>:
+    - <span class="k">name</span>: verdict
+      <span class="k">apiCall</span>:
+        <span class="k">method</span>: POST
+        <span class="k">service</span>:
+          <span class="k">url</span>: https://cdlock-verifier.cdlock-system.svc/v1/verify
+  <span class="k">deny</span>:
+    <span class="k">conditions</span>:
+      <span class="k">any</span>:
+        - <span class="k">key</span>: "{{ verdict.allowed }}"
+          <span class="k">operator</span>: NotEquals
+          <span class="k">value</span>: true</code></pre>
+        </div>
+      </div>
+    </article>
+
+    <ul class="strip">
+      <li><b>Attested by default</b><span>Every check runs under cilock and signs an attestation to the TestifySec platform. <code>attest: "false"</code> opts out.</span></li>
+      <li><b>Pinned by sha256</b><span>The Action's commit pins its binary. A download that differs is refused.</span></li>
+      <li><b>Reproducible</b><span>Release builds reproduce byte for byte, and CI proves it on every change.</span></li>
+      <li><b>Apache 2.0</b><span>The Action, the checker and the verifier.</span></li>
+    </ul>
+  </div>
+</section>
+
+<section id="why" class="section band">
+  <div class="wrap">
+    <span class="eyebrow">Why</span>
+    <h2>Every incident, refused by a test.</h2>
+    <p class="lede wide">Masking secrets didn't stop these, because payloads read them from runner memory. Signed provenance didn't either, because the attacker was inside the real publish job. Each incident is a fixture in cdlock's test suite, and these are the refusals the tests expect.</p>
+    <div class="table-wrap reveal">
+      <table class="incidents">
+        <thead><tr><th scope="col">When</th><th scope="col">Incident</th><th scope="col">How the credential left</th><th scope="col">cdlock refuses</th></tr></thead>
+        <tbody>
+          <tr><td class="when">2024-08</td><th scope="row">ArtiPACKED</th><td>checkout saved the token in .git/config, and the workspace was uploaded as a public artifact</td><td><code>checkout-persist-credentials</code></td></tr>
+          <tr><td class="when">2024-12</td><th scope="row">Ultralytics</th><td>a branch name expanded into shell under pull_request_target poisoned the pip cache, and the publish job restored it</td><td><code>trigger-forbidden</code> <code>event-expression</code> <code>run-interpolation</code> <code>cache-in-deploy-file</code> <code>uses-unpinned</code></td></tr>
+          <tr><td class="when">2025-03</td><th scope="row">tj-actions</th><td>every tag was moved to a commit that dumped runner memory</td><td><code>uses-unpinned</code></td></tr>
+          <tr><td class="when">2025-08</td><th scope="row">Nx s1ngularity</th><td>a pull request title expanded into bash with a read/write token</td><td><code>trigger-forbidden</code> <code>event-expression</code> <code>run-interpolation</code> <code>permissions-missing</code></td></tr>
+          <tr><td class="when">2025-09</td><th scope="row">GhostAction</th><td>a stolen token pushed a workflow that posted every secret to the attacker</td><td><code>secrets-reference</code> <code>run-interpolation</code> <code>permissions-missing</code> <code>expression-unknown</code></td></tr>
+          <tr><td class="when">2026-05</td><th scope="row">mistralai</th><td>fork code poisoned a cache that the trusted publisher restored, then read its OIDC token</td><td><code>trigger-forbidden</code> <code>cache-in-deploy-file</code> <code>deploy-checkout</code> <code>checkout-persist-credentials</code></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<!-- examples:start (generated by site/build_examples.py; do not edit by hand) -->
+<section id="examples" class="section ex-section">
+  <div class="wrap">
+    <span class="eyebrow">Examples</span>
+    <h2>What the Action finds in the deploys you have.</h2>
+    <p class="lede wide">Pick a target. On the left is the deploy workflow teams write today, with every line the GitHub Action refuses marked and the refusal it reports. On the right is the same deploy as a cdlock workflow, a preview of the runner that comes next. Both come straight from the repository's examples and the checker's real output.</p>
+    <div class="examples tabs-on">
+      <div class="ex-tabs" role="tablist" aria-label="Deploy targets">
+        <button class="ex-tab active" role="tab" id="tab-kubernetes" aria-controls="ex-kubernetes" aria-selected="true" tabindex="0">Kubernetes</button><button class="ex-tab" role="tab" id="tab-helm" aria-controls="ex-helm" aria-selected="false" tabindex="-1">Helm</button><button class="ex-tab" role="tab" id="tab-aws-ecs" aria-controls="ex-aws-ecs" aria-selected="false" tabindex="-1">Amazon ECS</button><button class="ex-tab" role="tab" id="tab-aws-lambda" aria-controls="ex-aws-lambda" aria-selected="false" tabindex="-1">AWS Lambda</button><button class="ex-tab" role="tab" id="tab-aws-s3-static-site" aria-controls="ex-aws-s3-static-site" aria-selected="false" tabindex="-1">Amazon S3</button><button class="ex-tab" role="tab" id="tab-gcp-cloud-run" aria-controls="ex-gcp-cloud-run" aria-selected="false" tabindex="-1">Cloud Run</button><button class="ex-tab" role="tab" id="tab-azure-container-apps" aria-controls="ex-azure-container-apps" aria-selected="false" tabindex="-1">Azure Container Apps</button><button class="ex-tab" role="tab" id="tab-cloudflare-workers" aria-controls="ex-cloudflare-workers" aria-selected="false" tabindex="-1">Cloudflare Workers</button><button class="ex-tab" role="tab" id="tab-terraform" aria-controls="ex-terraform" aria-selected="false" tabindex="-1">Terraform</button><button class="ex-tab" role="tab" id="tab-vm-systemd" aria-controls="ex-vm-systemd" aria-selected="false" tabindex="-1">VMs (systemd)</button>
+      </div>
+      <div class="ex-panel active" role="tabpanel" id="ex-kubernetes" aria-labelledby="tab-kubernetes">
+  <div class="ex-col">
+    <div class="ex-head"><span>Today · <code>.github/workflows/deploy.yml</code></span><span class="pill pill-bad">7 refusals</span></div>
+    <pre class="ex-code"><code><span><i>1</i><span class="c"># The same deploy as most teams write it today.</span></span><span><i>2</i><span class="k">name</span>: deploy api to kubernetes</span><span><i>3</i><span class="k">on</span>:</span><span><i>4</i>  <span class="k">push</span>:</span><span><i>5</i>    <span class="k">branches</span>: [main]</span><span class="bad"><i>6</i><span class="k">permissions</span>:</span><span><i>7</i>  <span class="k">id-token</span>: write</span><span><i>8</i>  <span class="k">contents</span>: read</span><span><i>9</i><span class="k">jobs</span>:</span><span><i>10</i>  <span class="k">deploy</span>:</span><span><i>11</i>    <span class="k">runs-on</span>: ubuntu-latest</span><span><i>12</i>    <span class="k">environment</span>: production</span><span><i>13</i>    <span class="k">steps</span>:</span><span class="bad"><i>14</i>      - <span class="k">id</span>: checkout</span><span><i>15</i>        <span class="k">uses</span>: actions/checkout@v4</span><span class="bad"><i>16</i>      - <span class="k">id</span>: aws</span><span><i>17</i>        <span class="k">uses</span>: aws-actions/configure-aws-credentials@v4</span><span><i>18</i>        <span class="k">with</span>:</span><span><i>19</i>          <span class="k">role-to-assume</span>: arn:aws:iam::123456789012:role/deploy</span><span><i>20</i>          <span class="k">aws-region</span>: us-east-1</span><span class="bad"><i>21</i>      - <span class="k">id</span>: ecr</span><span><i>22</i>        <span class="k">uses</span>: aws-actions/amazon-ecr-login@v2</span><span class="bad"><i>23</i>      - <span class="k">id</span>: build</span><span><i>24</i>        <span class="k">uses</span>: docker/build-push-action@v6</span><span><i>25</i>        <span class="k">with</span>:</span><span><i>26</i>          <span class="k">push</span>: &quot;true&quot;</span><span><i>27</i>          <span class="k">tags</span>: 123456789012.dkr.ecr.us-east-1.amazonaws.com/api:latest</span><span><i>28</i>      - <span class="k">id</span>: apply</span><span><i>29</i>        <span class="k">run</span>: |</span><span><i>30</i>          aws eks update-kubeconfig --name prod</span><span><i>31</i>          kubectl apply -k deploy/overlays/prod</span></code></pre>
+    <ol class="ex-refusals"><li><span class="ann-file">L6</span><span class="ann-code">permissions-broad</span><span class="ann-msg">permission id-token:write is broader than the whole workflow; grant write scopes on the job that needs them</span></li>
+<li><span class="ann-file">L14</span><span class="ann-code">checkout-persist-credentials</span><span class="ann-msg">actions/checkout writes the token into .git/config; set persist-credentials: false (ArtiPACKED)</span></li>
+<li><span class="ann-file">L14</span><span class="ann-code">deploy-checkout</span><span class="ann-msg">a deploy job takes a built artifact, not the repository: checked-out code would run beside the credential</span></li>
+<li><span class="ann-file">L14</span><span class="ann-code">uses-unpinned</span><span class="ann-msg">actions/checkout@v4 is not pinned to a full commit SHA; tags and branches move</span></li>
+<li><span class="ann-file">L16</span><span class="ann-code">uses-unpinned</span><span class="ann-msg">aws-actions/configure-aws-credentials@v4 is not pinned to a full commit SHA; tags and branches move</span></li>
+<li><span class="ann-file">L21</span><span class="ann-code">uses-unpinned</span><span class="ann-msg">aws-actions/amazon-ecr-login@v2 is not pinned to a full commit SHA; tags and branches move</span></li>
+<li><span class="ann-file">L23</span><span class="ann-code">uses-unpinned</span><span class="ann-msg">docker/build-push-action@v6 is not pinned to a full commit SHA; tags and branches move</span></li></ol>
+  </div>
+  <div class="ex-col">
+    <div class="ex-head"><span>Next, as a cdlock workflow · <code>.cdlock/workflows/deploy.yml</code></span><span class="pill pill-ok">preview</span></div>
+    <pre class="ex-code"><code><span><i>1</i><span class="k">name</span>: deploy api to kubernetes</span><span><i>2</i><span class="k">on</span>:</span><span><i>3</i>  <span class="k">push</span>:</span><span><i>4</i>    <span class="k">branches</span>: [main]</span><span><i>5</i><span class="k">permissions</span>: {}</span><span><i>6</i><span class="k">jobs</span>:</span><span><i>7</i>  <span class="k">build</span>:</span><span><i>8</i>    <span class="k">runs-on</span>: cdlock/hermetic</span><span><i>9</i>    <span class="k">egress</span>: [proxy.golang.org, sum.golang.org]</span><span><i>10</i>    <span class="k">artifacts</span>:</span><span><i>11</i>      <span class="k">produces</span>: [image, manifests]</span><span><i>12</i>    <span class="k">steps</span>:</span><span><i>13</i>      - <span class="k">id</span>: checkout</span><span><i>14</i>        <span class="k">uses</span>: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683</span><span><i>15</i>        <span class="k">with</span>:</span><span><i>16</i>          <span class="k">persist-credentials</span>: &quot;false&quot;</span><span><i>17</i>      - <span class="k">id</span>: test</span><span><i>18</i>        <span class="k">run</span>: go test ./...</span><span><i>19</i>      - <span class="k">id</span>: image</span><span><i>20</i>        <span class="k">run</span>: make image OUT=out/image.tar</span><span><i>21</i>      - <span class="k">id</span>: publish-image</span><span><i>22</i>        <span class="k">uses</span>: cdlock/oci-publish</span><span><i>23</i>        <span class="k">with</span>:</span><span><i>24</i>          <span class="k">artifact</span>: image</span><span><i>25</i>          <span class="k">path</span>: out/image.tar</span><span><i>26</i>          <span class="k">repository</span>: 123456789012.dkr.ecr.us-east-1.amazonaws.com/api</span><span><i>27</i>      - <span class="k">id</span>: render</span><span><i>28</i>        <span class="k">uses</span>: cdlock/render</span><span><i>29</i>        <span class="k">with</span>:</span><span><i>30</i>          <span class="k">artifact</span>: manifests</span><span><i>31</i>          <span class="k">tool</span>: kustomize</span><span><i>32</i>          <span class="k">path</span>: deploy/overlays/prod</span><span><i>33</i>          <span class="k">image</span>: image</span><span><i>34</i>  <span class="k">deploy</span>:</span><span><i>35</i>    <span class="k">needs</span>: [build]</span><span><i>36</i>    <span class="k">runs-on</span>: cdlock/deploy</span><span><i>37</i>    <span class="k">environment</span>: production</span><span><i>38</i>    <span class="k">artifacts</span>:</span><span><i>39</i>      <span class="k">consumes</span>: [image, manifests]</span><span><i>40</i>    <span class="k">concurrency</span>:</span><span><i>41</i>      <span class="k">group</span>: prod-api</span><span><i>42</i>      <span class="k">cancel-in-progress</span>: false</span><span><i>43</i>    <span class="k">steps</span>:</span><span><i>44</i>      - <span class="k">id</span>: verify</span><span><i>45</i>        <span class="k">uses</span>: cdlock/verify</span><span><i>46</i>        <span class="k">with</span>:</span><span><i>47</i>          <span class="k">artifact</span>: image</span><span><i>48</i>      - <span class="k">id</span>: approve</span><span><i>49</i>        <span class="k">uses</span>: cdlock/approve</span><span><i>50</i>      - <span class="k">id</span>: promote</span><span><i>51</i>        <span class="k">uses</span>: cdlock/k8s-promote</span><span><i>52</i>        <span class="k">with</span>:</span><span><i>53</i>          <span class="k">manifests</span>: manifests</span><span><i>54</i>          <span class="k">target</span>: prod-us-east-1/api</span></code></pre>
+  </div>
+</div><div class="ex-panel" role="tabpanel" id="ex-helm" aria-labelledby="tab-helm">
+  <div class="ex-col">
+    <div class="ex-head"><span>Today · <code>.github/workflows/deploy.yml</code></span><span class="pill pill-bad">6 refusals</span></div>
+    <pre class="ex-code"><code><span><i>1</i><span class="c"># Helm with values set at deploy time: the rendered release never existed as</span></span><span><i>2</i><span class="c"># an artifact anyone reviewed or signed.</span></span><span><i>3</i><span class="k">name</span>: deploy web with helm</span><span><i>4</i><span class="k">on</span>:</span><span><i>5</i>  <span class="k">push</span>:</span><span><i>6</i>    <span class="k">branches</span>: [main]</span><span><i>7</i><span class="k">permissions</span>:</span><span><i>8</i>  <span class="k">contents</span>: read</span><span><i>9</i><span class="k">jobs</span>:</span><span><i>10</i>  <span class="k">deploy</span>:</span><span><i>11</i>    <span class="k">runs-on</span>: ubuntu-latest</span><span><i>12</i>    <span class="k">environment</span>: production</span><span><i>13</i>    <span class="k">permissions</span>:</span><span><i>14</i>      <span class="k">contents</span>: read</span><span><i>15</i>      <span class="k">id-token</span>: write</span><span><i>16</i>    <span class="k">steps</span>:</span><span class="bad"><i>17</i>      - <span class="k">id</span>: checkout</span><span><i>18</i>        <span class="k">uses</span>: actions/checkout@v4</span><span class="bad"><i>19</i>      - <span class="k">id</span>: helm</span><span><i>20</i>        <span class="k">uses</span>: azure/setup-helm@v4</span><span class="bad"><i>21</i>      - <span class="k">id</span>: kube</span><span><i>22</i>        <span class="k">uses</span>: azure/k8s-set-context@v4</span><span><i>23</i>        <span class="k">with</span>:</span><span><i>24</i>          <span class="k">method</span>: kubeconfig</span><span><i>25</i>          <span class="k">kubeconfig</span>: <span class="x">${{ secrets.KUBECONFIG }}</span></span><span class="bad"><i>26</i>      - <span class="k">id</span>: upgrade</span><span><i>27</i>        <span class="k">run</span>: |</span><span><i>28</i>          helm upgrade --install web charts/web \</span><span><i>29</i>            --set image.tag=<span class="x">${{ github.sha }}</span> -f charts/web/values-prod.yaml</span></code></pre>
+    <ol class="ex-refusals"><li><span class="ann-file">L17</span><span class="ann-code">checkout-persist-credentials</span><span class="ann-msg">actions/checkout writes the token into .git/config; set persist-credentials: false (ArtiPACKED)</span></li>
+<li><span class="ann-file">L17</span><span class="ann-code">deploy-checkout</span><span class="ann-msg">a deploy job takes a built artifact, not the repository: checked-out code would run beside the credential</span></li>
+<li><span class="ann-file">L17</span><span class="ann-code">uses-unpinned</span><span class="ann-msg">actions/checkout@v4 is not pinned to a full commit SHA; tags and branches move</span></li>
+<li><span class="ann-file">L19</span><span class="ann-code">uses-unpinned</span><span class="ann-msg">azure/setup-helm@v4 is not pinned to a full commit SHA; tags and branches move</span></li>
+<li><span class="ann-file">L21</span><span class="ann-code">uses-unpinned</span><span class="ann-msg">azure/k8s-set-context@v4 is not pinned to a full commit SHA; tags and branches move</span></li>
+<li><span class="ann-file">L26</span><span class="ann-code">run-interpolation</span><span class="ann-msg">${{ }} in run: is expanded before the shell parses it; pass the value through env: and read &quot;$NAME&quot;</span></li></ol>
+  </div>
+  <div class="ex-col">
+    <div class="ex-head"><span>Next, as a cdlock workflow · <code>.cdlock/workflows/deploy.yml</code></span><span class="pill pill-ok">preview</span></div>
+    <pre class="ex-code"><code><span><i>1</i><span class="k">name</span>: deploy web with helm</span><span><i>2</i><span class="k">on</span>:</span><span><i>3</i>  <span class="k">push</span>:</span><span><i>4</i>    <span class="k">branches</span>: [main]</span><span><i>5</i><span class="k">permissions</span>: {}</span><span><i>6</i><span class="k">jobs</span>:</span><span><i>7</i>  <span class="k">build</span>:</span><span><i>8</i>    <span class="k">runs-on</span>: cdlock/hermetic</span><span><i>9</i>    <span class="k">egress</span>: [registry.npmjs.org]</span><span><i>10</i>    <span class="k">artifacts</span>:</span><span><i>11</i>      <span class="k">produces</span>: [image, manifests]</span><span><i>12</i>    <span class="k">steps</span>:</span><span><i>13</i>      - <span class="k">id</span>: checkout</span><span><i>14</i>        <span class="k">uses</span>: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683</span><span><i>15</i>        <span class="k">with</span>:</span><span><i>16</i>          <span class="k">persist-credentials</span>: &quot;false&quot;</span><span><i>17</i>      - <span class="k">id</span>: image</span><span><i>18</i>        <span class="k">run</span>: make image OUT=out/web.tar</span><span><i>19</i>      - <span class="k">id</span>: publish-image</span><span><i>20</i>        <span class="k">uses</span>: cdlock/oci-publish</span><span><i>21</i>        <span class="k">with</span>:</span><span><i>22</i>          <span class="k">artifact</span>: image</span><span><i>23</i>          <span class="k">path</span>: out/web.tar</span><span><i>24</i>          <span class="k">repository</span>: ghcr.io/example/web</span><span><i>25</i>      - <span class="k">id</span>: render</span><span><i>26</i>        <span class="k">uses</span>: cdlock/render</span><span><i>27</i>        <span class="k">with</span>:</span><span><i>28</i>          <span class="k">artifact</span>: manifests</span><span><i>29</i>          <span class="k">tool</span>: helm</span><span><i>30</i>          <span class="k">path</span>: charts/web</span><span><i>31</i>          <span class="k">values</span>: charts/web/values-prod.yaml</span><span><i>32</i>          <span class="k">image</span>: image</span><span><i>33</i>  <span class="k">deploy</span>:</span><span><i>34</i>    <span class="k">needs</span>: [build]</span><span><i>35</i>    <span class="k">runs-on</span>: cdlock/deploy</span><span><i>36</i>    <span class="k">environment</span>: production</span><span><i>37</i>    <span class="k">artifacts</span>:</span><span><i>38</i>      <span class="k">consumes</span>: [image, manifests]</span><span><i>39</i>    <span class="k">steps</span>:</span><span><i>40</i>      - <span class="k">id</span>: verify</span><span><i>41</i>        <span class="k">uses</span>: cdlock/verify</span><span><i>42</i>        <span class="k">with</span>:</span><span><i>43</i>          <span class="k">artifact</span>: image</span><span><i>44</i>      - <span class="k">id</span>: approve</span><span><i>45</i>        <span class="k">uses</span>: cdlock/approve</span><span><i>46</i>      - <span class="k">id</span>: promote</span><span><i>47</i>        <span class="k">uses</span>: cdlock/k8s-promote</span><span><i>48</i>        <span class="k">with</span>:</span><span><i>49</i>          <span class="k">manifests</span>: manifests</span><span><i>50</i>          <span class="k">target</span>: prod-eu-west-1/web</span></code></pre>
+  </div>
+</div><div class="ex-panel" role="tabpanel" id="ex-aws-ecs" aria-labelledby="tab-aws-ecs">
+  <div class="ex-col">
+    <div class="ex-head"><span>Today · <code>.github/workflows/deploy.yml</code></span><span class="pill pill-bad">11 refusals</span></div>
+    <pre class="ex-code"><code><span class="bad"><i>1</i><span class="c"># The AWS-documented ECS pipeline: long-lived keys in secrets, actions by tag.</span></span><span><i>2</i><span class="k">name</span>: deploy api to ecs</span><span><i>3</i><span class="k">on</span>:</span><span><i>4</i>  <span class="k">push</span>:</span><span><i>5</i>    <span class="k">branches</span>: [main]</span><span><i>6</i><span class="k">jobs</span>:</span><span><i>7</i>  <span class="k">deploy</span>:</span><span><i>8</i>    <span class="k">runs-on</span>: ubuntu-latest</span><span><i>9</i>    <span class="k">environment</span>: production</span><span><i>10</i>    <span class="k">steps</span>:</span><span class="bad"><i>11</i>      - <span class="k">id</span>: checkout</span><span><i>12</i>        <span class="k">uses</span>: actions/checkout@v4</span><span class="bad"><i>13</i>      - <span class="k">id</span>: aws</span><span><i>14</i>        <span class="k">uses</span>: aws-actions/configure-aws-credentials@v4</span><span><i>15</i>        <span class="k">with</span>:</span><span><i>16</i>          <span class="k">aws-access-key-id</span>: <span class="x">${{ secrets.AWS_ACCESS_KEY_ID }}</span></span><span><i>17</i>          <span class="k">aws-secret-access-key</span>: <span class="x">${{ secrets.AWS_SECRET_ACCESS_KEY }}</span></span><span><i>18</i>          <span class="k">aws-region</span>: us-east-1</span><span class="bad"><i>19</i>      - <span class="k">id</span>: login</span><span><i>20</i>        <span class="k">uses</span>: aws-actions/amazon-ecr-login@v2</span><span class="bad"><i>21</i>      - <span class="k">id</span>: build</span><span><i>22</i>        <span class="k">env</span>:</span><span><i>23</i>          <span class="k">REGISTRY</span>: <span class="x">${{ steps.login.outputs.registry }}</span></span><span><i>24</i>        <span class="k">run</span>: |</span><span><i>25</i>          docker build -t &quot;$REGISTRY/api:$GITHUB_SHA&quot; .</span><span><i>26</i>          docker push &quot;$REGISTRY/api:$GITHUB_SHA&quot;</span><span class="bad"><i>27</i>      - <span class="k">id</span>: render</span><span><i>28</i>        <span class="k">uses</span>: aws-actions/amazon-ecs-render-task-definition@v1</span><span><i>29</i>        <span class="k">with</span>:</span><span><i>30</i>          <span class="k">task-definition</span>: task-definition.json</span><span><i>31</i>          <span class="k">container-name</span>: api</span><span><i>32</i>          <span class="k">image</span>: 123456789012.dkr.ecr.us-east-1.amazonaws.com/api:latest</span><span class="bad"><i>33</i>      - <span class="k">id</span>: deploy</span><span><i>34</i>        <span class="k">uses</span>: aws-actions/amazon-ecs-deploy-task-definition@v2</span><span><i>35</i>        <span class="k">with</span>:</span><span><i>36</i>          <span class="k">task-definition</span>: <span class="x">${{ steps.render.outputs.task-definition }}</span></span><span><i>37</i>          <span class="k">service</span>: api</span><span><i>38</i>          <span class="k">cluster</span>: prod-cluster</span></code></pre>
+    <ol class="ex-refusals"><li><span class="ann-file">L1</span><span class="ann-code">permissions-missing</span><span class="ann-msg">set top-level permissions; the legacy default token can write to the repository</span></li>
+<li><span class="ann-file">L11</span><span class="ann-code">checkout-persist-credentials</span><span class="ann-msg">actions/checkout writes the token into .git/config; set persist-credentials: false (ArtiPACKED)</span></li>
+<li><span class="ann-file">L11</span><span class="ann-code">deploy-checkout</span><span class="ann-msg">a deploy job takes a built artifact, not the repository: checked-out code would run beside the credential</span></li>
+<li><span class="ann-file">L11</span><span class="ann-code">uses-unpinned</span><span class="ann-msg">actions/checkout@v4 is not pinned to a full commit SHA; tags and branches move</span></li>
+<li><span class="ann-file">L13</span><span class="ann-code">static-cloud-key</span><span class="ann-msg">with.aws-access-key-id passes a long-lived cloud key; use OIDC so a stolen value expires in minutes</span></li>
+<li><span class="ann-file">L13</span><span class="ann-code">static-cloud-key</span><span class="ann-msg">with.aws-secret-access-key passes a long-lived cloud key; use OIDC so a stolen value expires in minutes</span></li>
+<li><span class="ann-file">L13</span><span class="ann-code">uses-unpinned</span><span class="ann-msg">aws-actions/configure-aws-credentials@v4 is not pinned to a full commit SHA; tags and branches move</span></li>
+<li><span class="ann-file">L19</span><span class="ann-code">uses-unpinned</span><span class="ann-msg">aws-actions/amazon-ecr-login@v2 is not pinned to a full commit SHA; tags and branches move</span></li>
+<li><span class="ann-file">L21</span><span class="ann-code">deploy-build</span><span class="ann-msg">a deploy job builds or installs nothing while it holds the credential; build in another job and hand over the artifact</span></li>
+<li><span class="ann-file">L27</span><span class="ann-code">uses-unpinned</span><span class="ann-msg">aws-actions/amazon-ecs-render-task-definition@v1 is not pinned to a full commit SHA; tags and branches move</span></li>
+<li><span class="ann-file">L33</span><span class="ann-code">uses-unpinned</span><span class="ann-msg">aws-actions/amazon-ecs-deploy-task-definition@v2 is not pinned to a full commit SHA; tags and branches move</span></li></ol>
+  </div>
+  <div class="ex-col">
+    <div class="ex-head"><span>Next, as a cdlock workflow · <code>.cdlock/workflows/deploy.yml</code></span><span class="pill pill-ok">preview</span></div>
+    <pre class="ex-code"><code><span><i>1</i><span class="k">name</span>: deploy api to ecs</span><span><i>2</i><span class="k">on</span>:</span><span><i>3</i>  <span class="k">push</span>:</span><span><i>4</i>    <span class="k">branches</span>: [main]</span><span><i>5</i><span class="k">permissions</span>: {}</span><span><i>6</i><span class="k">jobs</span>:</span><span><i>7</i>  <span class="k">build</span>:</span><span><i>8</i>    <span class="k">runs-on</span>: cdlock/hermetic</span><span><i>9</i>    <span class="k">egress</span>: [proxy.golang.org]</span><span><i>10</i>    <span class="k">artifacts</span>:</span><span><i>11</i>      <span class="k">produces</span>: [image]</span><span><i>12</i>    <span class="k">steps</span>:</span><span><i>13</i>      - <span class="k">id</span>: checkout</span><span><i>14</i>        <span class="k">uses</span>: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683</span><span><i>15</i>        <span class="k">with</span>:</span><span><i>16</i>          <span class="k">persist-credentials</span>: &quot;false&quot;</span><span><i>17</i>      - <span class="k">id</span>: image</span><span><i>18</i>        <span class="k">run</span>: make image OUT=out/api.tar</span><span><i>19</i>      - <span class="k">id</span>: publish</span><span><i>20</i>        <span class="k">uses</span>: cdlock/oci-publish</span><span><i>21</i>        <span class="k">with</span>:</span><span><i>22</i>          <span class="k">artifact</span>: image</span><span><i>23</i>          <span class="k">path</span>: out/api.tar</span><span><i>24</i>          <span class="k">repository</span>: 123456789012.dkr.ecr.us-east-1.amazonaws.com/api</span><span><i>25</i>  <span class="k">deploy</span>:</span><span><i>26</i>    <span class="k">needs</span>: [build]</span><span><i>27</i>    <span class="k">runs-on</span>: cdlock/deploy</span><span><i>28</i>    <span class="k">environment</span>: production</span><span><i>29</i>    <span class="k">artifacts</span>:</span><span><i>30</i>      <span class="k">consumes</span>: [image]</span><span><i>31</i>    <span class="k">steps</span>:</span><span><i>32</i>      - <span class="k">id</span>: verify</span><span><i>33</i>        <span class="k">uses</span>: cdlock/verify</span><span><i>34</i>        <span class="k">with</span>:</span><span><i>35</i>          <span class="k">artifact</span>: image</span><span><i>36</i>      - <span class="k">id</span>: approve</span><span><i>37</i>        <span class="k">uses</span>: cdlock/approve</span><span><i>38</i>      - <span class="k">id</span>: ecs</span><span><i>39</i>        <span class="k">uses</span>: cdlock/aws-deploy</span><span><i>40</i>        <span class="k">with</span>:</span><span><i>41</i>          <span class="k">artifact</span>: image</span><span><i>42</i>          <span class="k">service</span>: ecs</span><span><i>43</i>          <span class="k">region</span>: us-east-1</span><span><i>44</i>          <span class="k">target</span>: prod-cluster/api</span></code></pre>
+  </div>
+</div><div class="ex-panel" role="tabpanel" id="ex-aws-lambda" aria-labelledby="tab-aws-lambda">
+  <div class="ex-col">
+    <div class="ex-head"><span>Today · <code>.github/workflows/deploy.yml</code></span><span class="pill pill-bad">7 refusals</span></div>
+    <pre class="ex-code"><code><span><i>1</i><span class="k">name</span>: deploy function to lambda</span><span><i>2</i><span class="k">on</span>:</span><span><i>3</i>  <span class="k">push</span>:</span><span><i>4</i>    <span class="k">branches</span>: [main]</span><span><i>5</i><span class="k">permissions</span>:</span><span><i>6</i>  <span class="k">contents</span>: read</span><span><i>7</i><span class="k">jobs</span>:</span><span><i>8</i>  <span class="k">deploy</span>:</span><span><i>9</i>    <span class="k">runs-on</span>: ubuntu-latest</span><span><i>10</i>    <span class="k">environment</span>: production</span><span><i>11</i>    <span class="k">permissions</span>:</span><span><i>12</i>      <span class="k">id-token</span>: write</span><span><i>13</i>      <span class="k">contents</span>: read</span><span><i>14</i>    <span class="k">steps</span>:</span><span class="bad"><i>15</i>      - <span class="k">id</span>: checkout</span><span><i>16</i>        <span class="k">uses</span>: actions/checkout@v4</span><span class="bad"><i>17</i>      - <span class="k">id</span>: python</span><span><i>18</i>        <span class="k">uses</span>: actions/setup-python@v5</span><span><i>19</i>        <span class="k">with</span>:</span><span><i>20</i>          <span class="k">python-version</span>: &quot;3.13&quot;</span><span><i>21</i>          <span class="k">cache</span>: pip</span><span class="bad"><i>22</i>      - <span class="k">id</span>: aws</span><span><i>23</i>        <span class="k">uses</span>: aws-actions/configure-aws-credentials@v4</span><span><i>24</i>        <span class="k">with</span>:</span><span><i>25</i>          <span class="k">role-to-assume</span>: arn:aws:iam::123456789012:role/deploy</span><span><i>26</i>          <span class="k">aws-region</span>: us-east-1</span><span class="bad"><i>27</i>      - <span class="k">id</span>: deploy</span><span><i>28</i>        <span class="k">run</span>: |</span><span><i>29</i>          pip install -r requirements.txt -t build/</span><span><i>30</i>          cp -r src/* build/ &amp;&amp; cd build &amp;&amp; zip -r ../function.zip .</span><span><i>31</i>          aws lambda update-function-code --function-name orders-handler --zip-file fileb://../function.zip</span></code></pre>
+    <ol class="ex-refusals"><li><span class="ann-file">L15</span><span class="ann-code">checkout-persist-credentials</span><span class="ann-msg">actions/checkout writes the token into .git/config; set persist-credentials: false (ArtiPACKED)</span></li>
+<li><span class="ann-file">L15</span><span class="ann-code">deploy-checkout</span><span class="ann-msg">a deploy job takes a built artifact, not the repository: checked-out code would run beside the credential</span></li>
+<li><span class="ann-file">L15</span><span class="ann-code">uses-unpinned</span><span class="ann-msg">actions/checkout@v4 is not pinned to a full commit SHA; tags and branches move</span></li>
+<li><span class="ann-file">L17</span><span class="ann-code">cache-in-deploy-file</span><span class="ann-msg">caches in a deploy file let a lower-trust run plant code a release restores (Ultralytics, mistralai)</span></li>
+<li><span class="ann-file">L17</span><span class="ann-code">uses-unpinned</span><span class="ann-msg">actions/setup-python@v5 is not pinned to a full commit SHA; tags and branches move</span></li>
+<li><span class="ann-file">L22</span><span class="ann-code">uses-unpinned</span><span class="ann-msg">aws-actions/configure-aws-credentials@v4 is not pinned to a full commit SHA; tags and branches move</span></li>
+<li><span class="ann-file">L27</span><span class="ann-code">deploy-build</span><span class="ann-msg">a deploy job builds or installs nothing while it holds the credential; build in another job and hand over the artifact</span></li></ol>
+  </div>
+  <div class="ex-col">
+    <div class="ex-head"><span>Next, as a cdlock workflow · <code>.cdlock/workflows/deploy.yml</code></span><span class="pill pill-ok">preview</span></div>
+    <pre class="ex-code"><code><span><i>1</i><span class="k">name</span>: deploy function to lambda</span><span><i>2</i><span class="k">on</span>:</span><span><i>3</i>  <span class="k">push</span>:</span><span><i>4</i>    <span class="k">branches</span>: [main]</span><span><i>5</i><span class="k">permissions</span>: {}</span><span><i>6</i><span class="k">jobs</span>:</span><span><i>7</i>  <span class="k">build</span>:</span><span><i>8</i>    <span class="k">runs-on</span>: cdlock/hermetic</span><span><i>9</i>    <span class="k">egress</span>: [pypi.org, files.pythonhosted.org]</span><span><i>10</i>    <span class="k">artifacts</span>:</span><span><i>11</i>      <span class="k">produces</span>: [bundle]</span><span><i>12</i>    <span class="k">steps</span>:</span><span><i>13</i>      - <span class="k">id</span>: checkout</span><span><i>14</i>        <span class="k">uses</span>: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683</span><span><i>15</i>        <span class="k">with</span>:</span><span><i>16</i>          <span class="k">persist-credentials</span>: &quot;false&quot;</span><span><i>17</i>      - <span class="k">id</span>: package</span><span><i>18</i>        <span class="k">run</span>: |</span><span><i>19</i>          pip install --require-hashes -r requirements.txt -t build/</span><span><i>20</i>          cp -r src/* build/</span><span><i>21</i>          cd build &amp;&amp; zip -r ../function.zip .</span><span><i>22</i>      - <span class="k">id</span>: publish</span><span><i>23</i>        <span class="k">uses</span>: cdlock/publish</span><span><i>24</i>        <span class="k">with</span>:</span><span><i>25</i>          <span class="k">artifact</span>: bundle</span><span><i>26</i>          <span class="k">path</span>: function.zip</span><span><i>27</i>  <span class="k">deploy</span>:</span><span><i>28</i>    <span class="k">needs</span>: [build]</span><span><i>29</i>    <span class="k">runs-on</span>: cdlock/deploy</span><span><i>30</i>    <span class="k">environment</span>: production</span><span><i>31</i>    <span class="k">artifacts</span>:</span><span><i>32</i>      <span class="k">consumes</span>: [bundle]</span><span><i>33</i>    <span class="k">steps</span>:</span><span><i>34</i>      - <span class="k">id</span>: verify</span><span><i>35</i>        <span class="k">uses</span>: cdlock/verify</span><span><i>36</i>        <span class="k">with</span>:</span><span><i>37</i>          <span class="k">artifact</span>: bundle</span><span><i>38</i>      - <span class="k">id</span>: approve</span><span><i>39</i>        <span class="k">uses</span>: cdlock/approve</span><span><i>40</i>      - <span class="k">id</span>: lambda</span><span><i>41</i>        <span class="k">uses</span>: cdlock/aws-deploy</span><span><i>42</i>        <span class="k">with</span>:</span><span><i>43</i>          <span class="k">artifact</span>: bundle</span><span><i>44</i>          <span class="k">service</span>: lambda</span><span><i>45</i>          <span class="k">region</span>: us-east-1</span><span><i>46</i>          <span class="k">target</span>: orders-handler</span></code></pre>
+  </div>
+</div><div class="ex-panel" role="tabpanel" id="ex-aws-s3-static-site" aria-labelledby="tab-aws-s3-static-site">
+  <div class="ex-col">
+    <div class="ex-head"><span>Today · <code>.github/workflows/deploy.yml</code></span><span class="pill pill-bad">8 refusals</span></div>
+    <pre class="ex-code"><code><span><i>1</i><span class="k">name</span>: deploy docs site to s3</span><span><i>2</i><span class="k">on</span>:</span><span><i>3</i>  <span class="k">push</span>:</span><span><i>4</i>    <span class="k">branches</span>: [main]</span><span class="bad"><i>5</i><span class="k">permissions</span>: write-all</span><span><i>6</i><span class="k">jobs</span>:</span><span><i>7</i>  <span class="k">deploy</span>:</span><span><i>8</i>    <span class="k">runs-on</span>: ubuntu-latest</span><span><i>9</i>    <span class="k">environment</span>: docs</span><span><i>10</i>    <span class="k">steps</span>:</span><span class="bad"><i>11</i>      - <span class="k">id</span>: checkout</span><span><i>12</i>        <span class="k">uses</span>: actions/checkout@v4</span><span class="bad"><i>13</i>      - <span class="k">id</span>: node</span><span><i>14</i>        <span class="k">uses</span>: actions/setup-node@v4</span><span><i>15</i>        <span class="k">with</span>:</span><span><i>16</i>          <span class="k">node-version</span>: &quot;22&quot;</span><span><i>17</i>          <span class="k">cache</span>: npm</span><span class="bad"><i>18</i>      - <span class="k">id</span>: build</span><span><i>19</i>        <span class="k">run</span>: npm ci &amp;&amp; npm run build</span><span class="bad"><i>20</i>      - <span class="k">id</span>: aws</span><span><i>21</i>        <span class="k">uses</span>: aws-actions/configure-aws-credentials@v4</span><span><i>22</i>        <span class="k">with</span>:</span><span><i>23</i>          <span class="k">role-to-assume</span>: arn:aws:iam::123456789012:role/docs-deploy</span><span><i>24</i>          <span class="k">aws-region</span>: us-east-1</span><span><i>25</i>      - <span class="k">id</span>: sync</span><span><i>26</i>        <span class="k">run</span>: aws s3 sync dist/ s3://docs.example.com</span></code></pre>
+    <ol class="ex-refusals"><li><span class="ann-file">L5</span><span class="ann-code">permissions-broad</span><span class="ann-msg">permission *:write-all is broader than the whole workflow; grant write scopes on the job that needs them</span></li>
+<li><span class="ann-file">L11</span><span class="ann-code">checkout-persist-credentials</span><span class="ann-msg">actions/checkout writes the token into .git/config; set persist-credentials: false (ArtiPACKED)</span></li>
+<li><span class="ann-file">L11</span><span class="ann-code">deploy-checkout</span><span class="ann-msg">a deploy job takes a built artifact, not the repository: checked-out code would run beside the credential</span></li>
+<li><span class="ann-file">L11</span><span class="ann-code">uses-unpinned</span><span class="ann-msg">actions/checkout@v4 is not pinned to a full commit SHA; tags and branches move</span></li>
+<li><span class="ann-file">L13</span><span class="ann-code">cache-in-deploy-file</span><span class="ann-msg">caches in a deploy file let a lower-trust run plant code a release restores (Ultralytics, mistralai)</span></li>
+<li><span class="ann-file">L13</span><span class="ann-code">uses-unpinned</span><span class="ann-msg">actions/setup-node@v4 is not pinned to a full commit SHA; tags and branches move</span></li>
+<li><span class="ann-file">L18</span><span class="ann-code">deploy-build</span><span class="ann-msg">a deploy job builds or installs nothing while it holds the credential; build in another job and hand over the artifact</span></li>
+<li><span class="ann-file">L20</span><span class="ann-code">uses-unpinned</span><span class="ann-msg">aws-actions/configure-aws-credentials@v4 is not pinned to a full commit SHA; tags and branches move</span></li></ol>
+  </div>
+  <div class="ex-col">
+    <div class="ex-head"><span>Next, as a cdlock workflow · <code>.cdlock/workflows/deploy.yml</code></span><span class="pill pill-ok">preview</span></div>
+    <pre class="ex-code"><code><span><i>1</i><span class="k">name</span>: deploy docs site to s3</span><span><i>2</i><span class="k">on</span>:</span><span><i>3</i>  <span class="k">push</span>:</span><span><i>4</i>    <span class="k">branches</span>: [main]</span><span><i>5</i><span class="k">permissions</span>: {}</span><span><i>6</i><span class="k">jobs</span>:</span><span><i>7</i>  <span class="k">build</span>:</span><span><i>8</i>    <span class="k">runs-on</span>: cdlock/hermetic</span><span><i>9</i>    <span class="k">egress</span>: [registry.npmjs.org]</span><span><i>10</i>    <span class="k">artifacts</span>:</span><span><i>11</i>      <span class="k">produces</span>: [site]</span><span><i>12</i>    <span class="k">steps</span>:</span><span><i>13</i>      - <span class="k">id</span>: checkout</span><span><i>14</i>        <span class="k">uses</span>: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683</span><span><i>15</i>        <span class="k">with</span>:</span><span><i>16</i>          <span class="k">persist-credentials</span>: &quot;false&quot;</span><span><i>17</i>      - <span class="k">id</span>: build</span><span><i>18</i>        <span class="k">run</span>: |</span><span><i>19</i>          npm ci --ignore-scripts</span><span><i>20</i>          npm run build</span><span><i>21</i>      - <span class="k">id</span>: publish</span><span><i>22</i>        <span class="k">uses</span>: cdlock/publish</span><span><i>23</i>        <span class="k">with</span>:</span><span><i>24</i>          <span class="k">artifact</span>: site</span><span><i>25</i>          <span class="k">path</span>: dist/</span><span><i>26</i>  <span class="k">deploy</span>:</span><span><i>27</i>    <span class="k">needs</span>: [build]</span><span><i>28</i>    <span class="k">runs-on</span>: cdlock/deploy</span><span><i>29</i>    <span class="k">environment</span>: docs</span><span><i>30</i>    <span class="k">artifacts</span>:</span><span><i>31</i>      <span class="k">consumes</span>: [site]</span><span><i>32</i>    <span class="k">steps</span>:</span><span><i>33</i>      - <span class="k">id</span>: verify</span><span><i>34</i>        <span class="k">uses</span>: cdlock/verify</span><span><i>35</i>        <span class="k">with</span>:</span><span><i>36</i>          <span class="k">artifact</span>: site</span><span><i>37</i>      - <span class="k">id</span>: approve</span><span><i>38</i>        <span class="k">uses</span>: cdlock/approve</span><span><i>39</i>      - <span class="k">id</span>: sync</span><span><i>40</i>        <span class="k">uses</span>: cdlock/aws-deploy</span><span><i>41</i>        <span class="k">with</span>:</span><span><i>42</i>          <span class="k">artifact</span>: site</span><span><i>43</i>          <span class="k">service</span>: s3</span><span><i>44</i>          <span class="k">region</span>: us-east-1</span><span><i>45</i>          <span class="k">target</span>: s3://docs.example.com</span></code></pre>
+  </div>
+</div><div class="ex-panel" role="tabpanel" id="ex-gcp-cloud-run" aria-labelledby="tab-gcp-cloud-run">
+  <div class="ex-col">
+    <div class="ex-head"><span>Today · <code>.github/workflows/deploy.yml</code></span><span class="pill pill-bad">5 refusals</span></div>
+    <pre class="ex-code"><code><span><i>1</i><span class="k">name</span>: deploy service to cloud run</span><span><i>2</i><span class="k">on</span>:</span><span><i>3</i>  <span class="k">push</span>:</span><span><i>4</i>    <span class="k">branches</span>: [main]</span><span><i>5</i><span class="k">permissions</span>:</span><span><i>6</i>  <span class="k">contents</span>: read</span><span><i>7</i><span class="k">jobs</span>:</span><span><i>8</i>  <span class="k">deploy</span>:</span><span><i>9</i>    <span class="k">runs-on</span>: ubuntu-latest</span><span><i>10</i>    <span class="k">environment</span>: production</span><span><i>11</i>    <span class="k">permissions</span>:</span><span><i>12</i>      <span class="k">contents</span>: read</span><span><i>13</i>      <span class="k">id-token</span>: write</span><span><i>14</i>    <span class="k">steps</span>:</span><span class="bad"><i>15</i>      - <span class="k">id</span>: checkout</span><span><i>16</i>        <span class="k">uses</span>: actions/checkout@v4</span><span class="bad"><i>17</i>      - <span class="k">id</span>: auth</span><span><i>18</i>        <span class="k">uses</span>: google-github-actions/auth@v2</span><span><i>19</i>        <span class="k">with</span>:</span><span><i>20</i>          <span class="k">workload_identity_provider</span>: projects/123/locations/global/workloadIdentityPools/github/providers/github</span><span><i>21</i>          <span class="k">service_account</span>: deployer@example-prod.iam.gserviceaccount.com</span><span class="bad"><i>22</i>      - <span class="k">id</span>: deploy</span><span><i>23</i>        <span class="k">uses</span>: google-github-actions/deploy-cloudrun@v2</span><span><i>24</i>        <span class="k">with</span>:</span><span><i>25</i>          <span class="k">service</span>: svc</span><span><i>26</i>          <span class="k">region</span>: us-central1</span><span><i>27</i>          <span class="k">source</span>: .</span></code></pre>
+    <ol class="ex-refusals"><li><span class="ann-file">L15</span><span class="ann-code">checkout-persist-credentials</span><span class="ann-msg">actions/checkout writes the token into .git/config; set persist-credentials: false (ArtiPACKED)</span></li>
+<li><span class="ann-file">L15</span><span class="ann-code">deploy-checkout</span><span class="ann-msg">a deploy job takes a built artifact, not the repository: checked-out code would run beside the credential</span></li>
+<li><span class="ann-file">L15</span><span class="ann-code">uses-unpinned</span><span class="ann-msg">actions/checkout@v4 is not pinned to a full commit SHA; tags and branches move</span></li>
+<li><span class="ann-file">L17</span><span class="ann-code">uses-unpinned</span><span class="ann-msg">google-github-actions/auth@v2 is not pinned to a full commit SHA; tags and branches move</span></li>
+<li><span class="ann-file">L22</span><span class="ann-code">uses-unpinned</span><span class="ann-msg">google-github-actions/deploy-cloudrun@v2 is not pinned to a full commit SHA; tags and branches move</span></li></ol>
+  </div>
+  <div class="ex-col">
+    <div class="ex-head"><span>Next, as a cdlock workflow · <code>.cdlock/workflows/deploy.yml</code></span><span class="pill pill-ok">preview</span></div>
+    <pre class="ex-code"><code><span><i>1</i><span class="k">name</span>: deploy service to cloud run</span><span><i>2</i><span class="k">on</span>:</span><span><i>3</i>  <span class="k">push</span>:</span><span><i>4</i>    <span class="k">branches</span>: [main]</span><span><i>5</i><span class="k">permissions</span>: {}</span><span><i>6</i><span class="k">jobs</span>:</span><span><i>7</i>  <span class="k">build</span>:</span><span><i>8</i>    <span class="k">runs-on</span>: cdlock/hermetic</span><span><i>9</i>    <span class="k">egress</span>: [proxy.golang.org]</span><span><i>10</i>    <span class="k">artifacts</span>:</span><span><i>11</i>      <span class="k">produces</span>: [image]</span><span><i>12</i>    <span class="k">steps</span>:</span><span><i>13</i>      - <span class="k">id</span>: checkout</span><span><i>14</i>        <span class="k">uses</span>: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683</span><span><i>15</i>        <span class="k">with</span>:</span><span><i>16</i>          <span class="k">persist-credentials</span>: &quot;false&quot;</span><span><i>17</i>      - <span class="k">id</span>: image</span><span><i>18</i>        <span class="k">run</span>: make image OUT=out/svc.tar</span><span><i>19</i>      - <span class="k">id</span>: publish</span><span><i>20</i>        <span class="k">uses</span>: cdlock/oci-publish</span><span><i>21</i>        <span class="k">with</span>:</span><span><i>22</i>          <span class="k">artifact</span>: image</span><span><i>23</i>          <span class="k">path</span>: out/svc.tar</span><span><i>24</i>          <span class="k">repository</span>: us-docker.pkg.dev/example-prod/apps/svc</span><span><i>25</i>  <span class="k">deploy</span>:</span><span><i>26</i>    <span class="k">needs</span>: [build]</span><span><i>27</i>    <span class="k">runs-on</span>: cdlock/deploy</span><span><i>28</i>    <span class="k">environment</span>: production</span><span><i>29</i>    <span class="k">artifacts</span>:</span><span><i>30</i>      <span class="k">consumes</span>: [image]</span><span><i>31</i>    <span class="k">steps</span>:</span><span><i>32</i>      - <span class="k">id</span>: verify</span><span><i>33</i>        <span class="k">uses</span>: cdlock/verify</span><span><i>34</i>        <span class="k">with</span>:</span><span><i>35</i>          <span class="k">artifact</span>: image</span><span><i>36</i>      - <span class="k">id</span>: approve</span><span><i>37</i>        <span class="k">uses</span>: cdlock/approve</span><span><i>38</i>      - <span class="k">id</span>: run</span><span><i>39</i>        <span class="k">uses</span>: cdlock/gcp-deploy</span><span><i>40</i>        <span class="k">with</span>:</span><span><i>41</i>          <span class="k">artifact</span>: image</span><span><i>42</i>          <span class="k">service</span>: cloud-run</span><span><i>43</i>          <span class="k">region</span>: us-central1</span><span><i>44</i>          <span class="k">target</span>: example-prod/svc</span></code></pre>
+  </div>
+</div><div class="ex-panel" role="tabpanel" id="ex-azure-container-apps" aria-labelledby="tab-azure-container-apps">
+  <div class="ex-col">
+    <div class="ex-head"><span>Today · <code>.github/workflows/deploy.yml</code></span><span class="pill pill-bad">5 refusals</span></div>
+    <pre class="ex-code"><code><span><i>1</i><span class="k">name</span>: deploy app to azure container apps</span><span><i>2</i><span class="k">on</span>:</span><span><i>3</i>  <span class="k">push</span>:</span><span><i>4</i>    <span class="k">branches</span>: [main]</span><span><i>5</i><span class="k">permissions</span>:</span><span><i>6</i>  <span class="k">contents</span>: read</span><span><i>7</i><span class="k">jobs</span>:</span><span><i>8</i>  <span class="k">deploy</span>:</span><span><i>9</i>    <span class="k">runs-on</span>: ubuntu-latest</span><span><i>10</i>    <span class="k">environment</span>: production</span><span><i>11</i>    <span class="k">permissions</span>:</span><span><i>12</i>      <span class="k">contents</span>: read</span><span><i>13</i>      <span class="k">id-token</span>: write</span><span><i>14</i>    <span class="k">steps</span>:</span><span class="bad"><i>15</i>      - <span class="k">id</span>: checkout</span><span><i>16</i>        <span class="k">uses</span>: actions/checkout@v4</span><span class="bad"><i>17</i>      - <span class="k">id</span>: login</span><span><i>18</i>        <span class="k">uses</span>: azure/login@v2</span><span><i>19</i>        <span class="k">with</span>:</span><span><i>20</i>          <span class="k">client-id</span>: <span class="x">${{ secrets.AZURE_CLIENT_ID }}</span></span><span><i>21</i>          <span class="k">tenant-id</span>: <span class="x">${{ secrets.AZURE_TENANT_ID }}</span></span><span><i>22</i>          <span class="k">subscription-id</span>: <span class="x">${{ secrets.AZURE_SUBSCRIPTION_ID }}</span></span><span class="bad"><i>23</i>      - <span class="k">id</span>: deploy</span><span><i>24</i>        <span class="k">uses</span>: azure/container-apps-deploy-action@v2</span><span><i>25</i>        <span class="k">with</span>:</span><span><i>26</i>          <span class="k">appSourcePath</span>: .</span><span><i>27</i>          <span class="k">acrName</span>: exampleprod</span><span><i>28</i>          <span class="k">containerAppName</span>: app</span><span><i>29</i>          <span class="k">resourceGroup</span>: rg-prod</span></code></pre>
+    <ol class="ex-refusals"><li><span class="ann-file">L15</span><span class="ann-code">checkout-persist-credentials</span><span class="ann-msg">actions/checkout writes the token into .git/config; set persist-credentials: false (ArtiPACKED)</span></li>
+<li><span class="ann-file">L15</span><span class="ann-code">deploy-checkout</span><span class="ann-msg">a deploy job takes a built artifact, not the repository: checked-out code would run beside the credential</span></li>
+<li><span class="ann-file">L15</span><span class="ann-code">uses-unpinned</span><span class="ann-msg">actions/checkout@v4 is not pinned to a full commit SHA; tags and branches move</span></li>
+<li><span class="ann-file">L17</span><span class="ann-code">uses-unpinned</span><span class="ann-msg">azure/login@v2 is not pinned to a full commit SHA; tags and branches move</span></li>
+<li><span class="ann-file">L23</span><span class="ann-code">uses-unpinned</span><span class="ann-msg">azure/container-apps-deploy-action@v2 is not pinned to a full commit SHA; tags and branches move</span></li></ol>
+  </div>
+  <div class="ex-col">
+    <div class="ex-head"><span>Next, as a cdlock workflow · <code>.cdlock/workflows/deploy.yml</code></span><span class="pill pill-ok">preview</span></div>
+    <pre class="ex-code"><code><span><i>1</i><span class="k">name</span>: deploy app to azure container apps</span><span><i>2</i><span class="k">on</span>:</span><span><i>3</i>  <span class="k">push</span>:</span><span><i>4</i>    <span class="k">branches</span>: [main]</span><span><i>5</i><span class="k">permissions</span>: {}</span><span><i>6</i><span class="k">jobs</span>:</span><span><i>7</i>  <span class="k">build</span>:</span><span><i>8</i>    <span class="k">runs-on</span>: cdlock/hermetic</span><span><i>9</i>    <span class="k">egress</span>: [api.nuget.org]</span><span><i>10</i>    <span class="k">artifacts</span>:</span><span><i>11</i>      <span class="k">produces</span>: [image]</span><span><i>12</i>    <span class="k">steps</span>:</span><span><i>13</i>      - <span class="k">id</span>: checkout</span><span><i>14</i>        <span class="k">uses</span>: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683</span><span><i>15</i>        <span class="k">with</span>:</span><span><i>16</i>          <span class="k">persist-credentials</span>: &quot;false&quot;</span><span><i>17</i>      - <span class="k">id</span>: image</span><span><i>18</i>        <span class="k">run</span>: make image OUT=out/app.tar</span><span><i>19</i>      - <span class="k">id</span>: publish</span><span><i>20</i>        <span class="k">uses</span>: cdlock/oci-publish</span><span><i>21</i>        <span class="k">with</span>:</span><span><i>22</i>          <span class="k">artifact</span>: image</span><span><i>23</i>          <span class="k">path</span>: out/app.tar</span><span><i>24</i>          <span class="k">repository</span>: exampleprod.azurecr.io/app</span><span><i>25</i>  <span class="k">deploy</span>:</span><span><i>26</i>    <span class="k">needs</span>: [build]</span><span><i>27</i>    <span class="k">runs-on</span>: cdlock/deploy</span><span><i>28</i>    <span class="k">environment</span>: production</span><span><i>29</i>    <span class="k">artifacts</span>:</span><span><i>30</i>      <span class="k">consumes</span>: [image]</span><span><i>31</i>    <span class="k">steps</span>:</span><span><i>32</i>      - <span class="k">id</span>: verify</span><span><i>33</i>        <span class="k">uses</span>: cdlock/verify</span><span><i>34</i>        <span class="k">with</span>:</span><span><i>35</i>          <span class="k">artifact</span>: image</span><span><i>36</i>      - <span class="k">id</span>: approve</span><span><i>37</i>        <span class="k">uses</span>: cdlock/approve</span><span><i>38</i>      - <span class="k">id</span>: aca</span><span><i>39</i>        <span class="k">uses</span>: cdlock/azure-deploy</span><span><i>40</i>        <span class="k">with</span>:</span><span><i>41</i>          <span class="k">artifact</span>: image</span><span><i>42</i>          <span class="k">service</span>: container-apps</span><span><i>43</i>          <span class="k">target</span>: rg-prod/app</span></code></pre>
+  </div>
+</div><div class="ex-panel" role="tabpanel" id="ex-cloudflare-workers" aria-labelledby="tab-cloudflare-workers">
+  <div class="ex-col">
+    <div class="ex-head"><span>Today · <code>.github/workflows/deploy.yml</code></span><span class="pill pill-bad">4 refusals</span></div>
+    <pre class="ex-code"><code><span><i>1</i><span class="c"># An account-wide API token in secrets, handed to an action pinned by tag.</span></span><span><i>2</i><span class="k">name</span>: deploy worker to cloudflare</span><span><i>3</i><span class="k">on</span>:</span><span><i>4</i>  <span class="k">push</span>:</span><span><i>5</i>    <span class="k">branches</span>: [main]</span><span><i>6</i><span class="k">permissions</span>:</span><span><i>7</i>  <span class="k">contents</span>: read</span><span><i>8</i><span class="k">jobs</span>:</span><span><i>9</i>  <span class="k">deploy</span>:</span><span><i>10</i>    <span class="k">runs-on</span>: ubuntu-latest</span><span><i>11</i>    <span class="k">environment</span>: production</span><span><i>12</i>    <span class="k">steps</span>:</span><span class="bad"><i>13</i>      - <span class="k">id</span>: checkout</span><span><i>14</i>        <span class="k">uses</span>: actions/checkout@v4</span><span class="bad"><i>15</i>      - <span class="k">id</span>: deploy</span><span><i>16</i>        <span class="k">uses</span>: cloudflare/wrangler-action@v3</span><span><i>17</i>        <span class="k">with</span>:</span><span><i>18</i>          <span class="k">apiToken</span>: <span class="x">${{ secrets.CLOUDFLARE_API_TOKEN }}</span></span><span><i>19</i>          <span class="k">accountId</span>: <span class="x">${{ secrets.CLOUDFLARE_ACCOUNT_ID }}</span></span></code></pre>
+    <ol class="ex-refusals"><li><span class="ann-file">L13</span><span class="ann-code">checkout-persist-credentials</span><span class="ann-msg">actions/checkout writes the token into .git/config; set persist-credentials: false (ArtiPACKED)</span></li>
+<li><span class="ann-file">L13</span><span class="ann-code">deploy-checkout</span><span class="ann-msg">a deploy job takes a built artifact, not the repository: checked-out code would run beside the credential</span></li>
+<li><span class="ann-file">L13</span><span class="ann-code">uses-unpinned</span><span class="ann-msg">actions/checkout@v4 is not pinned to a full commit SHA; tags and branches move</span></li>
+<li><span class="ann-file">L15</span><span class="ann-code">uses-unpinned</span><span class="ann-msg">cloudflare/wrangler-action@v3 is not pinned to a full commit SHA; tags and branches move</span></li></ol>
+  </div>
+  <div class="ex-col">
+    <div class="ex-head"><span>Next, as a cdlock workflow · <code>.cdlock/workflows/deploy.yml</code></span><span class="pill pill-ok">preview</span></div>
+    <pre class="ex-code"><code><span><i>1</i><span class="k">name</span>: deploy worker to cloudflare</span><span><i>2</i><span class="k">on</span>:</span><span><i>3</i>  <span class="k">push</span>:</span><span><i>4</i>    <span class="k">branches</span>: [main]</span><span><i>5</i><span class="k">permissions</span>: {}</span><span><i>6</i><span class="k">jobs</span>:</span><span><i>7</i>  <span class="k">build</span>:</span><span><i>8</i>    <span class="k">runs-on</span>: cdlock/hermetic</span><span><i>9</i>    <span class="k">egress</span>: [registry.npmjs.org]</span><span><i>10</i>    <span class="k">artifacts</span>:</span><span><i>11</i>      <span class="k">produces</span>: [bundle]</span><span><i>12</i>    <span class="k">steps</span>:</span><span><i>13</i>      - <span class="k">id</span>: checkout</span><span><i>14</i>        <span class="k">uses</span>: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683</span><span><i>15</i>        <span class="k">with</span>:</span><span><i>16</i>          <span class="k">persist-credentials</span>: &quot;false&quot;</span><span><i>17</i>      - <span class="k">id</span>: bundle</span><span><i>18</i>        <span class="k">run</span>: |</span><span><i>19</i>          npm ci --ignore-scripts</span><span><i>20</i>          npx wrangler deploy --dry-run --outdir dist</span><span><i>21</i>      - <span class="k">id</span>: publish</span><span><i>22</i>        <span class="k">uses</span>: cdlock/publish</span><span><i>23</i>        <span class="k">with</span>:</span><span><i>24</i>          <span class="k">artifact</span>: bundle</span><span><i>25</i>          <span class="k">path</span>: dist/</span><span><i>26</i>  <span class="k">deploy</span>:</span><span><i>27</i>    <span class="k">needs</span>: [build]</span><span><i>28</i>    <span class="k">runs-on</span>: cdlock/deploy</span><span><i>29</i>    <span class="k">environment</span>: production</span><span><i>30</i>    <span class="k">artifacts</span>:</span><span><i>31</i>      <span class="k">consumes</span>: [bundle]</span><span><i>32</i>    <span class="k">steps</span>:</span><span><i>33</i>      - <span class="k">id</span>: verify</span><span><i>34</i>        <span class="k">uses</span>: cdlock/verify</span><span><i>35</i>        <span class="k">with</span>:</span><span><i>36</i>          <span class="k">artifact</span>: bundle</span><span><i>37</i>      - <span class="k">id</span>: approve</span><span><i>38</i>        <span class="k">uses</span>: cdlock/approve</span><span><i>39</i>      - <span class="k">id</span>: worker</span><span><i>40</i>        <span class="k">uses</span>: cdlock/cf-worker-deploy</span><span><i>41</i>        <span class="k">with</span>:</span><span><i>42</i>          <span class="k">artifact</span>: bundle</span><span><i>43</i>          <span class="k">target</span>: example-account/edge-api</span><span><i>44</i>          <span class="k">rollout</span>: 10,50,100</span></code></pre>
+  </div>
+</div><div class="ex-panel" role="tabpanel" id="ex-terraform" aria-labelledby="tab-terraform">
+  <div class="ex-col">
+    <div class="ex-head"><span>Today · <code>.github/workflows/deploy.yml</code></span><span class="pill pill-bad">7 refusals</span></div>
+    <pre class="ex-code"><code><span><i>1</i><span class="c"># Static keys in job env reach every step, including third-party actions.</span></span><span><i>2</i><span class="k">name</span>: apply infrastructure with terraform</span><span><i>3</i><span class="k">on</span>:</span><span><i>4</i>  <span class="k">push</span>:</span><span><i>5</i>    <span class="k">branches</span>: [main]</span><span><i>6</i>    <span class="k">paths</span>: [infra/**]</span><span><i>7</i><span class="k">permissions</span>:</span><span><i>8</i>  <span class="k">contents</span>: read</span><span><i>9</i><span class="k">jobs</span>:</span><span><i>10</i>  <span class="k">apply</span>:</span><span><i>11</i>    <span class="k">runs-on</span>: ubuntu-latest</span><span><i>12</i>    <span class="k">environment</span>: production</span><span class="bad"><i>13</i>    <span class="k">concurrency</span>:</span><span><i>14</i>      <span class="k">group</span>: terraform-prod</span><span><i>15</i>      <span class="k">cancel-in-progress</span>: true</span><span><i>16</i>    <span class="k">env</span>:</span><span class="bad"><i>17</i>      <span class="k">AWS_ACCESS_KEY_ID</span>: <span class="x">${{ secrets.AWS_ACCESS_KEY_ID }}</span></span><span class="bad"><i>18</i>      <span class="k">AWS_SECRET_ACCESS_KEY</span>: <span class="x">${{ secrets.AWS_SECRET_ACCESS_KEY }}</span></span><span><i>19</i>    <span class="k">steps</span>:</span><span class="bad"><i>20</i>      - <span class="k">id</span>: checkout</span><span><i>21</i>        <span class="k">uses</span>: actions/checkout@v4</span><span class="bad"><i>22</i>      - <span class="k">id</span>: setup</span><span><i>23</i>        <span class="k">uses</span>: hashicorp/setup-terraform@v3</span><span><i>24</i>      - <span class="k">id</span>: apply</span><span><i>25</i>        <span class="k">working-directory</span>: infra</span><span><i>26</i>        <span class="k">run</span>: |</span><span><i>27</i>          terraform init</span><span><i>28</i>          terraform apply -auto-approve</span></code></pre>
+    <ol class="ex-refusals"><li><span class="ann-file">L13</span><span class="ann-code">deploy-concurrency-cancel</span><span class="ann-msg">cancelling a deploy mid-flight leaves the target half-applied; use cancel-in-progress: false</span></li>
+<li><span class="ann-file">L17</span><span class="ann-code">secrets-reference</span><span class="ann-msg">secrets.AWS_ACCESS_KEY_ID: jobs never read secrets here; deploy credentials come from the environment&#x27;s broker</span></li>
+<li><span class="ann-file">L18</span><span class="ann-code">secrets-reference</span><span class="ann-msg">secrets.AWS_SECRET_ACCESS_KEY: jobs never read secrets here; deploy credentials come from the environment&#x27;s broker</span></li>
+<li><span class="ann-file">L20</span><span class="ann-code">checkout-persist-credentials</span><span class="ann-msg">actions/checkout writes the token into .git/config; set persist-credentials: false (ArtiPACKED)</span></li>
+<li><span class="ann-file">L20</span><span class="ann-code">deploy-checkout</span><span class="ann-msg">a deploy job takes a built artifact, not the repository: checked-out code would run beside the credential</span></li>
+<li><span class="ann-file">L20</span><span class="ann-code">uses-unpinned</span><span class="ann-msg">actions/checkout@v4 is not pinned to a full commit SHA; tags and branches move</span></li>
+<li><span class="ann-file">L22</span><span class="ann-code">uses-unpinned</span><span class="ann-msg">hashicorp/setup-terraform@v3 is not pinned to a full commit SHA; tags and branches move</span></li></ol>
+  </div>
+  <div class="ex-col">
+    <div class="ex-head"><span>Next, as a cdlock workflow · <code>.cdlock/workflows/deploy.yml</code></span><span class="pill pill-ok">preview</span></div>
+    <pre class="ex-code"><code><span><i>1</i><span class="k">name</span>: apply infrastructure with terraform</span><span><i>2</i><span class="k">on</span>:</span><span><i>3</i>  <span class="k">push</span>:</span><span><i>4</i>    <span class="k">branches</span>: [main]</span><span><i>5</i>    <span class="k">paths</span>: [infra/**]</span><span><i>6</i><span class="k">permissions</span>: {}</span><span><i>7</i><span class="k">jobs</span>:</span><span><i>8</i>  <span class="k">package</span>:</span><span><i>9</i>    <span class="k">runs-on</span>: cdlock/hermetic</span><span><i>10</i>    <span class="k">artifacts</span>:</span><span><i>11</i>      <span class="k">produces</span>: [infra]</span><span><i>12</i>    <span class="k">steps</span>:</span><span><i>13</i>      - <span class="k">id</span>: checkout</span><span><i>14</i>        <span class="k">uses</span>: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683</span><span><i>15</i>        <span class="k">with</span>:</span><span><i>16</i>          <span class="k">persist-credentials</span>: &quot;false&quot;</span><span><i>17</i>      - <span class="k">id</span>: validate</span><span><i>18</i>        <span class="k">run</span>: |</span><span><i>19</i>          terraform -chdir=infra init -backend=false -lockfile=readonly</span><span><i>20</i>          terraform -chdir=infra validate</span><span><i>21</i>      - <span class="k">id</span>: publish</span><span><i>22</i>        <span class="k">uses</span>: cdlock/publish</span><span><i>23</i>        <span class="k">with</span>:</span><span><i>24</i>          <span class="k">artifact</span>: infra</span><span><i>25</i>          <span class="k">path</span>: infra/</span><span><i>26</i>  <span class="k">apply</span>:</span><span><i>27</i>    <span class="k">needs</span>: [package]</span><span><i>28</i>    <span class="k">runs-on</span>: cdlock/deploy</span><span><i>29</i>    <span class="k">environment</span>: production</span><span><i>30</i>    <span class="k">artifacts</span>:</span><span><i>31</i>      <span class="k">consumes</span>: [infra]</span><span><i>32</i>    <span class="k">concurrency</span>:</span><span><i>33</i>      <span class="k">group</span>: terraform-prod</span><span><i>34</i>      <span class="k">cancel-in-progress</span>: false</span><span><i>35</i>    <span class="k">steps</span>:</span><span><i>36</i>      - <span class="k">id</span>: verify</span><span><i>37</i>        <span class="k">uses</span>: cdlock/verify</span><span><i>38</i>        <span class="k">with</span>:</span><span><i>39</i>          <span class="k">artifact</span>: infra</span><span><i>40</i>      - <span class="k">id</span>: plan</span><span><i>41</i>        <span class="k">uses</span>: cdlock/terraform-plan</span><span><i>42</i>        <span class="k">with</span>:</span><span><i>43</i>          <span class="k">artifact</span>: infra</span><span><i>44</i>          <span class="k">target</span>: prod</span><span><i>45</i>      - <span class="k">id</span>: approve</span><span><i>46</i>        <span class="k">uses</span>: cdlock/approve</span><span><i>47</i>      - <span class="k">id</span>: apply</span><span><i>48</i>        <span class="k">uses</span>: cdlock/terraform-apply</span><span><i>49</i>        <span class="k">with</span>:</span><span><i>50</i>          <span class="k">plan</span>: plan</span><span><i>51</i>          <span class="k">target</span>: prod</span></code></pre>
+  </div>
+</div><div class="ex-panel" role="tabpanel" id="ex-vm-systemd" aria-labelledby="tab-vm-systemd">
+  <div class="ex-col">
+    <div class="ex-head"><span>Today · <code>.github/workflows/deploy.yml</code></span><span class="pill pill-bad">8 refusals</span></div>
+    <pre class="ex-code"><code><span><i>1</i><span class="c"># An SSH private key in secrets, handed to third-party actions by tag.</span></span><span><i>2</i><span class="k">name</span>: deploy daemon to vms</span><span><i>3</i><span class="k">on</span>:</span><span class="bad"><i>4</i>  <span class="k">push</span>:</span><span><i>5</i>    <span class="k">tags</span>: [&quot;v*&quot;]</span><span><i>6</i><span class="k">permissions</span>:</span><span><i>7</i>  <span class="k">contents</span>: read</span><span><i>8</i><span class="k">jobs</span>:</span><span><i>9</i>  <span class="k">deploy</span>:</span><span><i>10</i>    <span class="k">runs-on</span>: ubuntu-latest</span><span><i>11</i>    <span class="k">environment</span>: fleet</span><span><i>12</i>    <span class="k">steps</span>:</span><span class="bad"><i>13</i>      - <span class="k">id</span>: checkout</span><span><i>14</i>        <span class="k">uses</span>: actions/checkout@v4</span><span class="bad"><i>15</i>      - <span class="k">id</span>: go</span><span><i>16</i>        <span class="k">uses</span>: actions/setup-go@v5</span><span><i>17</i>        <span class="k">with</span>:</span><span><i>18</i>          <span class="k">go-version</span>: &quot;1.24&quot;</span><span><i>19</i>          <span class="k">cache</span>: &quot;false&quot;</span><span class="bad"><i>20</i>      - <span class="k">id</span>: build</span><span><i>21</i>        <span class="k">run</span>: CGO_ENABLED=0 go build -trimpath -o agentd ./cmd/agentd</span><span class="bad"><i>22</i>      - <span class="k">id</span>: copy</span><span><i>23</i>        <span class="k">uses</span>: appleboy/scp-action@v0.1.7</span><span><i>24</i>        <span class="k">with</span>:</span><span><i>25</i>          <span class="k">host</span>: <span class="x">${{ secrets.HOSTS }}</span></span><span><i>26</i>          <span class="k">username</span>: deploy</span><span><i>27</i>          <span class="k">key</span>: <span class="x">${{ secrets.SSH_KEY }}</span></span><span><i>28</i>          <span class="k">source</span>: agentd</span><span><i>29</i>          <span class="k">target</span>: /usr/local/bin</span><span class="bad"><i>30</i>      - <span class="k">id</span>: restart</span><span><i>31</i>        <span class="k">uses</span>: appleboy/ssh-action@v1</span><span><i>32</i>        <span class="k">with</span>:</span><span><i>33</i>          <span class="k">host</span>: <span class="x">${{ secrets.HOSTS }}</span></span><span><i>34</i>          <span class="k">username</span>: deploy</span><span><i>35</i>          <span class="k">key</span>: <span class="x">${{ secrets.SSH_KEY }}</span></span><span><i>36</i>          <span class="k">script</span>: sudo systemctl restart agentd</span></code></pre>
+    <ol class="ex-refusals"><li><span class="ann-file">L4</span><span class="ann-code">push-glob</span><span class="ann-msg">deploy refs are literal; &quot;v*&quot; is a pattern</span></li>
+<li><span class="ann-file">L13</span><span class="ann-code">checkout-persist-credentials</span><span class="ann-msg">actions/checkout writes the token into .git/config; set persist-credentials: false (ArtiPACKED)</span></li>
+<li><span class="ann-file">L13</span><span class="ann-code">deploy-checkout</span><span class="ann-msg">a deploy job takes a built artifact, not the repository: checked-out code would run beside the credential</span></li>
+<li><span class="ann-file">L13</span><span class="ann-code">uses-unpinned</span><span class="ann-msg">actions/checkout@v4 is not pinned to a full commit SHA; tags and branches move</span></li>
+<li><span class="ann-file">L15</span><span class="ann-code">uses-unpinned</span><span class="ann-msg">actions/setup-go@v5 is not pinned to a full commit SHA; tags and branches move</span></li>
+<li><span class="ann-file">L20</span><span class="ann-code">deploy-build</span><span class="ann-msg">a deploy job builds or installs nothing while it holds the credential; build in another job and hand over the artifact</span></li>
+<li><span class="ann-file">L22</span><span class="ann-code">uses-unpinned</span><span class="ann-msg">appleboy/scp-action@v0.1.7 is not pinned to a full commit SHA; tags and branches move</span></li>
+<li><span class="ann-file">L30</span><span class="ann-code">uses-unpinned</span><span class="ann-msg">appleboy/ssh-action@v1 is not pinned to a full commit SHA; tags and branches move</span></li></ol>
+  </div>
+  <div class="ex-col">
+    <div class="ex-head"><span>Next, as a cdlock workflow · <code>.cdlock/workflows/deploy.yml</code></span><span class="pill pill-ok">preview</span></div>
+    <pre class="ex-code"><code><span><i>1</i><span class="k">name</span>: deploy daemon to vms</span><span><i>2</i><span class="k">on</span>:</span><span><i>3</i>  <span class="k">push</span>:</span><span><i>4</i>    <span class="k">tags</span>: [v1.4.0]</span><span><i>5</i><span class="k">permissions</span>: {}</span><span><i>6</i><span class="k">jobs</span>:</span><span><i>7</i>  <span class="k">build</span>:</span><span><i>8</i>    <span class="k">runs-on</span>: cdlock/hermetic</span><span><i>9</i>    <span class="k">egress</span>: [proxy.golang.org]</span><span><i>10</i>    <span class="k">artifacts</span>:</span><span><i>11</i>      <span class="k">produces</span>: [binary]</span><span><i>12</i>    <span class="k">steps</span>:</span><span><i>13</i>      - <span class="k">id</span>: checkout</span><span><i>14</i>        <span class="k">uses</span>: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683</span><span><i>15</i>        <span class="k">with</span>:</span><span><i>16</i>          <span class="k">persist-credentials</span>: &quot;false&quot;</span><span><i>17</i>      - <span class="k">id</span>: compile</span><span><i>18</i>        <span class="k">run</span>: CGO_ENABLED=0 go build -trimpath -o out/agentd ./cmd/agentd</span><span><i>19</i>      - <span class="k">id</span>: publish</span><span><i>20</i>        <span class="k">uses</span>: cdlock/publish</span><span><i>21</i>        <span class="k">with</span>:</span><span><i>22</i>          <span class="k">artifact</span>: binary</span><span><i>23</i>          <span class="k">path</span>: out/agentd</span><span><i>24</i>  <span class="k">deploy</span>:</span><span><i>25</i>    <span class="k">needs</span>: [build]</span><span><i>26</i>    <span class="k">runs-on</span>: cdlock/deploy</span><span><i>27</i>    <span class="k">environment</span>: fleet</span><span><i>28</i>    <span class="k">artifacts</span>:</span><span><i>29</i>      <span class="k">consumes</span>: [binary]</span><span><i>30</i>    <span class="k">steps</span>:</span><span><i>31</i>      - <span class="k">id</span>: verify</span><span><i>32</i>        <span class="k">uses</span>: cdlock/verify</span><span><i>33</i>        <span class="k">with</span>:</span><span><i>34</i>          <span class="k">artifact</span>: binary</span><span><i>35</i>      - <span class="k">id</span>: approve</span><span><i>36</i>        <span class="k">uses</span>: cdlock/approve</span><span><i>37</i>      - <span class="k">id</span>: install</span><span><i>38</i>        <span class="k">uses</span>: cdlock/vm-deploy</span><span><i>39</i>        <span class="k">with</span>:</span><span><i>40</i>          <span class="k">artifact</span>: binary</span><span><i>41</i>          <span class="k">target</span>: fleet/edge-nodes</span><span><i>42</i>          <span class="k">unit</span>: agentd.service</span></code></pre>
+  </div>
+</div>
+    </div>
+  </div>
+</section>
+<!-- examples:end -->
+
+<section class="section">
+  <div class="wrap">
+    <span class="eyebrow">Today, honestly</span>
+    <h2>What v0.1 enforces, and what it doesn't.</h2>
+    <div class="table-wrap reveal">
+      <table class="compare-table">
+        <thead><tr><th scope="col">Attack</th><th scope="col">Secret masking</th><th scope="col">Signed provenance</th><th scope="col" class="is-cdlock">cdlock v0.1</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Attacker text expanded into shell</th><td class="c-no">no</td><td class="c-no">no</td><td class="c-yes is-cdlock">refused at check</td></tr>
+          <tr><th scope="row">Action tag moved to malicious code</th><td class="c-no">no</td><td class="c-no">no</td><td class="c-yes is-cdlock">refused unless pinned</td></tr>
+          <tr><th scope="row">Release restores a poisoned cache</th><td class="c-no">no</td><td class="c-no">no</td><td class="c-yes is-cdlock">refused in deploy files</td></tr>
+          <tr><th scope="row">Long-lived cloud keys in the deploy job</th><td class="c-no">no</td><td class="c-no">no</td><td class="c-yes is-cdlock">refused at check</td></tr>
+          <tr><th scope="row">Cloud role any repository can assume</th><td class="c-no">no</td><td class="c-no">no</td><td class="c-yes is-cdlock">refused by trust in CI</td></tr>
+          <tr><th scope="row">Trust policy loosened after review</th><td class="c-no">no</td><td class="c-no">no</td><td class="c-yes is-cdlock">refused at deploy by trust</td></tr>
+          <tr><th scope="row">Deploying an artifact with no build evidence</th><td class="c-no">no</td><td class="c-mid">if checked</td><td class="c-yes is-cdlock">refused by verify, and at admission</td></tr>
+          <tr><th scope="row">Secret read from deploy job memory</th><td class="c-no">no</td><td class="c-no">no</td><td class="c-mid is-cdlock">shrunk: no checkout or builds, a 15 minute credential; the broker removes it next</td></tr>
+          <tr><th scope="row">Malicious commit by a trusted maintainer</th><td class="c-no">no</td><td class="c-no">no</td><td class="c-no is-cdlock">no</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<div id="next" class="next-anchor"></div>
+<!-- additions:start (generated by site/build_additions.py; do not edit by hand) -->
+<section id="language" class="section">
+  <div class="wrap">
+    <span class="eyebrow">Next · the cdlock runner (preview)</span>
+    <h2>A workflow language where the deploy job holds nothing.</h2>
+    <p class="lede wide">Next, cdlock workflows: GitHub Actions syntax with a few additions, each answering a way deploy credentials were actually stolen. The checker, the policy transposition and refine already understand the language. The runner that executes it and the broker it relies on are designed and not yet built.</p>
+    <div class="additions">
+      <div class="sample-terminal code-card add-code" role="region" aria-label="An annotated cdlock deploy workflow">
+        <div class="terminal-top"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span>.cdlock/workflows/deploy.yml</span><span class="sample-tag">annotated</span></div>
+        <pre class="ex-code"><code><span><i>1</i><span class="k">name</span>: deploy api</span><span><i>2</i><span class="k">on</span>:</span><span><i>3</i>  <span class="k">push</span>: { branches: [main] }</span><span class="al" data-n="9"><i>4</i><span class="k">permissions</span>: {}<b class="mk" aria-hidden="true">9</b></span><span><i>5</i><span class="k">jobs</span>:</span><span><i>6</i>  <span class="k">build</span>:</span><span class="al" data-n="1"><i>7</i>    <span class="k">runs-on</span>: cdlock/hermetic<b class="mk" aria-hidden="true">1</b></span><span class="al" data-n="2"><i>8</i>    <span class="k">egress</span>: [proxy.golang.org]<b class="mk" aria-hidden="true">2</b></span><span class="al" data-n="3"><i>9</i>    <span class="k">artifacts</span>: { produces: [image] }<b class="mk" aria-hidden="true">3</b></span><span><i>10</i>    <span class="k">steps</span>:</span><span class="al" data-n="9"><i>11</i>      - <span class="k">id</span>: image<b class="mk" aria-hidden="true">9</b></span><span><i>12</i>        <span class="k">run</span>: make image OUT=out/image.tar</span><span><i>13</i>      - <span class="k">id</span>: publish</span><span class="al" data-n="4"><i>14</i>        <span class="k">uses</span>: cdlock/oci-publish<b class="mk" aria-hidden="true">4</b></span><span><i>15</i>        <span class="k">with</span>: { artifact: image, path: out/image.tar, repository: ghcr.io/example/api }</span><span><i>16</i>  <span class="k">deploy</span>:</span><span><i>17</i>    <span class="k">needs</span>: [build]</span><span class="al" data-n="1"><i>18</i>    <span class="k">runs-on</span>: cdlock/deploy<b class="mk" aria-hidden="true">1</b></span><span class="al" data-n="5"><i>19</i>    <span class="k">environment</span>: production<b class="mk" aria-hidden="true">5</b></span><span class="al" data-n="3"><i>20</i>    <span class="k">artifacts</span>: { consumes: [image] }<b class="mk" aria-hidden="true">3</b></span><span><i>21</i>    <span class="k">steps</span>:</span><span class="al" data-n="6"><i>22</i>      - { id: verify, uses: cdlock/verify, with: { artifact: image } }<b class="mk" aria-hidden="true">6</b></span><span class="al" data-n="7"><i>23</i>      - { id: approve, uses: cdlock/approve }<b class="mk" aria-hidden="true">7</b></span><span><i>24</i>      - <span class="k">id</span>: ship</span><span class="al" data-n="8"><i>25</i>        <span class="k">uses</span>: cdlock/aws-deploy<b class="mk" aria-hidden="true">8</b></span><span><i>26</i>        <span class="k">with</span>: { artifact: image, service: ecs, region: us-east-1, target: prod/api }</span></code></pre>
+      </div>
+      <ol class="add-list">
+        <li data-n="1" tabindex="0"><span class="mk" aria-hidden="true">1</span><div><h3>Runner class</h3><p>A trust boundary instead of a host label. Every job gets a fresh VM, the node&#x27;s hardware-backed identity signs the evidence, and deploy jobs run on a separate pool from builds.</p><p class="why"><b>Why</b> Reused self-hosted runners let attackers stay: PyTorch in 2024, and Shai-Hulud registering infected hosts as runners in 2025.</p></div></li><li data-n="2" tabindex="0"><span class="mk" aria-hidden="true">2</span><div><h3>Egress</h3><p>The hosts a job may reach. A job with no list reaches nothing, and a deploy job reaches only the broker. Adding a host widens the policy, so people have to sign again.</p><p class="why"><b>Why</b> Stolen secrets have to leave somehow. Codecov&#x27;s uploader and GhostAction&#x27;s workflows posted them to servers the attackers ran.</p></div></li><li data-n="3" tabindex="0"><span class="mk" aria-hidden="true">3</span><div><h3>Artifacts</h3><p>Build outputs move between jobs by digest, never through a cache or a shared workspace. A deploy job can only consume what a job it needs produced.</p><p class="why"><b>Why</b> Ultralytics (2024) and mistralai (2026) shipped code from a cache that a lower-trust job had poisoned.</p></div></li><li data-n="4" tabindex="0"><span class="mk" aria-hidden="true">4</span><div><h3>Built-in verbs</h3><p>Steps the runner implements and never downloads. oci-publish computes the image digest and records it as the subject the cluster later verifies, so nobody copies a digest by hand.</p><p class="why"><b>Why</b> Steps that hold power should run no third-party code. In 2025 every tag of tj-actions/changed-files was moved to a malicious commit.</p></div></li><li data-n="5" tabindex="0"><span class="mk" aria-hidden="true">5</span><div><h3>Environment</h3><p>Marks a deploy job: cdlock verbs only, no run:, no third-party actions. What production means, its credentials, approvers and targets, lives in the signed policy, not in this file.</p><p class="why"><b>Why</b> A pull request can name production but cannot change it. GhostAction used stolen tokens to push new workflows straight into repositories.</p></div></li><li data-n="6" tabindex="0"><span class="mk" aria-hidden="true">6</span><div><h3>Verify</h3><p>Before anything changes, checks the artifact&#x27;s build evidence against the signed policy: which steps ran, on which runners, with which exact commands.</p><p class="why"><b>Why</b> Ultralytics&#x27; malware shipped with valid signed provenance. Provenance says where something was built; the policy says whether people approved how.</p></div></li><li data-n="7" tabindex="0"><span class="mk" aria-hidden="true">7</span><div><h3>Approve</h3><p>Waits for the environment&#x27;s quorum of people to sign this exact deploy: artifact digest, target and policy. The approver, the author and whoever triggered the run must all differ.</p><p class="why"><b>Why</b> GitHub&#x27;s prevent-self-review setting only blocks whoever triggered the run, so a compromised maintainer can still author the change.</p></div></li><li data-n="8" tabindex="0"><span class="mk" aria-hidden="true">8</span><div><h3>Deploy verbs</h3><p>The broker checks the signed intent, mints a credential that lasts minutes, and makes the AWS call itself. The credential never enters this job.</p><p class="why"><b>Why</b> tj-actions (2025) and Trivy (2026) read secrets straight out of runner memory. Here there is nothing in that memory to read.</p></div></li><li data-n="9" tabindex="0"><span class="mk" aria-hidden="true">9</span><div><h3>No token, named steps</h3><p>The job token grants nothing, because capabilities come from the broker. Every step has an id, which names its policy step, so a reviewer&#x27;s diff stays stable.</p><p class="why"><b>Why</b> Nx (2025) used a workflow&#x27;s default read/write token to push a branch and start its own release.</p></div></li>
+      </ol>
+    </div>
+  </div>
+</section>
+<!-- additions:end -->
+
+<section id="broker" class="section">
+  <div class="wrap">
+    <span class="eyebrow"><span class="status-pill">Designed · not built yet</span> Next · the broker</span>
+    <h2>The deploy job asks. The broker acts.</h2>
+    <p class="lede wide">Even a 15 minute OIDC credential sits in runner memory, which is how the mistralai attack read it. With the broker, a cdlock deploy job holds no credential at all: it sends a typed request, and the broker checks everything again, uses a credential for minutes, and makes the call itself.</p>
+    <div class="broker-points">
+      <div><h3>It trusts nothing the job says</h3><p>The caller proves it is a cdlock deploy node with a hardware-backed identity. The intent, its approvals and the evidence are verified again, with the same verifier the cluster uses.</p></div>
+      <div><h3>Narrow and brief</h3><p>A credential scoped to one resource for minutes: an AWS session policy on one ARN, GCP and Azure workload identity. Exact claims, no wildcards.</p></div>
+      <div><h3>Every use is evidence</h3><p>Each call leaves a signed attestation and a credential-use record. Each intent works once. A use with no matching intent is an alarm.</p></div>
+      <div><h3>We never hold your credentials</h3><p>The part that touches credentials runs in your account and acts only on policies and approvals signed with keys you hold.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="section cta-band">
+  <div class="wrap cta-row">
+    <div>
+      <h2>Lock the last mile.</h2>
+      <p class="lede">Add the check to your pull requests today. Add verify and trust to your deploy job when you're ready, and the verifier to your cluster after that. Each one stands on its own.</p>
+    </div>
+    <div class="hero-actions">
+      <a class="button" href="/docs">Read the docs</a>
+      <a class="button button-outline" href="https://cilock.dev">cilock</a>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-row">
+    <span>cdlock is a TestifySec project · Apache 2.0</span>
+    <nav aria-label="Family"><a href="https://cilock.dev">cilock</a><a href="https://pushgate.dev">Pushgate</a><a href="/docs">Docs</a></nav>
+  </div>
+</footer>
+</body>
+</html>

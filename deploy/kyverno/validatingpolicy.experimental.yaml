@@ -1,0 +1,47 @@
+# EXPERIMENTAL: does not work yet. Kyverno's CEL ValidatingPolicy form, for when
+# Kyverno's http.Client(caBundle) works. Tested in k3s on 2026-12-11: Kyverno
+# 1.19.2 fails with "no such overload: Post(libs.mockAwareHTTPContext, ...)" and
+# 1.20.0 with "unsupported conversion to ref.Val: (*libs.mockAwareHTTPContext)".
+# Both fail closed (every Pod in an enforced namespace is denied). cdlock will
+# not fall back to a plain-HTTP allow/deny channel inside the cluster.
+#
+# Use clusterpolicy.yaml on Kyverno 1.19 and earlier, and cdlock's own admission
+# webhook (deploy/kubernetes) on Kyverno 1.20, which no longer runs ClusterPolicy.
+#
+# Paste the cert-manager CA of cdlock-verifier in place of the placeholder:
+#   kubectl -n cdlock-system get secret cdlock-verifier-tls -o jsonpath='{.data.ca\.crt}' | base64 -d
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: cdlock-verify-images
+spec:
+  validationActions: [Deny]
+  autogen:
+    podControllers:
+      controllers: [deployments, statefulsets, daemonsets, jobs, cronjobs]
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+    namespaceSelector:
+      matchLabels:
+        cdlock.dev/enforce: "true"
+  variables:
+    - name: images
+      expression: >-
+        object.spec.containers.map(c, c.image) +
+        object.spec.?initContainers.orValue([]).map(c, c.image) +
+        object.spec.?ephemeralContainers.orValue([]).map(c, c.image)
+    - name: verifierCA
+      expression: >-
+        "-----BEGIN CERTIFICATE-----\nREPLACE_WITH_CDLOCK_VERIFIER_CA\n-----END CERTIFICATE-----\n"
+    - name: verdict
+      expression: >-
+        http.Client(variables.verifierCA).Post("https://cdlock-verifier.cdlock-system.svc/v1/verify",
+          {"namespace": dyn(namespaceObject.metadata.name), "images": dyn(variables.images)},
+          {"Content-Type": "application/json"})
+  validations:
+    - expression: "variables.verdict.allowed == true"
+      messageExpression: "'cdlock refused: ' + variables.verdict.images.filter(i, !i.allowed).map(i, i.image + ': ' + i.code).join(', ')"

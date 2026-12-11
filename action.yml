@@ -1,0 +1,209 @@
+name: "cdlock"
+description: "Secure-by-default deploy workflows in GitHub Actions syntax: check, transpose to a signed policy, refuse widenings"
+author: "Aflock AI"
+branding:
+  icon: "lock"
+  color: "blue"
+
+inputs:
+  mode:
+    description: >-
+      `check` (default) lints workflows. `trust` lints AWS role trust
+      policies, or the live policy of the role this job assumed. `verify` is the first step of a
+      deploy job: it checks that `digest` was built and approved the way the
+      signed `policy` requires, and fails the job if not.
+    default: "check"
+  role-arn:
+    description: >-
+      trust mode: the role this job assumed. cdlock reads its live trust policy
+      (needs iam:GetRole on that role) and fails the job if it is looser than
+      a deploy role should be. Without it, trust mode lints the JSON files in
+      `paths`.
+    default: ""
+  environment:
+    description: "trust mode: the GitHub environment the role must be pinned to."
+    default: ""
+  repo:
+    description: >-
+      trust mode with paths: the OWNER/NAME the trust policies must name.
+      Defaults to this repository; `any` skips the check, for an
+      infrastructure repository that holds roles for several repositories.
+      With role-arn the role must always trust this repository.
+    default: ""
+  digest:
+    description: "verify mode: the artifact to deploy, as sha256:<hex> or repo@sha256:<hex>."
+    default: ""
+  commit:
+    description: >-
+      verify mode: the commit the artifact was built from. Seeds policy steps
+      linked by commit (build, scans, tests) and binds every collection to it.
+      Empty: found from the artifact's own push collection.
+    default: ""
+  policy-key:
+    description: "verify mode: PEM public key the signed policy must verify under: the PEM itself (for example from an organization variable) or a path."
+    default: ""
+  archivista-token:
+    description: "verify mode and the gate: token for reading evidence from the platform's Archivista, if it requires one. Pass it from a secret."
+    default: ""
+  paths:
+    description: >-
+      Workflow files or directories to check, separated by spaces. Directories
+      contribute the .yml and .yaml files directly inside them.
+    default: ".cdlock/workflows"
+  profile:
+    description: >-
+      Rule set. `cdlock` is the full subset run by cdlock runners. `github`
+      lints ordinary GitHub Actions deploy workflows with the same injection,
+      trigger, pinning, cache and credential rules.
+    default: "cdlock"
+  policy:
+    description: >-
+      Path to the signed policy (DSSE envelope). In verify mode, required.
+      In check mode, when set, each
+      workflow is transposed and compared with it, and any widening or missing
+      step fails the run. cdlock does not verify the envelope signature; check
+      it with cilock first, and read it from a ref the change under test
+      cannot edit.
+    default: ""
+  gate-commit:
+    description: >-
+      Gate: the commit the gate checks. Defaults to the pull request's head
+      commit, or the commit the workflow runs on.
+    default: ${{ github.event.pull_request.head.sha || github.sha }}
+  gate-pushgate-release:
+    description: >-
+      Gate: before anything else, require a PASSED Pushgate verdict for the
+      commit under this Pushgate policy release id. The verdict must be
+      signed by the platform's verdict signer and name this repository and
+      its GitHub repository id. Reading it needs archivista-token.
+    default: ""
+  gate-pushgate-policy-digest:
+    description: "Gate: optional sha256 of the release's policy, to pin one revision of it."
+    default: ""
+  gate-pushgate-tenant:
+    description: "Gate: optional platform tenant id the verdict must come from."
+    default: ""
+  gate-ci-policy:
+    description: >-
+      Gate: before anything else, require the commit's CI evidence to satisfy
+      this signed cilock CI policy (the DSSE envelope itself, for example from
+      an organization variable, or a path). Needs gate-ci-policy-key or
+      gate-ci-policy-signer, and archivista-token.
+    default: ""
+  gate-ci-policy-key:
+    description: "Gate: PEM public key the CI policy is signed with (the PEM itself or a path)."
+    default: ""
+  gate-ci-policy-signer:
+    description: >-
+      Gate: email(s), comma separated, of the people who may have approved the
+      CI policy with `cilock policy publish` (keyless, under the platform's
+      signing roots).
+    default: ""
+  attest:
+    description: >-
+      Run the check under cilock and sign an attestation of the result, stored
+      in the TestifySec platform. Needs `permissions: id-token: write` on the
+      job. Set "false" to opt out; the check then runs with no signing and
+      nothing leaves the runner.
+    default: "true"
+  platform-url:
+    description: "TestifySec platform URL used when attest is true. Self-hosted platforms override this."
+    default: "https://platform.testifysec.com"
+  product:
+    description: "Platform product UUID, only when this repository maps to more than one product."
+    default: ""
+
+outputs:
+  report:
+    description: "Path to the JSON report (findings and the files checked)."
+    value: ${{ steps.paths.outputs.report }}
+
+runs:
+  using: "composite"
+  steps:
+    - id: paths
+      shell: bash
+      run: echo "report=$RUNNER_TEMP/cdlock-report.json" >> "$GITHUB_OUTPUT"
+
+    - id: install
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        CDLOCK_MODE: ${{ inputs.mode }}
+        CDLOCK_GATE: ${{ inputs.gate-pushgate-release != '' || inputs.gate-ci-policy != '' }}
+      run: bash "$ACTION_PATH/shim/install.sh"
+
+    - id: gate
+      # Runs before the Action does anything else; a refusal stops it here.
+      if: ${{ inputs.gate-pushgate-release != '' || inputs.gate-ci-policy != '' }}
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        CDLOCK_GATE_COMMIT: ${{ inputs.gate-commit }}
+        CDLOCK_GATE_PUSHGATE_RELEASE: ${{ inputs.gate-pushgate-release }}
+        CDLOCK_GATE_PUSHGATE_POLICY_DIGEST: ${{ inputs.gate-pushgate-policy-digest }}
+        CDLOCK_GATE_PUSHGATE_TENANT: ${{ inputs.gate-pushgate-tenant }}
+        CDLOCK_GATE_CI_POLICY: ${{ inputs.gate-ci-policy }}
+        CDLOCK_GATE_CI_POLICY_KEY: ${{ inputs.gate-ci-policy-key }}
+        CDLOCK_GATE_CI_POLICY_SIGNER: ${{ inputs.gate-ci-policy-signer }}
+        CDLOCK_PLATFORM_URL: ${{ inputs.platform-url }}
+        CDLOCK_ARCHIVISTA_TOKEN: ${{ inputs.archivista-token }}
+      run: bash "$ACTION_PATH/shim/gate.sh"
+
+    - id: role
+      if: ${{ inputs.mode == 'trust' && inputs.role-arn != '' }}
+      shell: bash
+      env:
+        ROLE_ARN: ${{ inputs.role-arn }}
+      run: |
+        name="${ROLE_ARN##*/}"
+        aws iam get-role --role-name "$name" --output json > "$RUNNER_TEMP/cdlock-role.json"
+        echo "CDLOCK_ROLE_FILE=$RUNNER_TEMP/cdlock-role.json" >> "$GITHUB_ENV"
+
+    - id: attested
+      if: ${{ inputs.attest == 'true' }}
+      # cilock-action v4.12.0. Pinned by commit; first-party, so it is exempt
+      # from the 7-day dependency cooldown cdlock recommends for third parties.
+      uses: aflock-ai/cilock-action@833376bce2d638e8b3b3379d2937158953b27cae
+      env:
+        CDLOCK_PATHS: ${{ inputs.paths }}
+        CDLOCK_PROFILE: ${{ inputs.profile }}
+        CDLOCK_POLICY: ${{ inputs.policy }}
+        CDLOCK_REPORT: ${{ steps.paths.outputs.report }}
+        CDLOCK_MODE: ${{ inputs.mode }}
+        CDLOCK_DIGEST: ${{ inputs.digest }}
+        CDLOCK_COMMIT: ${{ inputs.commit }}
+        CDLOCK_POLICY_KEY: ${{ inputs.policy-key }}
+        CDLOCK_PLATFORM_URL: ${{ inputs.platform-url }}
+        CDLOCK_ARCHIVISTA_TOKEN: ${{ inputs.archivista-token }}
+        CDLOCK_ENVIRONMENT: ${{ inputs.environment }}
+        CDLOCK_REPO: ${{ inputs.repo }}
+      with:
+        step: cdlock-${{ inputs.mode }}
+        argv: |
+          bash
+          ${{ github.action_path }}/shim/run.sh
+        platform-url: ${{ inputs.platform-url }}
+        product: ${{ inputs.product }}
+        product-include-glob: "cdlock-*.json"
+        workingdir: ${{ runner.temp }}
+        git-allow-subdirectory: "true"
+
+    - id: plain
+      if: ${{ inputs.attest != 'true' }}
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        CDLOCK_PATHS: ${{ inputs.paths }}
+        CDLOCK_PROFILE: ${{ inputs.profile }}
+        CDLOCK_POLICY: ${{ inputs.policy }}
+        CDLOCK_REPORT: ${{ steps.paths.outputs.report }}
+        CDLOCK_MODE: ${{ inputs.mode }}
+        CDLOCK_DIGEST: ${{ inputs.digest }}
+        CDLOCK_COMMIT: ${{ inputs.commit }}
+        CDLOCK_POLICY_KEY: ${{ inputs.policy-key }}
+        CDLOCK_PLATFORM_URL: ${{ inputs.platform-url }}
+        CDLOCK_ARCHIVISTA_TOKEN: ${{ inputs.archivista-token }}
+        CDLOCK_ENVIRONMENT: ${{ inputs.environment }}
+        CDLOCK_REPO: ${{ inputs.repo }}
+      run: bash "$ACTION_PATH/shim/run.sh"

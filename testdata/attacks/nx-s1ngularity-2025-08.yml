@@ -1,0 +1,12 @@
+# Nx s1ngularity, 2025-08: PR title interpolated into bash under
+# pull_request_target with a read/write token.
+# profile: github
+# expect: event-expression, permissions-missing, run-interpolation, trigger-forbidden
+on: pull_request_target
+jobs:
+  title:
+    runs-on: ubuntu-latest
+    steps:
+      - id: check
+        run: |
+          echo "Validating ${{ github.event.pull_request.title }}"

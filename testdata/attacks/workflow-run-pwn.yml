@@ -1,0 +1,13 @@
+# workflow_run inherits artifacts from an untrusted run and runs with secrets.
+# profile: cdlock
+# expect: trigger-forbidden
+on:
+  workflow_run:
+    workflows: [ci]
+permissions: {}
+jobs:
+  build:
+    runs-on: cdlock/hermetic
+    steps:
+      - id: build
+        run: make

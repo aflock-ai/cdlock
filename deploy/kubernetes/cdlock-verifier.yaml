@@ -1,0 +1,215 @@
+# cdlock-verifier: in-cluster admission for workloads in namespaces labelled
+# cdlock.dev/enforce=true. Requires cert-manager for the serving certificate.
+#
+# Hardening, and why:
+#   - automountServiceAccountToken: false. The verifier never calls the
+#     Kubernetes API; everything it decides on arrives in the request.
+#   - Read-only root, non-root UID, all capabilities dropped, RuntimeDefault
+#     seccomp, static image with no shell.
+#   - NetworkPolicy: ingress only on 8443; egress only DNS and HTTPS.
+#   - failurePolicy: Fail. If the verifier is down, nothing new is admitted
+#     in enforced namespaces.
+#
+# Replace REPLACE_WITH_RELEASE_DIGEST with the released image digest; tags are
+# not accepted here for the same reason cdlock refuses them everywhere else.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: cdlock-system
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: cdlock-verifier
+  namespace: cdlock-system
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cdlock-verifier-config
+  namespace: cdlock-system
+data:
+  config.json: |
+    {
+      "namespaces": {
+        "prod-api": {"environment": "production", "policy": "deploy-api"}
+      },
+      "policies": {
+        "deploy-api": "/etc/cdlock/policies/deploy-api.json"
+      },
+      "policyKeys": ["/etc/cdlock/keys/policy-signer.pem"],
+      "archivista": "https://platform.testifysec.com/archivista",
+      "archivistaTokenFile": "/etc/cdlock/archivista/token",
+      "cacheSeconds": 60
+    }
+---
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: cdlock-selfsigned
+  namespace: cdlock-system
+spec:
+  selfSigned: {}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: cdlock-verifier
+  namespace: cdlock-system
+spec:
+  secretName: cdlock-verifier-tls
+  dnsNames:
+    - cdlock-verifier.cdlock-system.svc
+  issuerRef:
+    name: cdlock-selfsigned
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cdlock-verifier
+  namespace: cdlock-system
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: cdlock-verifier
+  template:
+    metadata:
+      labels:
+        app: cdlock-verifier
+    spec:
+      serviceAccountName: cdlock-verifier
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: verifier
+          image: ghcr.io/aflock-ai/cdlock-verifier@sha256:REPLACE_WITH_RELEASE_DIGEST
+          args: ["-config=/etc/cdlock/config.json"]
+          ports:
+            - containerPort: 8443
+              name: https
+          readinessProbe:
+            httpGet: {path: /healthz, port: https, scheme: HTTPS}
+          livenessProbe:
+            httpGet: {path: /healthz, port: https, scheme: HTTPS}
+          resources:
+            requests: {cpu: 50m, memory: 64Mi}
+            limits: {memory: 256Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - {name: config, mountPath: /etc/cdlock/config.json, subPath: config.json, readOnly: true}
+            - {name: policies, mountPath: /etc/cdlock/policies, readOnly: true}
+            - {name: keys, mountPath: /etc/cdlock/keys, readOnly: true}
+            - {name: archivista, mountPath: /etc/cdlock/archivista, readOnly: true}
+            - {name: tls, mountPath: /etc/cdlock/tls, readOnly: true}
+      volumes:
+        - name: config
+          configMap: {name: cdlock-verifier-config}
+        - name: policies
+          configMap: {name: cdlock-policies}
+        - name: keys
+          configMap: {name: cdlock-policy-keys}
+        - name: archivista
+          secret: {secretName: cdlock-archivista-token}
+        - name: tls
+          secret: {secretName: cdlock-verifier-tls}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: cdlock-verifier
+  namespace: cdlock-system
+spec:
+  selector:
+    app: cdlock-verifier
+  ports:
+    - name: https
+      port: 443
+      targetPort: https
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: cdlock-verifier
+  namespace: cdlock-system
+spec:
+  podSelector:
+    matchLabels:
+      app: cdlock-verifier
+  policyTypes: [Ingress, Egress]
+  ingress:
+    # The API server and Kyverno reach the verifier here. Narrow the source
+    # to your API server's and Kyverno's addresses where your CNI allows it.
+    - ports:
+        - port: 8443
+  egress:
+    - ports:
+        - {port: 53, protocol: UDP}
+        - {port: 53, protocol: TCP}
+    - ports:
+        - {port: 443, protocol: TCP}
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: cdlock-verifier
+  namespace: cdlock-system
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: cdlock-verifier
+---
+# Native admission. Skip this object if you use the Kyverno policy instead.
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingWebhookConfiguration
+metadata:
+  name: cdlock-verifier
+  annotations:
+    cert-manager.io/inject-ca-from: cdlock-system/cdlock-verifier
+webhooks:
+  - name: verify.cdlock.dev
+    admissionReviewVersions: ["v1"]
+    sideEffects: None
+    failurePolicy: Fail
+    matchPolicy: Equivalent
+    timeoutSeconds: 15
+    namespaceSelector:
+      matchLabels:
+        cdlock.dev/enforce: "true"
+    rules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["pods", "pods/ephemeralcontainers", "replicationcontrollers"]
+      - apiGroups: ["apps"]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["deployments", "statefulsets", "daemonsets", "replicasets"]
+      - apiGroups: ["batch"]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["jobs", "cronjobs"]
+    clientConfig:
+      service:
+        name: cdlock-verifier
+        namespace: cdlock-system
+        path: /admit
+        port: 443

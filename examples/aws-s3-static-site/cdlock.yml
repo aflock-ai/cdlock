@@ -1,0 +1,45 @@
+name: deploy docs site to s3
+on:
+  push:
+    branches: [main]
+permissions: {}
+jobs:
+  build:
+    runs-on: cdlock/hermetic
+    egress: [registry.npmjs.org]
+    artifacts:
+      produces: [site]
+    steps:
+      - id: checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: "false"
+      - id: build
+        run: |
+          npm ci --ignore-scripts
+          npm run build
+      - id: publish
+        uses: cdlock/publish
+        with:
+          artifact: site
+          path: dist/
+  deploy:
+    needs: [build]
+    runs-on: cdlock/deploy
+    environment: docs
+    artifacts:
+      consumes: [site]
+    steps:
+      - id: verify
+        uses: cdlock/verify
+        with:
+          artifact: site
+      - id: approve
+        uses: cdlock/approve
+      - id: sync
+        uses: cdlock/aws-deploy
+        with:
+          artifact: site
+          service: s3
+          region: us-east-1
+          target: s3://docs.example.com

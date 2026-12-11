@@ -1,0 +1,44 @@
+name: deploy service to cloud run
+on:
+  push:
+    branches: [main]
+permissions: {}
+jobs:
+  build:
+    runs-on: cdlock/hermetic
+    egress: [proxy.golang.org]
+    artifacts:
+      produces: [image]
+    steps:
+      - id: checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: "false"
+      - id: image
+        run: make image OUT=out/svc.tar
+      - id: publish
+        uses: cdlock/oci-publish
+        with:
+          artifact: image
+          path: out/svc.tar
+          repository: us-docker.pkg.dev/example-prod/apps/svc
+  deploy:
+    needs: [build]
+    runs-on: cdlock/deploy
+    environment: production
+    artifacts:
+      consumes: [image]
+    steps:
+      - id: verify
+        uses: cdlock/verify
+        with:
+          artifact: image
+      - id: approve
+        uses: cdlock/approve
+      - id: run
+        uses: cdlock/gcp-deploy
+        with:
+          artifact: image
+          service: cloud-run
+          region: us-central1
+          target: example-prod/svc

@@ -1,0 +1,42 @@
+name: deploy daemon to vms
+on:
+  push:
+    tags: [v1.4.0]
+permissions: {}
+jobs:
+  build:
+    runs-on: cdlock/hermetic
+    egress: [proxy.golang.org]
+    artifacts:
+      produces: [binary]
+    steps:
+      - id: checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: "false"
+      - id: compile
+        run: CGO_ENABLED=0 go build -trimpath -o out/agentd ./cmd/agentd
+      - id: publish
+        uses: cdlock/publish
+        with:
+          artifact: binary
+          path: out/agentd
+  deploy:
+    needs: [build]
+    runs-on: cdlock/deploy
+    environment: fleet
+    artifacts:
+      consumes: [binary]
+    steps:
+      - id: verify
+        uses: cdlock/verify
+        with:
+          artifact: binary
+      - id: approve
+        uses: cdlock/approve
+      - id: install
+        uses: cdlock/vm-deploy
+        with:
+          artifact: binary
+          target: fleet/edge-nodes
+          unit: agentd.service

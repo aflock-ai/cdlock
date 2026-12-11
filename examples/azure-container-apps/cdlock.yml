@@ -1,0 +1,43 @@
+name: deploy app to azure container apps
+on:
+  push:
+    branches: [main]
+permissions: {}
+jobs:
+  build:
+    runs-on: cdlock/hermetic
+    egress: [api.nuget.org]
+    artifacts:
+      produces: [image]
+    steps:
+      - id: checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: "false"
+      - id: image
+        run: make image OUT=out/app.tar
+      - id: publish
+        uses: cdlock/oci-publish
+        with:
+          artifact: image
+          path: out/app.tar
+          repository: exampleprod.azurecr.io/app
+  deploy:
+    needs: [build]
+    runs-on: cdlock/deploy
+    environment: production
+    artifacts:
+      consumes: [image]
+    steps:
+      - id: verify
+        uses: cdlock/verify
+        with:
+          artifact: image
+      - id: approve
+        uses: cdlock/approve
+      - id: aca
+        uses: cdlock/azure-deploy
+        with:
+          artifact: image
+          service: container-apps
+          target: rg-prod/app
