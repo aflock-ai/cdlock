@@ -804,6 +804,236 @@ def standalone(svg, cues, total):
             f'<style>{style}</style>{inner}{"".join(caps)}</svg>')
 
 
+TRANSCRIPTS = {}
+SITE = "https://cdlock.dev"
+AGENTS = os.path.join(ROOT, "site", "agents")
+
+
+# Public sources for the incidents the attack fixtures replay. Each URL was
+# checked to resolve when it was added; an incident without one says so.
+SOURCES = {
+    "artipacked-2024-08": "https://unit42.paloaltonetworks.com/github-repo-artifacts-leak-tokens/",
+    "ultralytics-2024-12": "https://blog.yossarian.net/2024/12/06/zizmor-ultralytics-injection",
+    "tj-actions-2025-03": "https://github.com/advisories/GHSA-mrrh-fwg8-r2c3",
+    "nx-s1ngularity-2025-08": "https://github.com/nrwl/nx/security/advisories/GHSA-cxm3-wv7p-598c",
+    "ghostaction-2025-09": "https://blog.gitguardian.com/ghostaction-campaign-3-325-secrets-stolen/",
+    "hashicorp-branch-2026-12": "https://discuss.hashicorp.com/t/hcsec-2026-64-security-update-regarding-hashicorp-ci-systems-updated-december-9-2026/78844",
+    "hashicorp-release-2026-12": "https://www.aikido.dev/blog/stolen-hashicorp-release-keys-users-at-risk",
+    "terraform-unlocked": "https://discuss.hashicorp.com/t/hcsec-2026-64-security-update-regarding-hashicorp-ci-systems-updated-december-9-2026/78844",
+}
+
+
+def why_md():
+    """Why each rule exists, from the attack fixtures: the incident (the
+    fixture's own comment), the workflow, and the codes cdlock gives it. The
+    codes are the fixture's expect header, which TestAttackCorpus requires the
+    checker to produce exactly, so every entry can be reproduced."""
+    adir = os.path.join(ROOT, "testdata", "attacks")
+    incidents, patterns = [], []
+    for name in sorted(os.listdir(adir)):
+        if not name.endswith(".yml"):
+            continue
+        text = open(os.path.join(adir, name)).read()
+        comment, profile, expect, body = [], "github", "", []
+        for line in text.rstrip("\n").split("\n"):
+            m = re.match(r"^# (profile|expect): *(.*)$", line)
+            if m:
+                if m.group(1) == "profile":
+                    profile = m.group(2).strip()
+                else:
+                    expect = m.group(2).strip()
+            elif line.startswith("#") and not body:
+                comment.append(line.lstrip("# ").rstrip())
+            else:
+                body.append(line)
+        slug = name[:-4]
+        cmd = f"cdlock check -profile {profile} testdata/attacks/{name}"
+        entry = [f"## {comment[0].split(':')[0] if comment else slug}", "", " ".join(comment), ""]
+        src = SOURCES.get(slug)
+        if re.search(r"-\d{4}-\d{2}$", slug):
+            entry += [f"Source: {src}" if src else "Source: no public write-up is linked here yet; the fixture records the pattern.", ""]
+        entry += ["Reproduce it (from a clone of https://github.com/aflock-ai/cdlock):", "", "    " + cmd, "",
+                  f"Expected: exit status 1, and exactly these codes: {', '.join('`' + c.strip() + '`' for c in expect.split(','))}.", "",
+                  "<details><summary>The workflow</summary>", "", "```yaml", *[l for l in body if l.strip() or True], "```", "", "</details>", ""]
+        (incidents if re.search(r"-\d{4}-\d{2}$", slug) else patterns).append("\n".join(entry))
+    head = f"""---
+title: "Why cdlock refuses what it refuses"
+url: "{SITE}/why.md"
+---
+
+# Why cdlock refuses what it refuses
+
+Each rule exists because a real attack used the pattern. Every incident below is
+a workflow fixture in cdlock's repository, `testdata/attacks/`, and the test
+suite requires `cdlock check` to give it exactly the codes listed. You can check
+each claim yourself:
+
+    git clone https://github.com/aflock-ai/cdlock && cd cdlock
+    go run ./cmd/cdlock check -profile github testdata/attacks/tj-actions-2025-03.yml
+
+or run the whole corpus as the tests do: `go test ./internal/check -run TestAttackCorpus`.
+
+# Incidents
+"""
+    return head + "\n" + "\n".join(incidents) + "\n# Patterns without a named incident\n\n" + "\n".join(patterns)
+
+
+def try_section(findings):
+    """The in-browser checker: the ECS workflow and its real refusals at rest,
+    the WebAssembly checker (cmd/cdlock-wasm) loaded only when used."""
+    pub = os.path.join(ROOT, "site", "public")
+    os.makedirs(os.path.join(pub, "check"), exist_ok=True)
+    labels = dict(TARGETS)
+    samples = {}
+    for slug, _ in TARGETS:
+        lines = open(os.path.join(ROOT, "examples", slug, "github.yml")).read().rstrip("\n").split("\n")
+        samples[slug] = "\n".join(l for l in lines if not HEADER.match(l)) + "\n"
+    json.dump(samples, open(os.path.join(pub, "check", "samples.json"), "w"))
+    first = "aws-ecs"
+    gh = os.path.join(ROOT, "examples", first, "github.yml")
+    renum, n = {}, 0
+    for i, l in enumerate(open(gh).read().rstrip("\n").split("\n"), 1):
+        if not HEADER.match(l):
+            n += 1
+            renum[i] = n
+    fs = sorted([f for f in findings if os.path.normpath(f["file"]) == os.path.join("examples", first, "github.yml")], key=lambda f: (f["line"], f["code"]))
+    items = "".join(f'<li data-line="{renum.get(f["line"], f["line"])}"><span class="try-l">line {renum.get(f["line"], f["line"])}</span><code class="try-c">{html.escape(f["code"])}</code><span class="try-m">{html.escape(f["message"])}</span></li>' for f in fs)
+    opts = "".join(f'<option value="{s_}"{" selected" if s_ == first else ""}>{html.escape(labels[s_])}</option>' for _, members in GROUPS for s_ in members)
+    return f'''<!-- try:start (generated by site/build_examples.py) -->
+<section id="try" class="section">
+  <div class="wrap">
+    <span class="eyebrow">Try it</span>
+    <h2>Check a deploy workflow right here.</h2>
+    <p class="lede wide">Paste a workflow, open a file, or pick a sample. The same checker as the CLI runs in your browser, compiled to WebAssembly. Your workflow never leaves this page.</p>
+    <div class="try">
+      <div class="try-in">
+        <div class="try-bar">
+          <label class="try-pick"><span>Sample</span><select id="try-sample" aria-label="Sample workflow">{opts}</select></label>
+          <label class="try-file" for="try-upload">Open a file</label><input type="file" id="try-upload" accept=".yml,.yaml" hidden>
+          <button type="button" id="try-run" class="button">Check it</button>
+        </div>
+        <textarea id="try-text" spellcheck="false" autocomplete="off" aria-label="Workflow YAML">{html.escape(samples[first])}</textarea>
+      </div>
+      <div class="try-out">
+        <p class="try-status" id="try-status" aria-live="polite"><b>{len(fs)} refusals</b> in the {html.escape(labels[first])} sample. Edit it and press Check it.</p>
+        <ol class="try-list" id="try-list">{items}</ol>
+      </div>
+    </div>
+  </div>
+</section>
+<!-- try:end -->'''
+
+
+def write_agent_files(findings):
+    """Markdown for agents, written from the same data as the page: llms.txt,
+    llms-full.txt, start.md, index.md, pricing.md, one page per example,
+    robots.txt and sitemap.xml."""
+    pub = os.path.join(ROOT, "site", "public")
+    os.makedirs(os.path.join(pub, "examples"), exist_ok=True)
+    labels = dict(TARGETS)
+    by_file = {}
+    for f in findings:
+        by_file.setdefault(os.path.normpath(f["file"]), []).append(f)
+    pages = {}
+    for slug, label in TARGETS:
+        gh_path = os.path.join(ROOT, "examples", slug, "github.yml")
+        today = [l for l in open(gh_path).read().rstrip("\n").split("\n") if not HEADER.match(l)]
+        hardened = open(os.path.join(ROOT, "examples", slug, "hardened.yml")).read().rstrip("\n")
+        fs = sorted(by_file.get(os.path.join("examples", slug, "github.yml"), []), key=lambda f: (f["line"], f["code"]))
+        # findings carry the file's line numbers; the page shows it without the test headers
+        renum, n = {}, 0
+        for i, l in enumerate(open(gh_path).read().rstrip("\n").split("\n"), 1):
+            if not HEADER.match(l):
+                n += 1
+                renum[i] = n
+        src = today[0].lstrip("# ").strip() if today and today[0].startswith("#") else ""
+        lines = [f"---", f'title: "cdlock example: {label}"', f'url: "{SITE}/#examples"', "---", "",
+                 f"# Deploying to {label}", ""]
+        if src:
+            lines += [f"Today's workflow: {src}", ""]
+        lines += [f"`cdlock check -profile github` gives it {len(fs)} refusal{'s' if len(fs) != 1 else ''}:", ""]
+        lines += [f"- line {renum.get(f['line'], f['line'])}, `{f['code']}`: {f['message']}" for f in fs]
+        lines += ["", "## The workflow today", "", "```yaml", *today, "```", "",
+                  "## The same deploy, hardened (0 refusals)", "", "```yaml", hardened, "```", ""]
+        if TRANSCRIPTS.get(slug):
+            lines += ["## Walkthrough transcript", "", *[p + "\n" for p in TRANSCRIPTS[slug]]]
+        lines += [f"Source: https://github.com/aflock-ai/cdlock/tree/main/examples/{slug}", ""]
+        pages[slug] = "\n".join(lines)
+        open(os.path.join(pub, "examples", slug + ".md"), "w").write(pages[slug])
+    ex_list = "\n".join(f"- {labels[s]}: {SITE}/examples/{s}.md" for _, members in GROUPS for s in members)
+    job = open(os.path.join(AGENTS, "cdlock-check-job.yml")).read().rstrip("\n")
+    start = open(os.path.join(AGENTS, "start.md")).read().replace("EXAMPLES", ex_list).replace("JOB", job)
+    index = open(os.path.join(AGENTS, "index.md")).read()
+    pricing = open(os.path.join(AGENTS, "pricing.md")).read()
+    open(os.path.join(pub, "start.md"), "w").write(start)
+    why = why_md()
+    open(os.path.join(pub, "why.md"), "w").write(why)
+    open(os.path.join(pub, "index.md"), "w").write(index)
+    open(os.path.join(pub, "pricing.md"), "w").write(pricing)
+    codes = {}
+    for f in findings:
+        codes.setdefault(f["code"], f["message"])
+    codes_md = "\n".join(f"- `{c}`: {codes[c]}" for c in sorted(codes))
+    llms = f"""# cdlock
+
+> cdlock is a GitHub Action and an in-cluster verifier for the deploy end of CI/CD. It refuses unsafe deploy workflows on the exact line, verifies an artifact's signed build evidence before the deploy job takes a credential, keeps the cloud role's trust policy pinned to one repository and environment, and admits only verified images in Kubernetes. Open source (Apache-2.0), by TestifySec.
+
+## Get started
+
+If you are an agent checking a repository's deploy workflows, fetch {SITE}/start.md and follow it.
+
+1. Install the CLI: `go install github.com/aflock-ai/cdlock/cmd/cdlock@main` (Go 1.27.4 or later). It makes no network calls.
+2. Run `cdlock check -profile github -format json .github/workflows`. Exit 0: clean. Exit 1: refusals in `findings`. Exit 2: usage or file error.
+3. Fix each refusal using the closest hardened example below, then run the check again.
+
+## Pages (Markdown)
+
+- [cdlock.dev]({SITE}/index.md): what cdlock is and the four checks
+- [Agent runbook]({SITE}/start.md): install, check, fix, add to pull requests
+- [Why each rule exists]({SITE}/why.md): the real incidents, each a fixture you can reproduce with one command
+- [Pricing]({SITE}/pricing.md): Community, Developer, Platform, Enterprise
+
+## Examples (the workflow most teams write, its refusals, the same deploy hardened)
+
+{ex_list}
+
+## Documentation
+
+- [cdlock documentation](https://www.testifysec.com/docs/cdlock/)
+- [Source and README](https://github.com/aflock-ai/cdlock)
+- [CI/lock reference](https://cilock.dev/llms.txt): signs the build evidence verify reads
+- [TestifySec documentation index](https://www.testifysec.com/llms.txt)
+
+## Optional
+
+- [Everything above in one file]({SITE}/llms-full.txt)
+"""
+    full = "\n\n".join([llms, index, start, why, pricing,
+                         "# Refusal codes seen in the examples\n\n" + codes_md + "\n",
+                         *[pages[s] for _, members in GROUPS for s in members]])
+    open(os.path.join(pub, "llms.txt"), "w").write(llms)
+    open(os.path.join(pub, "llms-full.txt"), "w").write(full)
+    bots = ["GPTBot", "OAI-SearchBot", "ChatGPT-User", "ClaudeBot", "Claude-SearchBot", "Claude-User", "PerplexityBot",
+            "Perplexity-User", "Google-Extended", "Applebot-Extended", "CCBot", "meta-externalagent"]
+    robots = ("# robots.txt for cdlock.dev\n#\n# Every page is also Markdown: send Accept: text/markdown, or fetch\n"
+              "# /index.md and /pricing.md. Start with /llms.txt.\n\n"
+              "User-agent: *\nContent-Signal: search=yes, ai-input=yes, ai-train=yes\nAllow: /\n\n"
+              "# AI crawlers and assistants are welcome. A crawler obeys only the most\n# specific group naming it, so the named group repeats the same rules.\n"
+              + "".join(f"User-agent: {b}\n" for b in bots)
+              + "Content-Signal: search=yes, ai-input=yes, ai-train=yes\nAllow: /\n\nSitemap: https://cdlock.dev/sitemap.xml\n")
+    open(os.path.join(pub, "robots.txt"), "w").write(robots)
+    # The installer, with the version and hashes the Action pins.
+    rel = json.load(open(os.path.join(ROOT, "shim", "release.json")))
+    pins = "\n".join(f'  {a}) want="{h}" ;;' for a, h in sorted(rel["sha256"].items()))
+    pins += '\n  *) fail "no pinned build for $asset" ;;'
+    inst = open(os.path.join(AGENTS, "install.sh")).read().replace("@VERSION@", rel["version"]).replace("@PINS@", pins)
+    open(os.path.join(pub, "install.sh"), "w").write(inst)
+    urls = ["/", "/pricing", "/llms.txt", "/llms-full.txt", "/start.md", "/why.md", "/index.md", "/pricing.md"] + [f"/examples/{s}.md" for s, _ in TARGETS]
+    sitemap = ('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+               + "".join(f"  <url><loc>{SITE}{u}</loc></url>\n" for u in urls) + "</urlset>\n")
+    open(os.path.join(pub, "sitemap.xml"), "w").write(sitemap)
+
+
 def chrome(label):
     """Text a film may show that is not recorded: its title and station labels."""
     return {label, "recorded run", "✓", "✕"} | {a[i] for a in ACTS for i in (1, 2, 3)}
@@ -893,18 +1123,20 @@ def main():
         header, _ = read_cast(slug)
         when = time.strftime("%Y-%m-%d", time.gmtime(header["timestamp"]))
         mm = lambda x: f"{int(x) // 60}:{int(x) % 60:02d}"
+        TRANSCRIPTS[slug] = [" ".join(c[2] for c in cues if scenes[k] <= c[0] < (scenes[k + 1] if k + 1 < len(scenes) else 1e9)) for k in range(len(scenes))]
         transcript = "".join(f"<p>{html.escape(' '.join(c[2] for c in cues if scenes[k] <= c[0] < (scenes[k + 1] if k + 1 < len(scenes) else 1e9)))}</p>" for k in range(len(scenes)))
         if slug == "kubernetes":
             open(os.path.join(ROOT, "site", "public", "walkthrough-kubernetes.svg"), "w").write(standalone(d, cues, total))
         player = f'''<div class="wp" data-t="{total}" data-cues="{html.escape(json.dumps(cues))}">
-  <div class="wp-stage">{d}{m}</div>
+  <div class="wp-stage">{d}{m}<button type="button" class="wp-cta"><svg class="wp-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="wp-ico-w" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg><span>Play with narration</span><small>{mm(total)}</small></button></div>
   <p class="wp-cap" aria-hidden="true"></p>
   <div class="wp-bar">
     <button type="button" class="wp-play" aria-label="Pause">Pause</button>
     <input type="range" class="wp-scrub" min="0" max="{total}" step="0.05" value="0" aria-label="Seek: {html.escape(label)} walkthrough">
     <span class="wp-time">0:00 / {mm(total)}</span>
     <button type="button" class="wp-cc" aria-pressed="true">CC</button>
-    <button type="button" class="wp-voice" aria-pressed="false">Narration</button>
+    <button type="button" class="wp-full" aria-pressed="false" aria-label="Full screen"><svg class="wp-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="wp-ico-w" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+    <button type="button" class="wp-voice" aria-pressed="false"><svg class="wp-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="wp-ico-w" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg><span class="wp-voice-t">Narration off</span></button>
   </div>
   <audio class="wp-audio" preload="none" src="/narration/{slug}.mp3"></audio>
   <details class="wp-transcript"><summary>Transcript</summary>{transcript}</details>
@@ -955,7 +1187,7 @@ def main():
   <div class="wrap">
     <span class="eyebrow">Examples</span>
     <h2>What the Action finds in the deploys you have.</h2>
-    <p class="lede wide">Pick a target. Each film is drawn from a real pull request on GitHub: cdlock's check annotating the deploy workflow teams write today, the hardening commit turning the checks green, and the deploy gate job verifying signed build evidence before anything ships. Kubernetes and Helm end in a live cluster, where cdlock's admission webhook checks the same evidence. Below it is today's workflow, every refused line marked.</p>
+    <p class="lede wide">Pick where you deploy. Each film is a recording of a real pull request on GitHub: cdlock check marks the deploy workflow as most teams write it, one commit hardens it, and the deploy gate verifies signed build evidence before anything ships. Kubernetes and Helm finish in a live cluster. Turn on narration for a guided walkthrough.</p>
     <div class="examples tabs-on">
       {select}
       <div class="ex-tabs" role="tablist" aria-label="Deploy targets" aria-orientation="vertical">
@@ -973,6 +1205,14 @@ def main():
             os.remove(os.path.join(VOICE_DIR, name))
     page_path = os.path.join(ROOT, "site", "public", "index.html")
     page = open(page_path).read()
+    tsec = try_section(findings)
+    if "<!-- try:start" in page:
+        a = page.index("<!-- try:start"); b = page.index("<!-- try:end -->") + len("<!-- try:end -->")
+        page = page[:a] + tsec + page[b:]
+    else:
+        anchor = '<section id="checks" class="section">'
+        assert anchor in page, "try section anchor not found"
+        page = page.replace(anchor, tsec + "\n\n" + anchor, 1)
     start, end = "<!-- examples:start", "<!-- examples:end -->"
     if start in page:
         a = page.index(start)
@@ -983,6 +1223,7 @@ def main():
         assert anchor in page, "insertion point not found"
         page = page.replace(anchor, section + "\n\n" + anchor, 1)
     open(page_path, "w").write(page)
+    write_agent_files(findings)
     print(f"{len(TARGETS)} tabs, {len(findings)} refusals")
 
 

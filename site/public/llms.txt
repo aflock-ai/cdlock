@@ -1,0 +1,49 @@
+# cdlock
+
+> cdlock is a GitHub Action and an in-cluster verifier for the deploy end of CI/CD. It refuses unsafe deploy workflows on the exact line, verifies an artifact's signed build evidence before the deploy job takes a credential, keeps the cloud role's trust policy pinned to one repository and environment, and admits only verified images in Kubernetes. Open source (Apache-2.0), by TestifySec.
+
+## Get started
+
+If you are an agent checking a repository's deploy workflows, fetch https://cdlock.dev/start.md and follow it.
+
+1. Install the CLI: `go install github.com/aflock-ai/cdlock/cmd/cdlock@main` (Go 1.27.4 or later). It makes no network calls.
+2. Run `cdlock check -profile github -format json .github/workflows`. Exit 0: clean. Exit 1: refusals in `findings`. Exit 2: usage or file error.
+3. Fix each refusal using the closest hardened example below, then run the check again.
+
+## Pages (Markdown)
+
+- [cdlock.dev](https://cdlock.dev/index.md): what cdlock is and the four checks
+- [Agent runbook](https://cdlock.dev/start.md): install, check, fix, add to pull requests
+- [Why each rule exists](https://cdlock.dev/why.md): the real incidents, each a fixture you can reproduce with one command
+- [Pricing](https://cdlock.dev/pricing.md): Community, Developer, Platform, Enterprise
+
+## Examples (the workflow most teams write, its refusals, the same deploy hardened)
+
+- Kubernetes: https://cdlock.dev/examples/kubernetes.md
+- GKE: https://cdlock.dev/examples/gke.md
+- Helm: https://cdlock.dev/examples/helm.md
+- Amazon ECS: https://cdlock.dev/examples/aws-ecs.md
+- AWS Lambda: https://cdlock.dev/examples/aws-lambda.md
+- Elastic Beanstalk: https://cdlock.dev/examples/elastic-beanstalk.md
+- Amazon S3: https://cdlock.dev/examples/aws-s3-static-site.md
+- Cloud Run: https://cdlock.dev/examples/gcp-cloud-run.md
+- App Engine: https://cdlock.dev/examples/app-engine.md
+- Azure Container Apps: https://cdlock.dev/examples/azure-container-apps.md
+- Azure App Service: https://cdlock.dev/examples/azure-app-service.md
+- Cloudflare Workers: https://cdlock.dev/examples/cloudflare-workers.md
+- Vercel: https://cdlock.dev/examples/vercel.md
+- Heroku: https://cdlock.dev/examples/heroku.md
+- Fly.io: https://cdlock.dev/examples/fly-io.md
+- Terraform: https://cdlock.dev/examples/terraform.md
+- VMs (systemd): https://cdlock.dev/examples/vm-systemd.md
+
+## Documentation
+
+- [cdlock documentation](https://www.testifysec.com/docs/cdlock/)
+- [Source and README](https://github.com/aflock-ai/cdlock)
+- [CI/lock reference](https://cilock.dev/llms.txt): signs the build evidence verify reads
+- [TestifySec documentation index](https://www.testifysec.com/llms.txt)
+
+## Optional
+
+- [Everything above in one file](https://cdlock.dev/llms-full.txt)

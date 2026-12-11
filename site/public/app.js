@@ -34,6 +34,7 @@
     tilt();
     tabs();
     walkthroughs();
+    tryChecker();
     additions();
     reveals();
 
@@ -111,7 +112,7 @@
     show(1);
   }
 
-  // The hero's ambient animations (aurora, headline shimmer) pause while the
+  // The hero's ambient animations pause while the
   // hero is off screen. (A hidden tab renders no frames, so it costs nothing.)
   function quietWhenHidden() {
     var hero = document.querySelector('.hero2');
@@ -175,7 +176,11 @@
     var sel = ex.querySelector('.ex-select select');
     if (sel) sel.addEventListener('change', function () {
       var t = document.getElementById('tab-' + sel.value);
-      if (t) select(t, false);
+      if (t) {
+        select(t, false);
+        var panel = document.getElementById(t.getAttribute('aria-controls'));
+        if (panel) setTimeout(function () { panel.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' }); }, 50);
+      }
     });
     function select(t, focus) {
       list.forEach(function (o) {
@@ -235,16 +240,47 @@
         p.cc.setAttribute('aria-pressed', on ? 'true' : 'false');
         p.el.classList.toggle('no-cc', !on);
       });
-      p.voice.addEventListener('click', function () {
-        p.narrate = p.voice.getAttribute('aria-pressed') !== 'true';
-        p.voice.setAttribute('aria-pressed', p.narrate ? 'true' : 'false');
-        if (p.narrate) {
-          if (p.t >= p.total - 0.5) p.t = 0;
+      function narration(on, fromStart) {
+        p.narrate = on;
+        p.voice.setAttribute('aria-pressed', on ? 'true' : 'false');
+        var label = p.voice.querySelector('.wp-voice-t');
+        if (label) label.textContent = on ? 'Narration on' : 'Narration off';
+        p.el.classList.toggle('narrating', on);
+        if (on) {
+          if (fromStart || p.t >= p.total - 0.5) p.t = 0;
           setPlaying(p, true, true);
         } else {
           p.audio.pause();
         }
+      }
+      p.voice.addEventListener('click', function () { narration(p.voice.getAttribute('aria-pressed') !== 'true', false); });
+      // Full screen: the Fullscreen API where the browser allows it on an
+      // element, otherwise (iPhone Safari) a fixed overlay with Esc to close.
+      var full = el.querySelector('.wp-full');
+      function overlay(on) {
+        el.classList.toggle('wp-overlay', on);
+        root.classList.toggle('wp-locked', on);
+        full.setAttribute('aria-pressed', on ? 'true' : 'false');
+      }
+      if (full) full.addEventListener('click', function () {
+        var fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+        if (fsEl) { (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
+        if (el.classList.contains('wp-overlay')) { overlay(false); return; }
+        var req = el.requestFullscreen || el.webkitRequestFullscreen;
+        if (req) {
+          var pr = req.call(el);
+          if (pr && pr.catch) pr.catch(function () { overlay(true); });
+        } else {
+          overlay(true);
+        }
       });
+      document.addEventListener('fullscreenchange', function () {
+        if (full) full.setAttribute('aria-pressed', document.fullscreenElement === el ? 'true' : 'false');
+        draw(p);
+      });
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && el.classList.contains('wp-overlay')) overlay(false); });
+      var cta = el.querySelector('.wp-cta');
+      if (cta) cta.addEventListener('click', function () { narration(true, true); });
       p.audio.addEventListener('ended', function () { if (p.narrate) { setPlaying(p, false, false); p.t = p.total; draw(p); } });
       draw(p);
       all.push(p);
@@ -378,6 +414,94 @@
     });
     document.addEventListener('visibilitychange', sync);
     requestAnimationFrame(frame);
+  }
+
+  // Try it: the real checker (cmd/cdlock-wasm) in the browser. The WebAssembly
+  // loads only when someone checks; nothing is sent anywhere.
+  function tryChecker() {
+    var text = document.getElementById('try-text');
+    if (!text) return;
+    var run = document.getElementById('try-run');
+    var sample = document.getElementById('try-sample');
+    var upload = document.getElementById('try-upload');
+    var status = document.getElementById('try-status');
+    var list = document.getElementById('try-list');
+    var loading = null, samples = null;
+    function load() {
+      if (loading) return loading;
+      status.textContent = 'Loading the checker (about 1.5 MB, once)…';
+      loading = new Promise(function (resolve, reject) {
+        var sc = document.createElement('script');
+        sc.src = '/check/wasm_exec.js';
+        sc.onload = function () {
+          var go = new window.Go();
+          window.addEventListener('cdlock-ready', function () { resolve(); }, { once: true });
+          var f = fetch('/check/cdlock.wasm');
+          var inst = WebAssembly.instantiateStreaming ? WebAssembly.instantiateStreaming(f, go.importObject)
+            : f.then(function (r) { return r.arrayBuffer(); }).then(function (b) { return WebAssembly.instantiate(b, go.importObject); });
+          inst.then(function (r) { go.run(r.instance); }).catch(reject);
+        };
+        sc.onerror = reject;
+        document.head.appendChild(sc);
+      });
+      loading.catch(function () { loading = null; status.textContent = 'The checker could not load. Reload the page to try again, or use the CLI.'; });
+      return loading;
+    }
+    function render(res, name) {
+      list.innerHTML = '';
+      if (res.error) { status.textContent = res.error; return; }
+      var n = res.findings.length;
+      status.innerHTML = '';
+      var b = document.createElement('b');
+      b.textContent = n === 0 ? 'No refusals.' : n + (n === 1 ? ' refusal' : ' refusals');
+      status.appendChild(b);
+      status.appendChild(document.createTextNode(n === 0 ? ' This workflow passes cdlock check -profile github.' : ' in ' + name + '. Click one to see its line.'));
+      res.findings.forEach(function (f) {
+        var li = document.createElement('li');
+        li.setAttribute('data-line', f.line);
+        li.tabIndex = 0;
+        var l = document.createElement('span'); l.className = 'try-l'; l.textContent = 'line ' + f.line;
+        var c = document.createElement('code'); c.className = 'try-c'; c.textContent = f.code;
+        var m = document.createElement('span'); m.className = 'try-m'; m.textContent = f.message;
+        li.appendChild(l); li.appendChild(c); li.appendChild(m);
+        list.appendChild(li);
+      });
+    }
+    function check(name) {
+      run.disabled = true;
+      load().then(function () {
+        render(JSON.parse(window.cdlockCheck(text.value, name || 'deploy.yml')), name || 'your workflow');
+      }).finally(function () { run.disabled = false; });
+    }
+    function selectLine(n) {
+      var lines = text.value.split('\n'), start = 0;
+      for (var i = 0; i < n - 1 && i < lines.length; i++) start += lines[i].length + 1;
+      var end = start + (lines[n - 1] || '').length;
+      text.focus();
+      text.setSelectionRange(start, end);
+      var lh = parseFloat(getComputedStyle(text).lineHeight) || 20;
+      text.scrollTop = Math.max(0, (n - 4) * lh);
+    }
+    run.addEventListener('click', function () { check('your workflow'); });
+    list.addEventListener('click', function (e) {
+      var li = e.target.closest('li[data-line]');
+      if (li) selectLine(parseInt(li.getAttribute('data-line'), 10));
+    });
+    list.addEventListener('keydown', function (e) {
+      var li = e.target.closest('li[data-line]');
+      if (li && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); selectLine(parseInt(li.getAttribute('data-line'), 10)); }
+    });
+    sample.addEventListener('change', function () {
+      var label = sample.options[sample.selectedIndex].text;
+      (samples ? Promise.resolve(samples) : fetch('/check/samples.json').then(function (r) { return r.json(); }).then(function (j) { samples = j; return j; }))
+        .then(function (j) { text.value = j[sample.value] || ''; check('the ' + label + ' sample'); });
+    });
+    upload.addEventListener('change', function () {
+      var f = upload.files && upload.files[0];
+      if (!f) return;
+      if (f.size > 1048576) { status.textContent = 'Workflow files are capped at 1 MiB.'; return; }
+      f.text().then(function (t) { text.value = t; check(f.name); });
+    });
   }
 
   // Annotated workflow: hovering or focusing an addition highlights its lines.

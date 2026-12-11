@@ -18,7 +18,7 @@ esac
 platform=${CDLOCK_PLATFORM_URL:-https://platform.testifysec.com}
 platform=${platform%/}
 unsigned() {
-  echo "::notice title=cdlock::$1 The check ran without a signed attestation. To sign one, enroll this repository in the TestifySec platform (cilock trust github ${GITHUB_REPOSITORY:-OWNER/REPO}); set attest: \"false\" to silence this notice."
+  echo "::notice title=cdlock::$1 The check ran without a signed attestation. To sign one, enroll this repository in the TestifySec platform (cilock trust github ${GITHUB_REPOSITORY:-OWNER/REPO}); set attest: \"false\" to silence this notice. Signed evidence is kept 7 days on Developer, and for audits such as SOC 2 on Platform: https://cdlock.dev/pricing"
   out false
   exit 0
 }
