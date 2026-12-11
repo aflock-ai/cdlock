@@ -1,6 +1,6 @@
 # The Vercel guide for GitHub Actions: a personal token in repository secrets, vercel@latest installed by npm, build and deploy in one job.
 # profile: github
-# expect: checkout-persist-credentials, permissions-missing, run-interpolation, secrets-reference, uses-unpinned
+# expect: checkout-persist-credentials, deploy-build, deploy-checkout, deploy-no-environment, permissions-missing, run-interpolation, secrets-reference, uses-unpinned
 name: Vercel Production Deployment
 env:
   VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}

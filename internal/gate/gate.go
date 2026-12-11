@@ -148,7 +148,9 @@ type Pushgate struct {
 	Tenant       string // optional: platform tenant id (uuid)
 }
 
-func (p Pushgate) validate() error {
+// Validate checks the inputs before anything is fetched: a malformed one is
+// a usage error, not a refusal.
+func (p Pushgate) Validate() error {
 	switch {
 	case !commitRe.MatchString(p.Commit):
 		return fmt.Errorf("commit %q is not a 40-hex commit id", p.Commit)
@@ -171,7 +173,7 @@ func (p Pushgate) validate() error {
 // PASSED, for this commit, repository and release.
 func PushgatePolicy(p Pushgate, t Trust, predicateType string) (policy.Policy, error) {
 	var out policy.Policy
-	if err := p.validate(); err != nil {
+	if err := p.Validate(); err != nil {
 		return out, err
 	}
 	lit := func(s string) string { b, _ := json.Marshal(s); return string(b) } // a JSON string is a Rego string
@@ -227,7 +229,11 @@ func PushgatePolicy(p Pushgate, t Trust, predicateType string) (policy.Policy, e
 // PushgatePolicy. The policy is built here from the inputs and the
 // discovered roots, so it is signed with a key that exists only for this
 // call; trust comes from the roots and signer identity inside it.
-func VerifyPushgate(ctx context.Context, p Pushgate, t Trust, src source.Sourcer) error {
+// newSource gives each verification its own evidence source: an
+// ArchivistaSource excludes every gitoid it has already returned, so one
+// shared across verifications (or across predicate versions) can hide
+// evidence from the next.
+func VerifyPushgate(ctx context.Context, p Pushgate, t Trust, newSource func() source.Sourcer) error {
 	var errs []string
 	for _, pt := range PushgatePredicates {
 		pol, err := PushgatePolicy(p, t, pt)
@@ -238,7 +244,7 @@ func VerifyPushgate(ctx context.Context, p Pushgate, t Trust, src source.Sourcer
 		if err != nil {
 			return err
 		}
-		err = run(ctx, env, []cryptoutil.Verifier{verifier}, p.Commit, src)
+		err = run(ctx, env, []cryptoutil.Verifier{verifier}, p.Commit, newSource())
 		if err == nil {
 			return nil
 		}
@@ -257,7 +263,7 @@ type CIPolicy struct {
 }
 
 // VerifyCIPolicy passes when the commit's CI evidence satisfies the policy.
-func VerifyCIPolicy(ctx context.Context, commit string, c CIPolicy, t Trust, src source.Sourcer) error {
+func VerifyCIPolicy(ctx context.Context, commit string, c CIPolicy, t Trust, newSource func() source.Sourcer) error {
 	if !commitRe.MatchString(commit) {
 		return fmt.Errorf("commit %q is not a 40-hex commit id", commit)
 	}
@@ -282,7 +288,7 @@ func VerifyCIPolicy(ctx context.Context, commit string, c CIPolicy, t Trust, src
 			workflow.VerifyWithPolicyCertConstraints("*", []string{"*"}, c.Signers, []string{"*"}, []string{"*"}),
 		)
 	}
-	return run(ctx, c.Envelope, c.Keys, commit, src, opts...)
+	return run(ctx, c.Envelope, c.Keys, commit, newSource(), opts...)
 }
 
 func run(ctx context.Context, env dsse.Envelope, verifiers []cryptoutil.Verifier, commit string, src source.Sourcer, extra ...workflow.VerifyOption) error {

@@ -886,7 +886,7 @@ def main():
         transcript = "".join(f"<p>{html.escape(' '.join(c[2] for c in cues if scenes[k] <= c[0] < (scenes[k + 1] if k + 1 < len(scenes) else 1e9)))}</p>" for k in range(len(scenes)))
         if slug == "kubernetes":
             open(os.path.join(ROOT, "site", "public", "walkthrough-kubernetes.svg"), "w").write(standalone(d, cues, total))
-        films[slug] = f'''<div class="wp" data-t="{total}" data-cues="{html.escape(json.dumps(cues))}">
+        player = f'''<div class="wp" data-t="{total}" data-cues="{html.escape(json.dumps(cues))}">
   <div class="wp-stage">{d}{m}</div>
   <p class="wp-cap" aria-hidden="true"></p>
   <div class="wp-bar">
@@ -898,7 +898,10 @@ def main():
   </div>
   <audio class="wp-audio" preload="none" src="/narration/{slug}.mp3"></audio>
   <details class="wp-transcript"><summary>Transcript</summary>{transcript}</details>
-</div>
+</div>'''
+        os.makedirs(os.path.join(ROOT, "site", "public", "films"), exist_ok=True)
+        open(os.path.join(ROOT, "site", "public", "films", slug + ".html"), "w").write(player + "\n")
+        films[slug] = f'''<div class="wp-slot" data-film="/films/{slug}.html"><a class="wp-fallback" href="/films/{slug}.html">Open the {html.escape(label)} walkthrough</a></div>
 <p class="exw-src">Captured {when} from a real pull request: cdlock check and the deploy gate ran on GitHub-hosted runners, cdlock built from the pull request's commit. Narration: ElevenLabs.
 <a href="https://github.com/aflock-ai/cdlock/tree/main/examples/{slug}">The example on GitHub</a> · <a href="/casts/{slug}.cast">terminal recording</a> · <a href="https://github.com/aflock-ai/cdlock/tree/main/site/walkthrough">how it was made</a></p>'''
     for i, (slug, label) in enumerate(TARGETS):

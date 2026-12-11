@@ -37,7 +37,7 @@ Check your own deploy workflows locally. The CLI makes no network calls.
 
 ```sh
 go install github.com/aflock-ai/cdlock/cmd/cdlock@latest     # Go 1.27.4 or later
-cdlock check -profile github .github/workflows/*.yml
+cdlock check .github/workflows/*.yml
 ```
 
 What it says about [the ECS pipeline from AWS's docs](examples/aws-ecs/github.yml) (real output, first lines):
@@ -67,16 +67,16 @@ Each directory holds the deploy workflow the way teams write it today (many foll
 | Helm | [github.yml](examples/helm/github.yml) | [hardened.yml](examples/helm/hardened.yml) | 6 |
 | Amazon ECS | [github.yml](examples/aws-ecs/github.yml) | [hardened.yml](examples/aws-ecs/hardened.yml) | 11 |
 | AWS Lambda | [github.yml](examples/aws-lambda/github.yml) | [hardened.yml](examples/aws-lambda/hardened.yml) | 7 |
-| Elastic Beanstalk | [github.yml](examples/elastic-beanstalk/github.yml) | [hardened.yml](examples/elastic-beanstalk/hardened.yml) | 6 |
+| Elastic Beanstalk | [github.yml](examples/elastic-beanstalk/github.yml) | [hardened.yml](examples/elastic-beanstalk/hardened.yml) | 10 |
 | Amazon S3 static site | [github.yml](examples/aws-s3-static-site/github.yml) | [hardened.yml](examples/aws-s3-static-site/hardened.yml) | 8 |
 | Cloud Run | [github.yml](examples/gcp-cloud-run/github.yml) | [hardened.yml](examples/gcp-cloud-run/hardened.yml) | 5 |
-| App Engine | [github.yml](examples/app-engine/github.yml) | [hardened.yml](examples/app-engine/hardened.yml) | 5 |
+| App Engine | [github.yml](examples/app-engine/github.yml) | [hardened.yml](examples/app-engine/hardened.yml) | 7 |
 | Azure Container Apps | [github.yml](examples/azure-container-apps/github.yml) | [hardened.yml](examples/azure-container-apps/hardened.yml) | 5 |
 | Azure App Service | [github.yml](examples/azure-app-service/github.yml) | [hardened.yml](examples/azure-app-service/hardened.yml) | 5 |
 | Cloudflare Workers | [github.yml](examples/cloudflare-workers/github.yml) | [hardened.yml](examples/cloudflare-workers/hardened.yml) | 4 |
-| Vercel | [github.yml](examples/vercel/github.yml) | [hardened.yml](examples/vercel/hardened.yml) | 9 |
-| Heroku | [github.yml](examples/heroku/github.yml) | [hardened.yml](examples/heroku/hardened.yml) | 5 |
-| Fly.io | [github.yml](examples/fly-io/github.yml) | [hardened.yml](examples/fly-io/hardened.yml) | 5 |
+| Vercel | [github.yml](examples/vercel/github.yml) | [hardened.yml](examples/vercel/hardened.yml) | 12 |
+| Heroku | [github.yml](examples/heroku/github.yml) | [hardened.yml](examples/heroku/hardened.yml) | 8 |
+| Fly.io | [github.yml](examples/fly-io/github.yml) | [hardened.yml](examples/fly-io/hardened.yml) | 7 |
 | Terraform | [github.yml](examples/terraform/github.yml) | [hardened.yml](examples/terraform/hardened.yml) | 9 |
 | VMs (systemd) | [github.yml](examples/vm-systemd/github.yml) | [hardened.yml](examples/vm-systemd/hardened.yml) | 8 |
 
@@ -101,8 +101,7 @@ jobs:
           persist-credentials: "false"
       - uses: aflock-ai/cdlock@<commit>
         with:
-          profile: github
-          paths: .github/workflows/deploy.yml   # your deploy workflows, not this one
+          paths: .github/workflows/deploy.yml   # your deploy workflows (default: all of .github/workflows)
 ```
 
 **Verify** as the deploy job's first step, before it takes a cloud credential. The deploy job checks out nothing and builds nothing.
@@ -197,7 +196,7 @@ Every refusal has a stable code and lands on the line that has it. [`testdata/at
 | `trust-*` | cloud role trust policies (see Trust) |
 
 ```text
-cdlock check [-profile github] [-format text|json|github] PATH...
+cdlock check [-profile github|cdlock] [-format text|json|github] PATH...
 cdlock trust [-environment NAME] [-repo OWNER/NAME] ROLE.json...
 cdlock trust generate -repo OWNER/NAME -environment NAME -account ID [-format json|terraform|cloudformation]
 cdlock digest image.tar

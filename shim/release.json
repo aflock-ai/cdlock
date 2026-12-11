@@ -1,10 +1,10 @@
 {
-  "version": "v0.1.0",
+  "version": "v0.1.1",
   "sha256": {
-    "cdlock_darwin_amd64": "52aefcf18adede88bb51d7ab39a7b6a0a303f773779749e5890d8060e77e016d",
-    "cdlock_darwin_arm64": "130a47d9df7c68b3960393448901ad0cd30b247e4a10a1d889446acef2810f47",
-    "cdlock_linux_amd64": "8278b99e55a86504d5de01689c52bc9cfbb7be0770e58e854a4126adffca0cc6",
-    "cdlock_linux_arm64": "57f44f028c50ec3d426c6f3182f49cd1bec929a5676f06ff94d56bcc78930d05"
+    "cdlock_darwin_amd64": "c25541bda396c498b96c8488b4f1b1c0af9fb8551f4b1371e1b7c57aec36b9de",
+    "cdlock_darwin_arm64": "7b347ae964799d01c40a0c16bbbdc0917bb822072f0faeff455515382753093d",
+    "cdlock_linux_amd64": "070d8359e264adac4087b749006a07d4f87d4817ff7f01242c0499386d5b1f41",
+    "cdlock_linux_arm64": "a4498497409704446c3279627e12cf343c5d0df24f14c364588bd1a00e8eb24b"
   },
-  "verifier": "615c40e47272e8fe24fb1fd0f0506f98dabf7d66e1f047ff79b61299985c5a0d"
+  "verifier": "7ada5594c28213d1afe6e9a8c4c5f6031d1c554557029f473182e9a65423e261"
 }

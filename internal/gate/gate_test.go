@@ -20,6 +20,7 @@ import (
 
 	"github.com/aflock-ai/rookery/attestation"
 	rpolicy "github.com/aflock-ai/rookery/attestation/policy"
+	"github.com/aflock-ai/rookery/attestation/source"
 )
 
 func testCA(t *testing.T, cn string) *x509.Certificate {
@@ -188,6 +189,20 @@ func TestVerifyCIPolicyInputs(t *testing.T) {
 	}
 	if err := VerifyCIPolicy(ctx, good.Commit, CIPolicy{}, testTrust(t), nil); err == nil || !strings.Contains(err.Error(), "unsigned") {
 		t.Errorf("unsigned policy: %v", err)
+	}
+}
+
+// Each predicate version is verified against its own evidence source: an
+// ArchivistaSource hides gitoids it has already returned, so one shared
+// across attempts could hide a verdict from a later one.
+func TestVerifyPushgateFreshSourcePerAttempt(t *testing.T) {
+	n := 0
+	err := VerifyPushgate(context.Background(), good, testTrust(t), func() source.Sourcer { n++; return source.NewMemorySource() })
+	if err == nil {
+		t.Fatal("no evidence, yet the gate passed")
+	}
+	if n != len(PushgatePredicates) {
+		t.Fatalf("sources made = %d, want one per predicate version (%d)", n, len(PushgatePredicates))
 	}
 }
 

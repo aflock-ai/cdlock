@@ -64,13 +64,13 @@ func init() {
 		Inputs: map[string]Input{"artifact": art, "to": {Required: true}}})
 	add(Verb{Name: "k8s-promote", Lane: Deploy, Deploys: true, Doc: "writes a signed promotion record; the in-cluster promoter applies it",
 		Inputs: map[string]Input{"manifests": art, "target": target}})
-	add(Verb{Name: "aws-deploy", Lane: Deploy, Deploys: true, Doc: "the broker calls the AWS API for the service",
+	add(Verb{Name: "aws-deploy", Lane: Deploy, Deploys: true, Doc: "calls the AWS API for the service",
 		Inputs: map[string]Input{"artifact": art, "target": target, "region": {Required: true},
 			"service": {Required: true, Enum: []string{"ecs", "lambda", "s3", "cloudformation"}}}})
-	add(Verb{Name: "gcp-deploy", Lane: Deploy, Deploys: true, Doc: "the broker calls the Google Cloud API for the service",
+	add(Verb{Name: "gcp-deploy", Lane: Deploy, Deploys: true, Doc: "calls the Google Cloud API for the service",
 		Inputs: map[string]Input{"artifact": art, "target": target, "region": {Required: true},
 			"service": {Required: true, Enum: []string{"cloud-run", "cloud-functions"}}}})
-	add(Verb{Name: "azure-deploy", Lane: Deploy, Deploys: true, Doc: "the broker calls the Azure API for the service",
+	add(Verb{Name: "azure-deploy", Lane: Deploy, Deploys: true, Doc: "calls the Azure API for the service",
 		Inputs: map[string]Input{"artifact": art, "target": target,
 			"service": {Required: true, Enum: []string{"container-apps", "functions", "app-service"}}}})
 	add(Verb{Name: "cf-worker-deploy", Lane: Deploy, Deploys: true, Doc: "uploads a Worker version and rolls it out in stages",
@@ -79,7 +79,7 @@ func init() {
 		Inputs: map[string]Input{"artifact": art, "target": target}})
 	add(Verb{Name: "terraform-apply", Lane: Deploy, Deploys: true, Doc: "applies exactly the approved plan",
 		Inputs: map[string]Input{"plan": {Required: true, Doc: "step id of the terraform-plan step"}, "target": target}})
-	add(Verb{Name: "vm-deploy", Lane: Deploy, Deploys: true, Doc: "installs an artifact on hosts through the broker's host agent and restarts a unit",
+	add(Verb{Name: "vm-deploy", Lane: Deploy, Deploys: true, Doc: "installs an artifact on hosts and restarts a unit",
 		Inputs: map[string]Input{"artifact": art, "target": target, "unit": {Required: true}}})
 }
 

@@ -36,8 +36,19 @@ var (
 	tfInitRe       = regexp.MustCompile(`(?m)(^|[\s;&|(])terraform\s+(-chdir=\S+\s+)?init(\s|$)`)
 	exactVersionRe = regexp.MustCompile(`^v?[0-9]+\.[0-9]+\.[0-9]+$`)
 	// Inputs and variable names that carry long-lived cloud keys.
-	staticKeyWith = map[string]bool{"aws-access-key-id": true, "aws-secret-access-key": true, "credentials_json": true, "creds": true, "client-secret": true}
-	staticKeyEnv  = regexp.MustCompile(`(?i)(ACCESS_KEY_ID|SECRET_ACCESS_KEY|SERVICE_ACCOUNT_KEY|GOOGLE_CREDENTIALS|CLIENT_SECRET|AZURE_CREDENTIALS)`)
+	staticKeyWith = map[string]bool{"aws-access-key-id": true, "aws-secret-access-key": true, "aws_access_key": true, "aws_secret_key": true,
+		"aws_access_key_id": true, "aws_secret_access_key": true, "credentials_json": true, "creds": true, "client-secret": true}
+	// Piping a download into a shell runs code nobody reviewed or pinned.
+	pipeShellRe = regexp.MustCompile(`(curl|wget)\b[^\n|]*\|\s*(sudo\s+)?(ba|z|da)?sh\b`)
+	// A job deploys if it logs in to a cloud or calls a deploy action or
+	// command, whether or not it declares environment:.
+	deployUses = []string{"aws-actions/configure-aws-credentials", "aws-actions/amazon-ecs-deploy-task-definition",
+		"google-github-actions/auth", "google-github-actions/deploy-cloudrun", "google-github-actions/deploy-appengine",
+		"google-github-actions/get-gke-credentials", "azure/login", "azure/webapps-deploy", "azure/container-apps-deploy-action",
+		"azure/k8s-deploy", "azure/k8s-set-context", "cloudflare/wrangler-action", "einaregilsson/beanstalk-deploy",
+		"akhileshns/heroku-deploy", "superfly/flyctl-actions", "amondnet/vercel-action", "appleboy/ssh-action", "appleboy/scp-action"}
+	deployRunRe  = regexp.MustCompile(`(?m)\b(kubectl\s+(apply|set\s+image|rollout\s+restart)|helm\s+(upgrade|install)\b|aws\s+(ecs\s+update-service|lambda\s+update-function-code|s3\s+sync|elasticbeanstalk\s+update-environment|cloudformation\s+deploy)|gcloud\s+(run\s+deploy|app\s+deploy)|az\s+(webapp|containerapp)\s+(update|deploy|create|config)|wrangler\s+deploy|terraform\s+apply|flyctl\s+deploy|fly\s+deploy|vercel\s+deploy|heroku\s+container:release|git\s+push\s+heroku)`)
+	staticKeyEnv = regexp.MustCompile(`(?i)(ACCESS_KEY_ID|SECRET_ACCESS_KEY|SERVICE_ACCOUNT_KEY|GOOGLE_CREDENTIALS|CLIENT_SECRET|AZURE_CREDENTIALS)`)
 )
 
 var buildClasses = map[string]bool{"cdlock/hermetic": true, "cdlock/build": true}
@@ -75,6 +86,39 @@ func File(path string, data []byte, profile Profile) (*workflow.Workflow, []diag
 	return w, fs
 }
 
+// deployReason says why a job deploys though it declares no environment:
+// (the cloud login, deploy action or command it uses), or "" if it doesn't.
+func deployReason(j *workflow.Job) string {
+	for _, s := range j.Steps {
+		name, _, _ := strings.Cut(strings.ToLower(s.Uses), "@")
+		for _, d := range deployUses {
+			if name == d {
+				return s.Uses
+			}
+		}
+		if m := deployRunRe.FindString(s.Run); m != "" {
+			return strings.Join(strings.Fields(m), " ")
+		}
+	}
+	return ""
+}
+
+// deploying: the job declares environment:, or (github profile) it deploys
+// without one. The deploy-job rules apply to both.
+func (c *checker) deploying(j *workflow.Job) bool {
+	return j.IsDeploy() || c.profile == GitHub && deployReason(j) != ""
+}
+
+// deployFile: some job in the file deploys.
+func (c *checker) deployFile() bool {
+	for _, j := range c.w.Jobs {
+		if c.deploying(j) {
+			return true
+		}
+	}
+	return false
+}
+
 // Workflow runs every rule for profile and returns the findings, sorted.
 func Workflow(w *workflow.Workflow, profile Profile) []diag.Finding {
 	c := &checker{w: w, profile: profile}
@@ -88,7 +132,7 @@ func Workflow(w *workflow.Workflow, profile Profile) []diag.Finding {
 
 func (c *checker) workflow() {
 	w := c.w
-	deploy := w.IsDeployFile()
+	deploy := c.deployFile()
 	c.perms(w.PermsSet, w.PermsOK, w.Perms, w.Lines.At("permissions"), false, true)
 	c.text(w.Name, w.Lines.At("name"), nil, nil)
 	if deploy && w.On.PullRequest != nil {
@@ -140,7 +184,7 @@ func keys(m map[string]bool) string {
 func (c *checker) perms(set, empty bool, grants []string, line int, deployJob, top bool) {
 	if c.profile == Cdlock {
 		if set && !empty {
-			c.refuse(line, "permissions-not-empty", "permissions must be {}; cdlock jobs get capabilities from the broker, not a token")
+			c.refuse(line, "permissions-not-empty", "permissions must be {}; under the cdlock profile a job's capabilities come from its declared verbs and environment, not a token")
 		}
 		return
 	}
@@ -189,7 +233,13 @@ func (c *checker) job(j *workflow.Job) {
 	c.text(j.Name, w.Lines.At(path+".name"), j, nil)
 	c.cond(j.If, w.Lines.At(path+".if"), j, nil)
 	for k, v := range j.Env {
-		c.text(v, w.Lines.At(path+".env."+k), j, nil)
+		line := w.Lines.At(path + ".env." + k)
+		// A deploy job's own env: is the deploy job: its secrets can be
+		// environment secrets. Long-lived cloud keys are still refused.
+		c.textCtx(v, line, j, nil, c.profile == GitHub && j.IsDeploy())
+		if c.profile == GitHub && c.deploying(j) && staticKeyEnv.MatchString(k) && strings.Contains(v, "secrets.") {
+			c.refuse(line, "static-cloud-key", "env %s passes a long-lived cloud key; use OIDC so a stolen value expires in minutes", k)
+		}
 	}
 	// Outputs are evaluated after the last step, so they may read any step.
 	all := map[string]bool{}
@@ -203,6 +253,11 @@ func (c *checker) job(j *workflow.Job) {
 		c.text(j.Concurrency.Group, w.Lines.At(path+".concurrency"), j, nil)
 	}
 
+	if c.profile == GitHub && !j.IsDeploy() {
+		if why := deployReason(j); why != "" {
+			c.refuse(j.Line, "deploy-no-environment", "job %s deploys (%s) but declares no environment:, so no required reviewer gates it, a cloud's OIDC trust cannot pin an environment, and any secret it reads is a repository secret any branch can read; give it environment: with required reviewers", j.ID, why)
+		}
+	}
 	if c.profile == GitHub {
 		if j.EgressSet {
 			c.refuse(w.Lines.At(path+".egress"), "unknown-key", "egress is a cdlock key; GitHub rejects it")
@@ -257,7 +312,7 @@ func (c *checker) cdlockJob(j *workflow.Job, path string) {
 			c.refuse(line, "runs-on-class", "deploy job %s runs on cdlock/deploy, not %q", j.ID, j.RunsOn)
 		}
 		if len(j.Egress) > 0 {
-			c.refuse(w.Lines.At(path+".egress"), "deploy-egress", "a deploy job reaches only the broker; it declares no egress")
+			c.refuse(w.Lines.At(path+".egress"), "deploy-egress", "a deploy job declares no egress; its deploy verbs are its only network access")
 		}
 		if len(j.Consumes) == 0 {
 			c.refuse(j.Line, "deploy-no-artifact", "deploy job %s consumes no artifact; it deploys only verified build outputs", j.ID)
@@ -329,7 +384,7 @@ func (c *checker) deployOrder(j *workflow.Job) {
 }
 
 func (c *checker) step(j *workflow.Job, s *workflow.Step, i int, earlier map[string]bool) {
-	deployFile := c.w.IsDeployFile()
+	deployFile := c.deployFile()
 	switch {
 	case s.ID == "" && c.profile == GitHub:
 		// Ids name policy steps; the github profile never transposes, and
@@ -350,11 +405,11 @@ func (c *checker) step(j *workflow.Job, s *workflow.Step, i int, earlier map[str
 	for _, v := range s.With {
 		c.textCtx(v, s.Line, j, earlier, secretsOK)
 	}
-	if j.IsDeploy() && s.ContinueOnError {
+	if c.deploying(j) && s.ContinueOnError {
 		c.refuse(s.Line, "deploy-continue-on-error", "a deploy step never continues past an error")
 	}
 
-	if c.profile == GitHub && j.IsDeploy() {
+	if c.profile == GitHub && c.deploying(j) {
 		for k, v := range s.With {
 			if staticKeyWith[k] && strings.Contains(v, "secrets.") {
 				c.refuse(s.Line, "static-cloud-key", "with.%s passes a long-lived cloud key; use OIDC so a stolen value expires in minutes", k)
@@ -365,7 +420,7 @@ func (c *checker) step(j *workflow.Job, s *workflow.Step, i int, earlier map[str
 				c.refuse(s.Line, "static-cloud-key", "env %s passes a long-lived cloud key; use OIDC so a stolen value expires in minutes", k)
 			}
 		}
-		if s.Run != "" && buildRe.MatchString(s.Run) {
+		if s.Run != "" && (buildRe.MatchString(s.Run) || pipeShellRe.MatchString(s.Run)) {
 			c.refuse(s.Line, "deploy-build", "a deploy job builds or installs nothing while it holds the credential; build in another job and hand over the artifact")
 		}
 		// Terraform providers are code that runs beside the credential. A
@@ -437,7 +492,7 @@ func (c *checker) uses(j *workflow.Job, s *workflow.Step, deployFile bool) {
 			c.refuse(s.Line, "artifact-action", "use artifacts: and cdlock/publish; artifacts are content-addressed and verified")
 		}
 	}
-	if lname == "actions/checkout" && c.profile == GitHub && j.IsDeploy() {
+	if lname == "actions/checkout" && c.profile == GitHub && c.deploying(j) {
 		c.refuse(s.Line, "deploy-checkout", "a deploy job takes a built artifact, not the repository: checked-out code would run beside the credential")
 	}
 	if lname == "actions/checkout" && c.profile == GitHub && s.With["persist-credentials"] != "false" {

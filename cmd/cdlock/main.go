@@ -30,7 +30,7 @@ var version = "dev"
 
 const usage = `cdlock: secure-by-default deploy workflows in GitHub Actions syntax
 
-  cdlock check [-profile cdlock|github] [-format text|json|github] [-report FILE] PATH...
+  cdlock check [-profile github|cdlock] [-format text|json|github] [-report FILE] PATH...
   cdlock transpose -to policy -expires RFC3339 [-trust-domain TD] [-approvers ENV=URI,URI]... [-threshold N] [-trust FILE] WORKFLOW
   cdlock transpose -to workflow POLICY
   cdlock refine -policy SIGNED [-format text|json] WORKFLOW
@@ -131,7 +131,7 @@ type report struct {
 
 func cmdCheck(args []string, stdout io.Writer) (exit, error) {
 	fl := flag.NewFlagSet("check", flag.ContinueOnError)
-	profile := fl.String("profile", "cdlock", "rule set: cdlock or github")
+	profile := fl.String("profile", "github", "rule set: github (default) or cdlock, the stricter subset transpose reads")
 	format := fl.String("format", "text", "text, json or github (workflow annotations)")
 	reportPath := fl.String("report", "", "also write the JSON report here")
 	if err := fl.Parse(args); err != nil {
