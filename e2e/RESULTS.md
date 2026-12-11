@@ -63,8 +63,22 @@ Kyverno:
 | 1.19.2 | works: digest admitted, tag and unbuilt digest denied, unenforced namespace untouched | broken in Kyverno: `no such overload: Post(libs.mockAwareHTTPContext, ...)`; denies everything |
 | 1.20.0 | refused at create: Kyverno 1.20 no longer runs ClusterPolicy | broken in Kyverno: `unsupported conversion to ref.Val`; denies everything |
 
-## Not run yet
+## Not covered by this run
 
 - The Action on a GitHub-hosted runner: the repository is private and no release is published, so `shim/install.sh` has nothing to download.
 - `trust` mode with `role-arn` against a real AWS role.
 - The supply-chain policy through `cdlock-verifier` (CLI and cluster) with a credential that may do the producer lookup.
+
+## Tracing cost (cilock run --trace), 2026-12-11
+
+`go build -a` of cdlock and a two-request `curl` step, timed bare, under `cilock run` without tracing, and traced.
+
+| where | bare | cilock, no trace | traced |
+|---|---|---|---|
+| GitHub-hosted `ubuntu-24.04` (2 vCPU), eBPF backend under `sudo`, 3 rounds | 14.3-14.4 s (19.4 s cold) | 14.2-14.6 s | 24.9-26.3 s (about 1.75x) |
+| same runner, ptrace backend, 1 round | | | 51.6 s (about 3.6x) |
+| agent-dfw1 (48 threads, load 17-34), ptrace backend (eBPF not permitted for that user), 5 rounds | 4.6-5.1 s | 4.6-5.0 s | 29.1-30.1 s (about 6x) |
+
+- eBPF needs root on the runner (`unprivileged_bpf_disabled=2`); the runner user has passwordless sudo.
+- With eBPF every process is listed with its network activity. Connections record destination IP and port; the TLS server name and the DNS query name are not recorded yet, so egress rules match IPs and CIDRs until they are.
+- Untraced `cilock run` costs nothing measurable beyond about 0.1 s of start-up.

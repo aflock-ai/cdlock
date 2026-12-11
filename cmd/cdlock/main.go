@@ -117,11 +117,7 @@ func load(path string, prof check.Profile) (*workflow.Workflow, []diag.Finding, 
 	if len(data) > maxWorkflow {
 		return nil, []diag.Finding{{Code: "yaml-too-large", Message: "workflow files are capped at 1 MiB", File: path, Line: 1}}, nil
 	}
-	w, fs := workflow.Parse(path, data)
-	if w != nil {
-		fs = append(fs, check.Workflow(w, prof)...)
-	}
-	diag.Sort(fs)
+	w, fs := check.File(path, data, prof)
 	return w, fs, nil
 }
 

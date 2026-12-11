@@ -114,7 +114,7 @@ func checkRef(r Ref, ctx Context) (Problem, bool) {
 		if ctx.AllowSecrets && len(r) == 2 {
 			return Problem{}, true
 		}
-		return Problem{"secrets-reference", "secrets." + rest + ": jobs never read secrets here; deploy credentials come from the environment's broker"}, false
+		return Problem{"secrets-reference", "secrets." + rest + ": jobs never read secrets here; a deploy environment's credentials are issued to its deploy steps, never to job code"}, false
 	case "github":
 		if len(r) == 2 && githubAllowed[r[1]] {
 			return Problem{}, true

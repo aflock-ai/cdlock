@@ -1,0 +1,27 @@
+# After HCSEC-2026-64 HashiCorp told users to pin providers, commit
+# .terraform.lock.hcl, init with -lockfile=readonly and never -upgrade: a
+# provider is code that runs beside the deploy credential.
+# profile: github
+# expect: deploy-checkout, terraform-lockfile, terraform-upgrade, terraform-version-unpinned
+name: apply
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: "false"
+      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd
+        with:
+          terraform_version: latest
+      - run: terraform init -upgrade
+      - run: terraform apply -auto-approve

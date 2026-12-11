@@ -1,16 +1,20 @@
-// cdlock.dev: theme toggle, example tabs, additions highlighting, scroll reveals.
-// Everything degrades to a complete static page: with no JS or with reduced
-// motion, every section is visible and the hero line shows its final frame.
+// cdlock.dev: theme toggle, the tour player, pointer-driven 3D tilt, example
+// tabs, additions highlighting and scroll reveals. Everything degrades to a
+// complete static page: with no JS the tour shows its first scene, and with
+// reduced motion every scene is static and changes only when asked.
+//
+// Cost: only transform and opacity animate. The tilt runs one
+// requestAnimationFrame per pointer move, and every animation in the stage
+// pauses while it is off screen or the tab is hidden.
 (function () {
   var root = document.documentElement;
   var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  // Theme: dark by default; a stored choice wins.
   function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
-  var saved = store('cdlock-theme');
-  if (saved === 'light') root.classList.remove('dark');
+  if (store('cdlock-theme') === 'light') root.classList.remove('dark');
 
   document.addEventListener('DOMContentLoaded', function () {
+    // Theme.
     var btn = document.getElementById('theme');
     function label() {
       var dark = root.classList.contains('dark');
@@ -25,8 +29,310 @@
       label();
     });
 
-    // Annotated workflow: hovering or focusing an addition highlights its
-    // lines, and hovering a marked line highlights its addition.
+    tour();
+    quietWhenHidden();
+    tilt();
+    tabs();
+    walkthroughs();
+    additions();
+    reveals();
+
+    if (location.hash.length > 1) {
+      var target = document.getElementById(location.hash.slice(1));
+      if (target) requestAnimationFrame(function () { target.scrollIntoView(); });
+    }
+  });
+
+  // The tour: five chapters. Entering a chapter re-plays its CSS
+  // choreography by re-setting data-ch after a reflow.
+  function tour() {
+    var film = document.getElementById('film');
+    var stage = document.getElementById('stage');
+    var player = document.querySelector('.player');
+    var playBtn = document.getElementById('play');
+    var hudN = document.getElementById('hud-n');
+    var hudT = document.getElementById('hud-t');
+    var caps = Array.prototype.map.call(document.querySelectorAll('#captions li'), function (li) { return li.textContent; });
+    var buttons = Array.prototype.slice.call(document.querySelectorAll('#chapters button'));
+    if (!film || !buttons.length) return;
+    var DUR = 6500;
+    var ch = 1, playing = !reduce, visible = true, timer = null, started = 0, left = DUR;
+
+    var films = Array.prototype.slice.call(document.querySelectorAll('.film'));
+    function show(n) {
+      ch = n;
+      films.forEach(function (f) { f.removeAttribute('data-ch'); });
+      void film.getBoundingClientRect(); // restart transitions and animations
+      films.forEach(function (f) { f.setAttribute('data-ch', String(n)); });
+      if (hudN) hudN.textContent = '0' + n;
+      if (hudT && caps[n - 1]) hudT.textContent = caps[n - 1];
+      buttons.forEach(function (b, i) {
+        var on = i + 1 === n;
+        if (on) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
+        b.parentNode.classList.toggle('done', i + 1 < n);
+        if (on) { var bar = b.querySelector('.bar i'); bar.style.animation = 'none'; void bar.offsetWidth; bar.style.animation = ''; }
+      });
+      left = DUR;
+      schedule();
+    }
+    function schedule() {
+      clearTimeout(timer);
+      if (!playing || !visible) return;
+      started = Date.now();
+      timer = setTimeout(function () { show(ch % 5 + 1); }, left);
+    }
+    function freeze() {
+      var frozen = !playing || !visible;
+      stage.classList.toggle('frozen', frozen);
+      player.classList.toggle('paused', frozen);
+      if (frozen) { clearTimeout(timer); if (started) left = Math.max(0, left - (Date.now() - started)); started = 0; }
+      else schedule();
+    }
+    function setPlaying(p) {
+      playing = p;
+      playBtn.innerHTML = p ? '<span class="i-pause" aria-hidden="true"></span>' : '<span class="i-play" aria-hidden="true"></span>';
+      playBtn.setAttribute('aria-label', p ? 'Pause the tour' : 'Play the tour');
+      freeze();
+    }
+    buttons.forEach(function (b) {
+      b.addEventListener('click', function () { show(Number(b.getAttribute('data-ch'))); });
+    });
+    playBtn.addEventListener('click', function () { setPlaying(!playing); });
+    document.addEventListener('visibilitychange', function () { visible = !document.hidden && onScreen; freeze(); });
+    var onScreen = true;
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(function (es) {
+        onScreen = es[0].isIntersecting;
+        visible = onScreen && !document.hidden;
+        freeze();
+      }, { threshold: 0.15 }).observe(stage);
+    }
+    setPlaying(playing);
+    show(1);
+  }
+
+  // The hero's ambient animations (aurora, headline shimmer) pause while the
+  // hero is off screen. (A hidden tab renders no frames, so it costs nothing.)
+  function quietWhenHidden() {
+    var hero = document.querySelector('.hero2');
+    if (!hero || !('IntersectionObserver' in window)) return;
+    new IntersectionObserver(function (es) {
+      hero.classList.toggle('quiet', !es[es.length - 1].isIntersecting);
+    }).observe(hero.querySelector('.hero2-copy'));
+  }
+
+  // Pointer tilt for the stage and the cards. One rAF per move, and only
+  // CSS variables change, so the compositor does the rest.
+  function tilt() {
+    if (reduce || !window.matchMedia('(pointer: fine)').matches) return;
+    var rig = document.getElementById('rig');
+    var stage = document.getElementById('stage');
+    if (rig && stage) {
+      rig.classList.add('idle');
+      var raf = 0, px = 0, py = 0;
+      stage.addEventListener('pointermove', function (e) {
+        var r = stage.getBoundingClientRect();
+        px = (e.clientX - r.left) / r.width - 0.5;
+        py = (e.clientY - r.top) / r.height - 0.5;
+        if (raf) return;
+        raf = requestAnimationFrame(function () {
+          raf = 0;
+          rig.classList.remove('idle');
+          rig.style.setProperty('--ry', (px * 12).toFixed(2) + 'deg');
+          rig.style.setProperty('--rx', (8 - py * 10).toFixed(2) + 'deg');
+        });
+      });
+      stage.addEventListener('pointerleave', function () {
+        rig.style.removeProperty('--rx');
+        rig.style.removeProperty('--ry');
+        rig.classList.add('idle');
+      });
+    }
+    Array.prototype.forEach.call(document.querySelectorAll('.card3d'), function (c) {
+      var raf = 0, px = 0, py = 0;
+      c.addEventListener('pointermove', function (e) {
+        var r = c.getBoundingClientRect();
+        px = (e.clientX - r.left) / r.width - 0.5;
+        py = (e.clientY - r.top) / r.height - 0.5;
+        if (raf) return;
+        raf = requestAnimationFrame(function () {
+          raf = 0;
+          c.style.setProperty('--ty', (px * 14).toFixed(2) + 'deg');
+          c.style.setProperty('--tx', (-py * 14).toFixed(2) + 'deg');
+        });
+      });
+      c.addEventListener('pointerleave', function () { c.style.removeProperty('--tx'); c.style.removeProperty('--ty'); });
+    });
+  }
+
+  // Example tabs (ARIA tabs: click, arrows, Home/End).
+  function tabs() {
+    var ex = document.querySelector('.examples');
+    if (!ex) return;
+    var list = Array.prototype.slice.call(ex.querySelectorAll('[role="tab"]'));
+    ex.classList.add('tabs-on');
+    function select(t, focus) {
+      list.forEach(function (o) {
+        var on = o === t;
+        o.setAttribute('aria-selected', on ? 'true' : 'false');
+        o.tabIndex = on ? 0 : -1;
+        o.classList.toggle('active', on);
+        var p = document.getElementById(o.getAttribute('aria-controls'));
+        if (p) p.classList.toggle('active', on);
+      });
+      document.dispatchEvent(new CustomEvent('cdlock:tab'));
+      if (focus) t.focus();
+      t.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    }
+    list.forEach(function (t, i) {
+      t.addEventListener('click', function () { select(t, false); });
+      t.addEventListener('keydown', function (e) {
+        var j = null;
+        if (e.key === 'ArrowRight') j = (i + 1) % list.length;
+        if (e.key === 'ArrowLeft') j = (i - 1 + list.length) % list.length;
+        if (e.key === 'Home') j = 0;
+        if (e.key === 'End') j = list.length - 1;
+        if (j !== null) { e.preventDefault(); select(list[j], true); }
+      });
+    });
+  }
+
+  // Walkthrough players. Each film is an SVG whose SMIL timeline this code
+  // drives: the animations stay paused and every frame seeks them to the
+  // player's clock, so pause and scrub are exact and the narration (when on)
+  // is the clock. A film plays only while it is on screen in the shown tab.
+  function walkthroughs() {
+    var players = Array.prototype.slice.call(document.querySelectorAll('.wp'));
+    if (!players.length) return;
+    function mm(x) { x = Math.max(0, Math.floor(x)); return Math.floor(x / 60) + ':' + ('0' + (x % 60)).slice(-2); }
+    var all = players.map(function (el) {
+      var svgs = Array.prototype.slice.call(el.querySelectorAll('svg.ghf'));
+      if (!svgs.length || !svgs[0].pauseAnimations) return null;
+      svgs.forEach(function (s) { s.pauseAnimations(); });
+      var p = {
+        el: el, svgs: svgs, total: parseFloat(el.getAttribute('data-t')) || 1,
+        cues: JSON.parse(el.getAttribute('data-cues') || '[]'),
+        play: el.querySelector('.wp-play'), scrub: el.querySelector('.wp-scrub'),
+        time: el.querySelector('.wp-time'), cap: el.querySelector('.wp-cap'),
+        cc: el.querySelector('.wp-cc'), voice: el.querySelector('.wp-voice'),
+        audio: el.querySelector('.wp-audio'),
+        t: 0, playing: !reduce, userPaused: reduce, onScreen: false, narrate: false, last: 0
+      };
+      if (reduce) p.t = Math.min(p.total, 8);
+      p.play.addEventListener('click', function () { setPlaying(p, !p.playing, true); });
+      p.scrub.addEventListener('input', function () { seek(p, parseFloat(p.scrub.value)); });
+      p.cc.addEventListener('click', function () {
+        var on = p.cc.getAttribute('aria-pressed') !== 'true';
+        p.cc.setAttribute('aria-pressed', on ? 'true' : 'false');
+        p.el.classList.toggle('no-cc', !on);
+      });
+      p.voice.addEventListener('click', function () {
+        p.narrate = p.voice.getAttribute('aria-pressed') !== 'true';
+        p.voice.setAttribute('aria-pressed', p.narrate ? 'true' : 'false');
+        if (p.narrate) {
+          if (p.t >= p.total - 0.5) p.t = 0;
+          setPlaying(p, true, true);
+        } else {
+          p.audio.pause();
+        }
+      });
+      p.audio.addEventListener('ended', function () { if (p.narrate) { setPlaying(p, false, false); p.t = p.total; draw(p); } });
+      draw(p);
+      return p;
+    }).filter(Boolean);
+
+    // Start the narration at the film's current time. With preload="none" the
+    // audio has no metadata yet, and a seek before metadata is discarded, so
+    // wait for it; the film keeps its own clock until the audio is playing.
+    function startAudio(p) {
+      var go = function () {
+        if (!p.narrate || !p.playing) return;
+        p.audio.currentTime = p.t;
+        var pr = p.audio.play();
+        if (pr && pr.catch) pr.catch(function () {});
+      };
+      if (p.audio.readyState >= 1) go();
+      else { p.audio.addEventListener('loadedmetadata', go, { once: true }); p.audio.load(); }
+    }
+    function live(p) { return p.onScreen && !document.hidden && p.el.getClientRects().length > 0; }
+    function setPlaying(p, on, byUser) {
+      p.playing = on;
+      if (byUser) p.userPaused = !on;
+      p.play.textContent = on ? 'Pause' : 'Play';
+      p.play.setAttribute('aria-label', on ? 'Pause' : 'Play');
+      if (p.narrate) {
+        if (on && live(p)) startAudio(p);
+        else p.audio.pause();
+      }
+      p.last = 0;
+    }
+    function seek(p, t) {
+      p.t = Math.max(0, Math.min(p.total, t));
+      if (p.narrate && p.audio.readyState >= 1) p.audio.currentTime = p.t;
+      draw(p);
+    }
+    function draw(p) {
+      p.svgs.forEach(function (s) { s.setCurrentTime(Math.min(p.t, p.total - 0.01)); });
+      p.scrub.value = p.t.toFixed(2);
+      p.time.textContent = mm(p.t) + ' / ' + mm(p.total);
+      var cue = '';
+      for (var i = 0; i < p.cues.length; i++) { if (p.t >= p.cues[i][0] && p.t < p.cues[i][1] + 0.4) { cue = p.cues[i][2]; break; } }
+      if (p.cap.textContent !== cue) p.cap.textContent = cue;
+    }
+    function frame(now) {
+      all.forEach(function (p) {
+        if (!p.playing || !live(p)) { p.last = 0; return; }
+        if (p.narrate && !p.audio.paused) {
+          p.t = p.audio.currentTime;
+        } else {
+          var dt = p.last ? (now - p.last) / 1000 : 0;
+          p.t += Math.min(dt, 0.1);
+          if (p.t >= p.total) {
+            if (p.narrate) { setPlaying(p, false, false); p.t = p.total; }
+            else p.t = 0;
+          }
+        }
+        p.last = now;
+        draw(p);
+      });
+      requestAnimationFrame(frame);
+    }
+    function sync() {
+      all.forEach(function (p) {
+        if (p.narrate && !live(p)) p.audio.pause();
+        else if (p.narrate && p.playing && live(p) && p.audio.paused) startAudio(p);
+      });
+    }
+    if ('IntersectionObserver' in window) {
+      var io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) {
+          var p = all.find(function (x) { return x.el === e.target; });
+          if (p) p.onScreen = e.isIntersecting;
+        });
+        sync();
+      }, { threshold: 0.25 });
+      all.forEach(function (p) { io.observe(p.el); });
+    } else {
+      all.forEach(function (p) { p.onScreen = true; });
+    }
+    // Showing a tab starts its film from the top (unless the reader paused it).
+    document.addEventListener('cdlock:tab', function () {
+      all.forEach(function (p) {
+        if (p.el.getClientRects().length > 0) {
+          p.t = reduce ? Math.min(p.total, 8) : 0;
+          if (!p.userPaused) setPlaying(p, true, false);
+          draw(p);
+        } else if (p.narrate) {
+          p.audio.pause();
+        }
+      });
+    });
+    document.addEventListener('visibilitychange', sync);
+    requestAnimationFrame(frame);
+  }
+
+  // Annotated workflow: hovering or focusing an addition highlights its lines.
+  function additions() {
     var addList = document.querySelectorAll('.add-list li[data-n]');
     var addLines = document.querySelectorAll('.add-code .al[data-n]');
     function hl(n) {
@@ -45,55 +351,11 @@
       el.addEventListener('mouseenter', function () { hl(n); });
       el.addEventListener('mouseleave', function () { hl(null); });
     });
+  }
 
-    // Example tabs (ARIA tabs: click, arrows, Home/End).
-    var ex = document.querySelector('.examples');
-    if (ex) {
-      var tabs = Array.prototype.slice.call(ex.querySelectorAll('[role="tab"]'));
-      ex.classList.add('tabs-on');
-      function select(t, focus) {
-        tabs.forEach(function (o) {
-          var on = o === t;
-          o.setAttribute('aria-selected', on ? 'true' : 'false');
-          o.tabIndex = on ? 0 : -1;
-          o.classList.toggle('active', on);
-          var p = document.getElementById(o.getAttribute('aria-controls'));
-          if (p) p.classList.toggle('active', on);
-        });
-        if (focus) t.focus();
-        t.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-      }
-      tabs.forEach(function (t, i) {
-        t.addEventListener('click', function () { select(t, false); });
-        t.addEventListener('keydown', function (e) {
-          var j = null;
-          if (e.key === 'ArrowRight') j = (i + 1) % tabs.length;
-          if (e.key === 'ArrowLeft') j = (i - 1 + tabs.length) % tabs.length;
-          if (e.key === 'Home') j = 0;
-          if (e.key === 'End') j = tabs.length - 1;
-          if (j !== null) { e.preventDefault(); select(tabs[j], true); }
-        });
-      });
-    }
-
-    // Re-apply a #fragment after layout settles (tabs, fonts).
-    if (location.hash.length > 1) {
-      var target = document.getElementById(location.hash.slice(1));
-      if (target) requestAnimationFrame(function () { target.scrollIntoView(); });
-    }
-
-    // Hero line: with reduced motion, hold the frame where every attack has
-    // been refused and the signed digest has reached the cluster.
-    var line = document.getElementById('line');
-    if (reduce) {
-      if (line && line.pauseAnimations) { line.pauseAnimations(); line.setCurrentTime(9.2); }
-      return;
-    }
-
-    // Scroll reveals. Nothing is hidden until the reader scrolls: before
-    // that the page is complete (captures, previews, readers who never
-    // scroll). On the first scroll, only content still below the viewport is
-    // armed, and it fades up as it comes into view.
+  // Scroll reveals: nothing is hidden until the reader scrolls.
+  function reveals() {
+    if (reduce) return;
     var pending = document.querySelectorAll('.reveal');
     if (!('IntersectionObserver' in window) || !pending.length) return;
     var io = new IntersectionObserver(function (entries) {
@@ -106,5 +368,5 @@
       });
     }
     window.addEventListener('scroll', arm, { passive: true });
-  });
+  }
 })();

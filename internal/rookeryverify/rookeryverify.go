@@ -75,6 +75,8 @@ func New(cfg admit.Config, src source.Sourcer) (*Verifier, error) {
 		v.policies[name] = env
 	}
 	if v.source == nil {
+		// No fixed source: each verification gets its own Archivista source
+		// (see sourceFor), built on this one client.
 		if cfg.Archivista == "" {
 			return nil, fmt.Errorf("no archivista URL to read evidence from")
 		}
@@ -91,7 +93,6 @@ func New(cfg admit.Config, src source.Sourcer) (*Verifier, error) {
 			}))
 		}
 		v.client = archivista.New(cfg.Archivista, opts...)
-		v.source = source.NewArchivistaSource(v.client)
 	}
 	return v, nil
 }
@@ -136,7 +137,10 @@ func (v *Verifier) VerifyCommit(ctx context.Context, policy, digest, commit stri
 	ctx, cancel := context.WithTimeout(ctx, v.timeout)
 	defer cancel()
 	seeds := []cryptoutil.DigestSet{{cryptoutil.DigestValue{Hash: crypto.SHA256}: digest}}
-	opts := []workflow.VerifyOption{workflow.VerifyWithCollectionSource(v.source)}
+	if root, err := singleProductRoot(digest); err == nil {
+		seeds = append(seeds, cryptoutil.DigestSet{cryptoutil.DigestValue{Hash: crypto.SHA256}: root})
+	}
+	opts := []workflow.VerifyOption{workflow.VerifyWithCollectionSource(v.sourceFor())}
 	if commit != "" {
 		seeds = append(seeds, cryptoutil.DigestSet{cryptoutil.DigestValue{Hash: crypto.SHA1}: commit})
 		opts = append(opts, workflow.VerifyWithCommitBinding(commit))
@@ -150,6 +154,21 @@ func (v *Verifier) VerifyCommit(ctx context.Context, policy, digest, commit stri
 		return fmt.Errorf("verification %s", res.VerificationSummary.VerificationResult)
 	}
 	return nil
+}
+
+// sourceFor returns the evidence source for one verification. An
+// ArchivistaSource remembers every gitoid it has returned and excludes them
+// from later searches, which is right within one verification and wrong
+// across them: shared by a long-lived webhook, it let the first admission of
+// an image find its build and made every later admission of the same image
+// find nothing (measured: 0 of 12 admitted after the first, while a fresh
+// process passed 12 of 12). So each verification gets a fresh source on the
+// shared client. A source passed to New (tests) is used as is.
+func (v *Verifier) sourceFor() source.Sourcer {
+	if v.source != nil {
+		return v.source
+	}
+	return source.NewArchivistaSource(v.client)
 }
 
 // checkTrust refuses a policy whose root or TSA certificates are not PEM. A

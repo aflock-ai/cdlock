@@ -1,0 +1,89 @@
+# examples/elastic-beanstalk/github.yml, hardened: the deploy that `cdlock check -profile github` passes.
+# The build job builds, signs its evidence and publishes by digest. The deploy
+# job checks out nothing and builds nothing: it verifies the digest against
+# the signed policy, takes a short credential, and deploys exactly that digest.
+name: Deploy master
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      digest: ${{ steps.digest.outputs.digest }}
+    steps:
+      - id: checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: "false"
+      - id: build
+        name: build and attest
+        uses: aflock-ai/cilock-action@833376bce2d638e8b3b3379d2937158953b27cae
+        with:
+          step: build
+          argv: |
+            make
+            deploy.zip
+      - id: digest
+        run: echo "digest=$(cat out/digest)" >> "$GITHUB_OUTPUT"
+      - id: upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: bundle
+          path: deploy.zip
+  deploy:
+    needs: [build]
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    steps:
+      - id: verify
+        uses: aflock-ai/cdlock@46e9e3a22268f57462fb6f96e11d54f2a8cfab9e
+        with:
+          mode: verify
+          digest: ${{ needs.build.outputs.digest }}
+          policy: ${{ vars.CDLOCK_POLICY }}
+          policy-key: ${{ vars.CDLOCK_POLICY_KEY }}
+          archivista-token: ${{ secrets.CDLOCK_ARCHIVISTA_TOKEN }}
+      - id: fetch
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: bundle
+      - id: same-bytes
+        name: the file deployed is the file verify proved
+        env:
+          DIGEST: ${{ needs.build.outputs.digest }}
+        run: echo "${DIGEST#sha256:}  deploy.zip" | sha256sum -c -
+      - id: aws
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e
+        with:
+          role-to-assume: arn:aws:iam::123456789012:role/eb-deploy-production
+          role-duration-seconds: "900"
+          aws-region: us-west-2
+      - id: trust
+        name: refuse to deploy if the role's live trust policy was loosened
+        uses: aflock-ai/cdlock@46e9e3a22268f57462fb6f96e11d54f2a8cfab9e
+        with:
+          mode: trust
+          role-arn: arn:aws:iam::123456789012:role/eb-deploy-production
+          environment: production
+      - id: deploy
+        name: the application version is named by the verified digest
+        env:
+          DIGEST: ${{ needs.build.outputs.digest }}
+        run: |
+          label="${DIGEST#sha256:}"
+          aws s3 cp deploy.zip "s3://example-eb-bundles/MyApplicationName/$label.zip"
+          aws elasticbeanstalk create-application-version --application-name MyApplicationName \
+            --version-label "$label" --source-bundle "S3Bucket=example-eb-bundles,S3Key=MyApplicationName/$label.zip"
+          aws elasticbeanstalk update-environment --environment-name MyApplication-Environment --version-label "$label"

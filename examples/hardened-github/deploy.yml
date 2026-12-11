@@ -1,4 +1,4 @@
-# The safest GitHub Actions deploy cdlock supports today, before the broker.
+# The safest GitHub Actions deploy cdlock supports today.
 # The build job builds, signs its evidence and pushes by digest. The deploy
 # job checks out nothing and builds nothing: it verifies the digest against
 # the signed policy, takes a short OIDC credential for one role, and makes

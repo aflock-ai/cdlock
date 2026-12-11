@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en" class="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>cdlock pricing</title>
+<meta name="description" content="cdlock's core is free and open source: the GitHub Action, the CLI and the in-cluster verifier. The TestifySec platform provides the attestations, from $8.99 per developer per month.">
+<meta name="theme-color" content="#1a1d21">
+<link rel="canonical" href="https://cdlock.dev/pricing">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/dm-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<script src="/app.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <div class="wrap header-row">
+    <a class="brand" href="/" aria-label="cdlock home">
+      <svg class="brand-mark" viewBox="0 0 28 28" aria-hidden="true"><path d="M8.5 12V9.5a5.5 5.5 0 0 1 11 0V12" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><rect x="4.5" y="12" width="19" height="13.5" rx="3.5" fill="currentColor"/><path class="brand-keyhole" d="M14 16.2a1.9 1.9 0 0 0-1 3.5v2h2v-2a1.9 1.9 0 0 0-1-3.5z"/></svg>
+      <span>cdlock</span>
+    </a>
+    <nav aria-label="Main navigation">
+      <a href="/#tour">Tour</a>
+      <a href="/#checks">Checks</a>
+      <a href="/#examples">Examples</a>
+      <a href="/pricing" aria-current="page">Pricing</a>
+    </nav>
+    <div class="header-actions">
+      <button class="theme-toggle" id="theme" type="button">Light</button>
+      <a class="button button-small" href="/docs">Get started</a>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+<section class="hero2 pricing-hero">
+  <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+  <div class="wrap hero2-copy">
+    <span class="eyebrow">Pricing</span>
+    <h1 class="pricing-h1">The core is <span class="shine">free.</span></h1>
+    <p class="hero-description">The GitHub Action, the CLI and the in-cluster verifier are open source and complete on their own. The TestifySec platform provides the attestations: signed, stored evidence for every check, build and deploy, from $8.99 per developer per month.</p>
+  </div>
+</section>
+
+<section class="section pricing-section">
+  <div class="wrap">
+    <div class="plans">
+      <article class="plan">
+        <h2 class="plan-name">Community</h2>
+        <p class="plan-price"><b>$0</b><span>Apache 2.0</span></p>
+        <p class="plan-for">Everything that runs in your repository and your cluster.</p>
+        <ul class="plan-list">
+          <li>The GitHub Action: check, verify, trust and gate</li>
+          <li><code>cdlock</code> CLI, including <code>trust generate</code></li>
+          <li><code>cdlock-verifier</code>: admission webhook, or behind Kyverno</li>
+          <li>Every refusal code, the incident suite and the examples</li>
+          <li>Your own keys and your own evidence store, kept as long as you keep it</li>
+          <li>Community support on GitHub</li>
+        </ul>
+        <a class="button button-outline plan-cta" href="/docs">Get started</a>
+      </article>
+
+      <article class="plan plan-featured">
+        <span class="plan-badge">Attestations</span>
+        <h2 class="plan-name">Developer</h2>
+        <p class="plan-price"><span class="from">from</span><b>$8.99</b><span>per developer / month, billed monthly</span></p>
+        <p class="plan-for">The platform provides the attestations.</p>
+        <ul class="plan-list">
+          <li>Every cdlock check signed and stored automatically once the repository is enrolled</li>
+          <li>Keyless signing: no keys to issue, rotate or leak</li>
+          <li>Hosted evidence that verify and the cluster verifier read</li>
+          <li>Evidence kept for 7 days: enough to gate deploys, not an audit trail</li>
+          <li>Everything in Community</li>
+        </ul>
+        <a class="button button-glow plan-cta" href="https://www.testifysec.com/pricing">See plans</a>
+      </article>
+
+      <article class="plan">
+        <h2 class="plan-name">Platform</h2>
+        <p class="plan-price"><b>$59</b><span>per user / month, billed annually</span></p>
+        <p class="plan-for">Attestations plus approvals, gates and compliance for teams.</p>
+        <ul class="plan-list">
+          <li>Policies approved by named people with <code>cilock policy publish</code></li>
+          <li>Known-malicious package and CISA KEV gate</li>
+          <li>Commit-to-production tracking, with admission as the production evidence</li>
+          <li>Unlimited evidence retention, for SOC 2 and other audits</li>
+          <li>Compliance mapping and free read-only auditor seats</li>
+          <li>Standard support</li>
+          <li>Everything in Developer</li>
+        </ul>
+        <a class="button button-outline plan-cta" href="https://www.testifysec.com/pricing">Start a trial</a>
+      </article>
+
+      <article class="plan">
+        <h2 class="plan-name">Enterprise</h2>
+        <p class="plan-price"><b>Custom</b><span>volume and deployment based</span></p>
+        <p class="plan-for">The platform in your own environment.</p>
+        <ul class="plan-list">
+          <li>Self-hosted platform, or a single-host appliance</li>
+          <li>Air-gapped deployments</li>
+          <li>Your key management and evidence storage</li>
+          <li>Premium support with SLAs</li>
+          <li>Everything in Platform</li>
+        </ul>
+        <a class="button button-outline plan-cta" href="https://www.testifysec.com/pricing">Talk to us</a>
+      </article>
+    </div>
+    <p class="plan-note">Already on Pushgate? cdlock is included: a Pushgate plan gives you cdlock's platform features at the same level. Pushgate checks every push before it reaches GitHub; see <a href="https://pushgate.dev">pushgate.dev</a>. Full terms at <a href="https://www.testifysec.com/pricing">testifysec.com/pricing</a>.</p>
+  </div>
+</section>
+
+<section class="section band">
+  <div class="wrap faq">
+    <span class="eyebrow">Questions</span>
+    <h2>The short answers.</h2>
+    <dl>
+      <div><dt>Is the free version limited?</dt>
+      <dd>No. Check, verify, trust, the gate and the cluster verifier all run without TestifySec. Bring your own signing keys and evidence store, and nothing is held back.</dd></div>
+      <div><dt>What does the platform add?</dt>
+      <dd>The attestations. Every check, build and deploy is signed with a short-lived identity and stored, so verify and the cluster verifier have evidence to read without you running a signing service or an evidence store.</dd></div>
+      <div><dt>What does cdlock send to TestifySec?</dt>
+      <dd>With <code>attest: "false"</code>, nothing. The CLI makes no network calls. The default, <code>attest: auto</code>, asks the platform whether the repository is enrolled and signs only if it is. The verifier reads evidence only from the store you configure.</dd></div>
+      <div><dt>Is Developer enough for SOC 2?</dt>
+      <dd>No. Developer keeps evidence for 7 days, long enough to gate a deploy but not to show an auditor how your controls ran. A SOC 2 Type II audit looks back over months, so audits need Platform, which keeps evidence with no limit.</dd></div>
+      <div><dt>Do I need Pushgate?</dt>
+      <dd>No. The gate is optional; it can require a Pushgate verdict, a signed CI policy, or both. If you do have Pushgate, cdlock's platform features are included at your Pushgate plan's level.</dd></div>
+    </dl>
+  </div>
+</section>
+
+<section class="section cta-band">
+  <div class="wrap cta-row">
+    <div>
+      <h2>Lock the last mile.</h2>
+      <p class="lede">Start free in one step. Add the platform when you want every deploy signed and on record.</p>
+    </div>
+    <div class="hero-actions">
+      <a class="button button-glow" href="/docs">Get started</a>
+      <a class="button button-outline" href="/">See how it works</a>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-row">
+    <span>cdlock is a TestifySec project · Apache 2.0</span>
+    <nav aria-label="Family"><a href="/pricing">Pricing</a><a href="https://cilock.dev">cilock</a><a href="https://pushgate.dev">Pushgate</a><a href="/docs">Docs</a></nav>
+  </div>
+</footer>
+</body>
+</html>

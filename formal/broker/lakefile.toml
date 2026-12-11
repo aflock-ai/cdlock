@@ -1,6 +1,0 @@
-name = "broker"
-version = "0.1.0"
-defaultTargets = ["Broker"]
-
-[[lean_lib]]
-name = "Broker"

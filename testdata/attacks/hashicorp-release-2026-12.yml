@@ -1,0 +1,23 @@
+# HashiCorp HCSEC-2026-64, 2026-12: a provider published from Actions with
+# release signing keys, signing-service credentials and the registry sync
+# token as repository secrets, readable from any branch.
+# profile: github
+# expect: permissions-broad, secrets-reference
+name: release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: "false"
+      - env:
+          HC_RELEASES_KEY: ${{ secrets.HC_RELEASES_KEY_PROD }}
+          SIGNORE_CLIENT_SECRET: ${{ secrets.SIGNORE_CLIENT_SECRET }}
+          REGISTRY_TOKEN: ${{ secrets.TF_PROVIDER_RELEASE_TERRAFORM_REGISTRY_SYNC_TOKEN }}
+        run: make release
