@@ -682,6 +682,8 @@ def tts(text):
     path = os.path.join(VOICE_DIR, h + ".mp3")
     VOICE_USED.add(h + ".mp3")
     if not os.path.exists(path):
+        if not shutil.which("security"):
+            sys.exit("a narration line changed and has no recording; rebuild locally, where the ElevenLabs key is")
         key = subprocess.run(["security", "find-generic-password", "-s", "elevenlabs-api-key", "-w"],
                              capture_output=True, text=True, check=True).stdout.strip()
         body = json.dumps({"text": say, "model_id": VOICE_MODEL, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "speed": 0.9}}).encode()
@@ -693,9 +695,34 @@ def tts(text):
     return path
 
 
+# Clip lengths and each film's mix inputs are recorded beside the clips, so a
+# rebuild with nothing changed (CI's drift check) needs no ffmpeg, no ffprobe
+# and no ElevenLabs.
+DURATIONS = os.path.join(VOICE_DIR, "durations.json")
+MIXES = os.path.join(VOICE_DIR, "mix.json")
+
+
+def _load(path):
+    try:
+        return json.load(open(path))
+    except FileNotFoundError:
+        return {}
+
+
+def _tool(name):
+    if not shutil.which(name):
+        sys.exit(f"{name} is needed: the narration is out of date. Rebuild locally (python3 -I site/build_examples.py findings.json) and commit site/walkthrough/voice and site/public/narration.")
+    return name
+
+
 def seconds_of(path):
-    return float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", path],
-                                capture_output=True, text=True, check=True).stdout.strip())
+    durs = _load(DURATIONS)
+    key = os.path.basename(path)
+    if key not in durs:
+        durs[key] = float(subprocess.run([_tool("ffprobe"), "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", path],
+                                         capture_output=True, text=True, check=True).stdout.strip())
+        json.dump(durs, open(DURATIONS, "w"), indent=1, sort_keys=True)
+    return durs[key]
 
 
 def voice_plan(slug, label, cap):
@@ -722,8 +749,13 @@ def mix(slug, plan, scenes, total):
             t += secs + 0.25
     filt = ";".join(filters) + ";" + "".join(f"[a{i}]" for i in range(n)) + f"amix=inputs={n}:normalize=0,apad,atrim=0:{total}[out]"
     out = os.path.join(NAR_DIR, slug + ".mp3")
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *inputs, "-filter_complex", filt, "-map", "[out]",
-                    "-ac", "1", "-b:a", "64k", out], check=True)
+    sig = hashlib.sha256(json.dumps([[os.path.basename(x) for x in inputs[1::2]], filt]).encode()).hexdigest()
+    mixes = _load(MIXES)
+    if mixes.get(slug) != sig or not os.path.exists(out):
+        subprocess.run([_tool("ffmpeg"), "-y", "-loglevel", "error", *inputs, "-filter_complex", filt, "-map", "[out]",
+                        "-ac", "1", "-b:a", "64k", out], check=True)
+        mixes[slug] = sig
+        json.dump(mixes, open(MIXES, "w"), indent=1, sort_keys=True)
     return cues
 
 
@@ -871,7 +903,7 @@ def main():
 </section>
 <!-- examples:end -->'''
     for name in os.listdir(VOICE_DIR):  # clips no script speaks any more
-        if name.endswith(".mp3") and name not in VOICE_USED:
+        if name.endswith(".mp3") and name not in VOICE_USED and VOICE_USED:
             os.remove(os.path.join(VOICE_DIR, name))
     page_path = os.path.join(ROOT, "site", "public", "index.html")
     page = open(page_path).read()
