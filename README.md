@@ -29,27 +29,30 @@ Many of the CI/CD attacks of the last two years never touched the code being bui
 | **Trust** | Writes and lints the cloud role's trust policy, and re-reads the live one before every deploy | CI and the deploy job |
 | **Admit** | Admits a pod only by digest, and only if its evidence satisfies the namespace's signed policy | your Kubernetes cluster |
 
-Everything here is open source (Apache-2.0) and runs without TestifySec. The [TestifySec platform](https://cdlock.dev/pricing) is optional: it signs and stores the evidence for you.
+Everything here is open source (Apache-2.0). `cdlock check` and `cdlock trust` make no network calls. Verify, the gate and the in-cluster verifier read evidence from an Archivista: the cluster verifier and `cdlock-verifier verify -archivista URL` take any Archivista, while the Action finds Archivista, and for the gate the signing roots, through a TestifySec platform's discovery document. The [TestifySec platform](https://cdlock.dev/pricing) signs and stores the evidence for you.
 
 ## Try it in two minutes
 
 Check your own deploy workflows locally. The CLI makes no network calls.
 
 ```sh
-go install github.com/aflock-ai/cdlock/cmd/cdlock@latest     # Go 1.27.4 or later
-cdlock check .github/workflows/*.yml
+go install github.com/aflock-ai/cdlock/cmd/cdlock@main     # Go 1.27.4 or later
+cdlock check .github/workflows
 ```
+
+Use `@main` until v0.1.1 is published: the Go module proxy has recorded the older v0.1.0, so `@latest` installs a build whose `check` defaults to the stricter `cdlock` profile.
 
 What it says about [the ECS pipeline from AWS's docs](examples/aws-ecs/github.yml) (real output, first lines):
 
 ```text
-deploy.yml:1: permissions-missing: set top-level permissions; the legacy default token can write to the repository
-deploy.yml:11: checkout-persist-credentials: actions/checkout writes the token into .git/config; set persist-credentials: false (ArtiPACKED)
-deploy.yml:11: deploy-checkout: a deploy job takes a built artifact, not the repository: checked-out code would run beside the credential
-deploy.yml:11: uses-unpinned: actions/checkout@v4 is not pinned to a full commit SHA; tags and branches move
-deploy.yml:13: static-cloud-key: with.aws-access-key-id passes a long-lived cloud key; use OIDC so a stolen value expires in minutes
-deploy.yml:13: static-cloud-key: with.aws-secret-access-key passes a long-lived cloud key; use OIDC so a stolen value expires in minutes
-deploy.yml:13: uses-unpinned: aws-actions/configure-aws-credentials@v4 is not pinned to a full commit SHA; tags and branches move
+$ cdlock check examples/aws-ecs/github.yml
+examples/aws-ecs/github.yml:1: permissions-missing: set top-level permissions; the legacy default token can write to the repository
+examples/aws-ecs/github.yml:13: checkout-persist-credentials: actions/checkout writes the token into .git/config; set persist-credentials: false (ArtiPACKED)
+examples/aws-ecs/github.yml:13: deploy-checkout: a deploy job takes a built artifact, not the repository: checked-out code would run beside the credential
+examples/aws-ecs/github.yml:13: uses-unpinned: actions/checkout@v4 is not pinned to a full commit SHA; tags and branches move
+examples/aws-ecs/github.yml:15: static-cloud-key: with.aws-access-key-id passes a long-lived cloud key; use OIDC so a stolen value expires in minutes
+examples/aws-ecs/github.yml:15: static-cloud-key: with.aws-secret-access-key passes a long-lived cloud key; use OIDC so a stolen value expires in minutes
+examples/aws-ecs/github.yml:15: uses-unpinned: aws-actions/configure-aws-credentials@v4 is not pinned to a full commit SHA; tags and branches move
 ...
 1 file(s), 11 refusal(s)
 ```
@@ -58,7 +61,7 @@ Every example also has a `hardened.yml`: the same deploy rewritten so it passes.
 
 ## Examples: 17 deploy targets
 
-Each directory holds the deploy workflow the way teams write it today (many follow the vendor's own docs or starter workflow) and the hardened version. Tests keep both honest: `github.yml` must produce exactly the refusals listed in its header, and `hardened.yml` must produce none.
+Each directory holds the deploy workflow the way teams write it today (many follow the vendor's own docs or starter workflow) and the hardened version. Tests keep both honest: `github.yml` must produce exactly the refusal codes listed in its header, and `hardened.yml` must produce none.
 
 | Target | Today | Hardened | Refusals today |
 |---|---|---|---|
@@ -84,7 +87,7 @@ Each directory holds the deploy workflow the way teams write it today (many foll
 
 ## Add it to GitHub Actions
 
-> **Release status:** the Action's first release, v0.1.1, is being published. Until it is, run cdlock with the CLI above; the snippets below show the Action's interface. Pin the Action to a full commit SHA.
+> **Release status:** `main` pins release v0.1.1, which is not published yet, so the Action's install step fails until it is. Until then, run cdlock with the CLI above; the snippets below show the Action's interface. Pin the Action to a full commit SHA.
 
 **Check** deploy workflows on every pull request. Refusals appear as annotations on the changed lines.
 
@@ -128,7 +131,7 @@ jobs:
 <details>
 <summary><b>What the policy can require</b></summary>
 
-The policy can require any evidence your CI signs with [cilock](https://cilock.dev). [`e2e/supply_chain_policy.py`](e2e/supply_chain_policy.py) builds one that requires five steps, each signed by your CI's identity: `build`, `push` (the pushed digest), `sbom` (an SPDX document), `vuln` (no critical or high vulnerabilities) and `sast` (a complete scan with no critical or high findings). `push`, `sbom` and `vuln` must have used exactly the `image.tar` that `build` produced. Steps are linked by the commit they were built from: verify seeds the commit (`commit:`, or found from the image's own push collection) and counts only collections that name it. A file artifact (a site bundle, a Terraform plan, a binary) verifies by its sha256 the same way when it is its build step's only product. [`e2e/RESULTS.md`](e2e/RESULTS.md) records the passes and refusals on real evidence.
+The policy can require any evidence your CI signs with [cilock](https://cilock.dev). [`e2e/supply_chain_policy.py`](e2e/supply_chain_policy.py) builds one that requires five steps, each signed by your CI's identity: `build`, `push` (the pushed digest), `sbom` (an SPDX document), `vuln` (no critical or high vulnerabilities) and `sast` (a complete scan with no critical or high findings). `push`, `sbom` and `vuln` must have used exactly the `image.tar` that `build` produced. Steps are linked by the commit they were built from: verify seeds the commit (`commit:`, or found from the image's own push collection) and counts only collections that name it. A file artifact (a site bundle, a Terraform plan, a binary) verifies by its sha256 when it is its build step's only product; it has no push collection, so pass `commit:` for steps linked by commit. [`e2e/RESULTS.md`](e2e/RESULTS.md) records the passes and refusals on real evidence.
 </details>
 
 <details>
@@ -165,7 +168,7 @@ The subject is the commit (`gate-commit`, by default the pull request head or `g
 <details>
 <summary><b>Attestations and the platform</b></summary>
 
-By default (`attest: auto`) the Action asks the TestifySec platform whether the repository is enrolled; if it is, it signs an attestation of the result with keyless signing and stores it. Otherwise it runs unsigned and says how to enroll. `attest: "true"` requires signing; `attest: "false"` turns it off and the Action makes no platform calls. `platform-url` points at a self-hosted platform. See [pricing](https://cdlock.dev/pricing).
+By default (`attest: auto`) the Action asks the TestifySec platform whether the repository is enrolled; if it is, it signs an attestation of the result with keyless signing and stores it. Otherwise it runs unsigned and says how to enroll. `attest: "true"` requires signing; `attest: "false"` turns it off, and then check mode and trust mode with `paths:` make no platform calls. Verify mode and the gate read the platform's discovery document and Archivista whatever `attest` says. `platform-url` points at a self-hosted platform. See [pricing](https://cdlock.dev/pricing).
 </details>
 
 ## In-cluster verifier
@@ -179,7 +182,7 @@ $ kubectl -n prod-api set image deployment/api cdlock-svc=$IMG:v6
 error: failed to patch image update to pod template: admission webhook "verify.cdlock.dev" denied the request: cdlock: localhost:5555/cdlock-svc:v6: image-not-digest: images run by digest (repo@sha256:...); a tag can be moved after verification
 ```
 
-The verifier never calls the Kubernetes API, runs with no service-account token, a read-only root, no capabilities and a static non-root image, refuses to start with an unsigned policy or empty trust roots, and fails closed.
+The verifier never calls the Kubernetes API, runs with no service-account token, a read-only root, no capabilities and a static non-root image, refuses to start with an unsigned policy or trust roots that are not PEM certificates, and fails closed.
 
 ## What check refuses
 
@@ -190,6 +193,7 @@ Every refusal has a stable code and lands on the line that has it. [`testdata/at
 | `trigger-forbidden`, `event-expression`, `run-interpolation` | attacker-controlled text reaching a shell, and privileged pull-request triggers |
 | `uses-unpinned` | actions pinned by tag or branch, which can be moved |
 | `checkout-persist-credentials`, `deploy-checkout`, `deploy-build`, `cache-in-deploy-file` | what a deploy job holds beside its credential |
+| `deploy-no-environment` | a job that deploys with no `environment:`, so no required reviewer gates it |
 | `static-cloud-key`, `secrets-reference` | long-lived cloud keys, and secrets readable outside a deploy job |
 | `permissions-missing`, `permissions-broad` | token permissions wider than the job needs |
 | `terraform-lockfile`, `terraform-upgrade`, `terraform-version-unpinned` | Terraform deploys that install providers the lock file doesn't name |
@@ -197,7 +201,7 @@ Every refusal has a stable code and lands on the line that has it. [`testdata/at
 
 ```text
 cdlock check [-profile github|cdlock] [-format text|json|github] PATH...
-cdlock trust [-environment NAME] [-repo OWNER/NAME] ROLE.json...
+cdlock trust [-environment NAME] [-repo OWNER/NAME] [-skip-non-trust] [-format text|json] ROLE.json...
 cdlock trust generate -repo OWNER/NAME -environment NAME -account ID [-format json|terraform|cloudformation]
 cdlock digest image.tar
 ```
