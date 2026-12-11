@@ -1,21 +1,77 @@
-# The akhileshns/heroku-deploy README (Heroku publishes no deploy action): the account API key in a repository secret, CLI piped from curl, Heroku builds the pushed source.
-# profile: github
-# expect: checkout-persist-credentials, permissions-missing, secrets-reference, uses-unpinned
+# examples/heroku/github.yml, hardened: the deploy that `cdlock check -profile github` passes.
+# The build job builds, signs its evidence and publishes by digest. The deploy
+# job checks out nothing and builds nothing: it verifies the digest against
+# the signed policy, copies exactly those bytes to Heroku's registry and
+# releases that image through the Platform API.
+# Heroku has no OIDC federation, so the credential is an environment secret:
+# an OAuth authorization scoped to this app (heroku authorizations:create),
+# readable only by this job, behind the environment's required reviewer.
+# The build publishes one Docker v2 schema 2 manifest (not an index), the
+# form Heroku's registry accepts; --preserve-digests refuses any copy that
+# would change it.
 name: Deploy
 on:
   push:
-    branches:
-      - main
+    branches: [main]
+permissions:
+  contents: read
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    outputs:
+      digest: ${{ steps.digest.outputs.digest }}
     steps:
-      - uses: actions/checkout@v2
-      - name: Install Heroku CLI
-        run: |
-          curl https://cli-assets.heroku.com/install.sh | sh
-      - uses: akhileshns/heroku-deploy@v3.15.15
+      - id: checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          heroku_api_key: ${{secrets.HEROKU_API_KEY}}
-          heroku_app_name: "YOUR APP's NAME"
-          heroku_email: "YOUR EMAIL"
+          persist-credentials: "false"
+      - id: build
+        name: build and attest
+        uses: aflock-ai/cilock-action@833376bce2d638e8b3b3379d2937158953b27cae
+        with:
+          step: build
+          argv: |
+            make
+            push-image
+      - id: digest
+        run: echo "digest=$(cat out/digest)" >> "$GITHUB_OUTPUT"
+  deploy:
+    needs: [build]
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+      packages: read
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    steps:
+      - id: verify
+        uses: aflock-ai/cdlock@46e9e3a22268f57462fb6f96e11d54f2a8cfab9e
+        with:
+          mode: verify
+          digest: ${{ needs.build.outputs.digest }}
+          policy: ${{ vars.CDLOCK_POLICY }}
+          policy-key: ${{ vars.CDLOCK_POLICY_KEY }}
+          archivista-token: ${{ secrets.CDLOCK_ARCHIVISTA_TOKEN }}
+      - id: deploy
+        name: copy the verified digest to Heroku and release its image id
+        env:
+          DIGEST: ${{ needs.build.outputs.digest }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          HEROKU_API_KEY: ${{ secrets.HEROKU_API_KEY }}
+        run: |
+          skopeo copy --preserve-digests \
+            --src-creds "$GITHUB_ACTOR:$GHCR_TOKEN" --dest-creds "_:$HEROKU_API_KEY" \
+            "docker://ghcr.io/example/app@$DIGEST" "docker://registry.heroku.com/example-app/web:latest"
+          image_id=$(skopeo inspect --raw --creds "_:$HEROKU_API_KEY" \
+            "docker://registry.heroku.com/example-app/web@$DIGEST" | jq -er .config.digest)
+          curl --fail-with-body -sS -X PATCH https://api.heroku.com/apps/example-app/formation \
+            -H "Authorization: Bearer $HEROKU_API_KEY" \
+            -H "Accept: application/vnd.heroku+json; version=3.docker-releases" \
+            -H "Content-Type: application/json" \
+            -d "{\"updates\":[{\"type\":\"web\",\"docker_image\":\"$image_id\"}]}"

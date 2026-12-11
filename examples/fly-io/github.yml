@@ -1,19 +1,78 @@
-# The Fly.io continuous-deployment guide: a never-expiring deploy token in a repository secret, flyctl from a branch-pinned action, Fly builds the checked-out source.
-# profile: github
-# expect: checkout-persist-credentials, permissions-missing, secrets-reference, uses-unpinned
+# examples/fly-io/github.yml, hardened: the deploy that `cdlock check -profile github` passes.
+# The build job builds, signs its evidence and publishes by digest. The deploy
+# job checks out nothing and builds nothing: it verifies the digest against
+# the signed policy, copies exactly those bytes to Fly's registry and points
+# each Machine at that digest through the Machines API.
+# flyctl is not on the runner and installing it would run unverified code
+# beside the token, so this uses skopeo (preinstalled) and curl. Fly has no
+# OIDC federation for GitHub, so the credential is an environment secret: a
+# deploy token for this one app with a short expiry
+# (fly tokens create deploy --expiry 168h), behind a required reviewer.
 name: Fly Deploy
 on:
   push:
-    branches:
-      - main
+    branches: [main]
+permissions:
+  contents: read
 jobs:
-  deploy:
-    name: Deploy app
+  build:
     runs-on: ubuntu-latest
-    concurrency: deploy-group
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    outputs:
+      digest: ${{ steps.digest.outputs.digest }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: superfly/flyctl-actions/setup-flyctl@master
-      - run: flyctl deploy --remote-only
+      - id: checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: "false"
+      - id: build
+        name: build and attest
+        uses: aflock-ai/cilock-action@833376bce2d638e8b3b3379d2937158953b27cae
+        with:
+          step: build
+          argv: |
+            make
+            push-image
+      - id: digest
+        run: echo "digest=$(cat out/digest)" >> "$GITHUB_OUTPUT"
+  deploy:
+    needs: [build]
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+      packages: read
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    steps:
+      - id: verify
+        uses: aflock-ai/cdlock@46e9e3a22268f57462fb6f96e11d54f2a8cfab9e
+        with:
+          mode: verify
+          digest: ${{ needs.build.outputs.digest }}
+          policy: ${{ vars.CDLOCK_POLICY }}
+          policy-key: ${{ vars.CDLOCK_POLICY_KEY }}
+          archivista-token: ${{ secrets.CDLOCK_ARCHIVISTA_TOKEN }}
+      - id: deploy
+        name: copy the verified digest to Fly and roll each Machine onto it
         env:
+          DIGEST: ${{ needs.build.outputs.digest }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           FLY_API_TOKEN: ${{ secrets.FLY_API_TOKEN }}
+        run: |
+          skopeo copy --preserve-digests \
+            --src-creds "$GITHUB_ACTOR:$GHCR_TOKEN" --dest-creds "x:$FLY_API_TOKEN" \
+            "docker://ghcr.io/example/app@$DIGEST" "docker://registry.fly.io/example-app:deploy-${DIGEST#sha256:}"
+          api=https://api.machines.dev/v1/apps/example-app/machines
+          for id in $(curl --fail-with-body -sS -H "Authorization: Bearer $FLY_API_TOKEN" "$api" | jq -r '.[].id'); do
+            config=$(curl --fail-with-body -sS -H "Authorization: Bearer $FLY_API_TOKEN" "$api/$id" \
+              | jq --arg img "registry.fly.io/example-app@$DIGEST" '{config: (.config | .image = $img)}')
+            iid=$(curl --fail-with-body -sS -X POST -H "Authorization: Bearer $FLY_API_TOKEN" \
+              -H "Content-Type: application/json" -d "$config" "$api/$id" | jq -r .instance_id)
+            curl --fail-with-body -sS -H "Authorization: Bearer $FLY_API_TOKEN" \
+              "$api/$id/wait?instance_id=$iid&state=started&timeout=60"
+          done
