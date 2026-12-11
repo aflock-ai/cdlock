@@ -1,13 +1,34 @@
 name: release
+# A push of a listed release tag builds, attests, verifies and publishes one release.
+#
+#   build    rebuilds every binary from the tag inside `cilock run`, which
+#            signs two envelopes keyless with this workflow's GitHub identity
+#            (platform Fulcio + TSA, stored in Archivista):
+#              source-git  the commit and the release tag at it
+#              build       scripts/release.sh verify, which refuses any sha256
+#                          that differs from shim/release.json, and the
+#                          binaries it produced
+#            then checks every binary with `cilock verify` against the signed
+#            release policy in release/, the same command a user runs.
+#   publish  holds contents: write, builds nothing, and uploads only files
+#            whose sha256 the build job reported.
+#
+# The policy admits only this file, in this repository, run by a tag push on a
+# GitHub-hosted runner (release/make-policy.py). Tags are listed literally
+# (cdlock's own push-glob rule): a release is authorized by the reviewed commit
+# that adds its tag here, and the repository's tag ruleset limits who can push
+# a v* tag at all.
 on:
   push:
-    tags: [v0.1.0]
+    tags: [v0.1.1-rc.1, v0.1.1]
 permissions:
   contents: read
+env:
+  PLATFORM_URL: https://platform.testifysec.com
+  CILOCK_VERSION: 4.15.0
+  CILOCK_SHA256: b53093d99260c48821fb841ffac2506db9048b5ae2e32d692e3e89ff42016d94
 jobs:
   build:
-    # Holds no credential: rebuilds from the tag, and refuses any binary whose
-    # sha256 differs from what shim/release.json pinned before tagging.
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -24,17 +45,79 @@ jobs:
         with:
           go-version-file: go.mod
           cache: "false"
-      - id: rebuild
-        name: rebuild, refuse any sha256 that differs from the pin, attest
-        uses: aflock-ai/cilock-action@833376bce2d638e8b3b3379d2937158953b27cae
+      - id: tag
+        name: the tag names the pinned version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version=$(jq -r .version shim/release.json)
+          case "$TAG" in
+            "$version"|"$version"-rc.*) echo "releasing $TAG from pinned $version" ;;
+            *) echo "::error::tag $TAG does not match shim/release.json version $version"; exit 1 ;;
+          esac
+      - id: trust
+        name: the platform still serves the committed trust roots
+        run: python3 -I release/make-policy.py check
+      - id: cilock
+        name: install cilock ${{ env.CILOCK_VERSION }} (sha256 pinned)
+        run: |
+          archive="cilock-${CILOCK_VERSION}-linux-amd64.tar.gz"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/$archive" "https://cilock.dev/dl/v${CILOCK_VERSION}/$archive"
+          echo "${CILOCK_SHA256}  $RUNNER_TEMP/$archive" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/bin"
+          tar -xzf "$RUNNER_TEMP/$archive" --no-same-owner -C "$RUNNER_TEMP/bin" cilock
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - id: attest
+        name: attest source and build (keyless, platform Fulcio)
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          att="$RUNNER_TEMP/att"; build="$RUNNER_TEMP/build"
+          mkdir -p "$att" "$build"
+          cilock login --workflow-identity --platform-url "$PLATFORM_URL"
+          cilock run --step source-git \
+            --workingdir "$GITHUB_WORKSPACE" \
+            --platform-url "$PLATFORM_URL" \
+            --enable-archivista --archivista-server "$PLATFORM_URL/archivista" \
+            --outfile "$att/cdlock-$TAG.source-git.att.json" \
+            --attestations git,github,github-action \
+            -- /bin/true
+          # The build writes into an empty directory outside the checkout, so
+          # its products are exactly the release binaries.
+          cilock run --step build \
+            --workingdir "$build" \
+            --platform-url "$PLATFORM_URL" \
+            --enable-archivista --archivista-server "$PLATFORM_URL/archivista" \
+            --outfile "$att/cdlock-$TAG.build.att.json" \
+            --attestations github \
+            --attestor-product-include-glob "$build/**" \
+            -- env CDLOCK_DIST="$build" "$GITHUB_WORKSPACE/scripts/release.sh" verify
+          mkdir -p dist
+          cp "$build"/cdlock* dist/
+          cp "$att"/* dist/
+          cp release/fulcio-roots.pem release/tsa-chain.pem dist/
+          ls -l dist
+      - id: evidence
+        # Before the verify gate, so a run refused there still leaves its
+        # evidence to inspect. publish takes only the dist artifact below.
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          step: release-build
-          argv: |
-            scripts/release.sh
-            verify
-          product-include-glob: "dist/*"
+          name: evidence
+          path: dist/
+          if-no-files-found: error
+      - id: verify
+        name: every binary verifies against the signed release policy
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          test -s release/release-policy.json || { echo "::error::release/release-policy.json is not signed yet (RELEASING.md, sign the policy)"; exit 1; }
+          cp release/release-policy.json dist/
+          scripts/verify-release.sh dist "$TAG" "$(git rev-parse HEAD)"
       - id: sums
-        run: echo "sums=$(cd dist && sha256sum -- * | base64 -w0)" >> "$GITHUB_OUTPUT"
+        run: |
+          (cd dist && sha256sum -- * > ../SHA256SUMS) && mv SHA256SUMS dist/
+          echo "sums=$(base64 -w0 < dist/SHA256SUMS)" >> "$GITHUB_OUTPUT"
       - id: upload
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
@@ -64,6 +147,11 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           cd dist
-          printf '%s' "$SUMS" | base64 -d | sha256sum -c -
-          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --title "cdlock $TAG" \
-            --notes "Assets reproduce the sha256 pinned in shim/release.json at this tag." -- *
+          printf '%s' "$SUMS" | base64 -d > SHA256SUMS.expected
+          cmp SHA256SUMS SHA256SUMS.expected
+          sha256sum -c SHA256SUMS
+          rm SHA256SUMS.expected
+          pre=""
+          case "$TAG" in *-rc.*) pre="--prerelease" ;; esac
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag $pre --title "cdlock $TAG" \
+            --notes "Every binary reproduces the sha256 pinned in shim/release.json at this tag, and verifies against release-policy.json. To check one yourself: https://github.com/aflock-ai/cdlock/blob/main/RELEASING.md#verify-a-release" -- *

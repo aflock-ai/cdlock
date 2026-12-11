@@ -42,6 +42,8 @@ cdlock check .github/workflows
 
 Use `@main` until v0.1.1 is published: the Go module proxy has recorded the older v0.1.0, so `@latest` installs a build whose `check` defaults to the stricter `cdlock` profile.
 
+Release binaries are reproducible and signed: each one ships with build and source attestations and a signed release policy, so `cilock verify` can tell you it came from this repository's release workflow at the tagged commit. [RELEASING.md](RELEASING.md#verify-a-release) has the commands.
+
 What it says about [the ECS pipeline from AWS's docs](examples/aws-ecs/github.yml) (real output, first lines):
 
 ```text
