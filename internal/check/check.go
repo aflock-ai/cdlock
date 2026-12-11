@@ -297,6 +297,9 @@ func (c *checker) deployOrder(j *workflow.Job) {
 func (c *checker) step(j *workflow.Job, s *workflow.Step, i int, earlier map[string]bool) {
 	deployFile := c.w.IsDeployFile()
 	switch {
+	case s.ID == "" && c.profile == GitHub:
+		// Ids name policy steps; the github profile never transposes, and
+		// most existing workflows have none.
 	case s.ID == "":
 		c.refuse(s.Line, "step-id-missing", "step %d of job %s needs an id; policy step names are built from it", i+1, j.ID)
 	case !idRe.MatchString(s.ID):

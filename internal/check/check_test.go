@@ -107,3 +107,16 @@ func TestExamples(t *testing.T) {
 		t.Fatalf("found %d examples, want at least 10", n)
 	}
 }
+
+// The github profile lints existing workflows, which rarely give steps ids;
+// only the cdlock profile, which transposes, requires them.
+func TestStepIDOnlyRequiredByCdlockProfile(t *testing.T) {
+	src := []byte("on:\n  push:\n    branches: [main]\npermissions:\n  contents: read\njobs:\n  b:\n    runs-on: ubuntu-latest\n    steps:\n      - run: make\n")
+	if fs := run("x.yml", src, GitHub); len(fs) != 0 {
+		t.Fatalf("github profile refused a step without an id: %v", fs)
+	}
+	src = []byte("on:\n  push:\n    branches: [main]\npermissions: {}\njobs:\n  b:\n    runs-on: cdlock/hermetic\n    steps:\n      - run: make\n")
+	if got := diag.Codes(run("x.yml", src, Cdlock)); !reflect.DeepEqual(got, []string{"step-id-missing"}) {
+		t.Fatalf("cdlock profile codes = %v, want [step-id-missing]", got)
+	}
+}

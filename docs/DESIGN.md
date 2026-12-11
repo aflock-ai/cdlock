@@ -157,7 +157,7 @@ The unit a human approves and a broker honors is a **deploy intent**:
 }
 ```
 
-An approval is a passkey-backed signature over the intent's digest (`cilock attest --human`), never a button on a run page. The environment policy states the quorum, for example 2 of the release group with approver ≠ commit author ≠ run triggerer. That closes the gap in GitHub's "prevent self-review", which blocks only the triggerer. Intents and approvals go to Archivista, which makes a deploy with no intent on record detectable.
+An approval is a passkey-backed signature over the intent's digest (the platform's passkey step-up signing), never a button on a run page. The environment policy states the quorum, for example 2 of the release group with approver ≠ commit author ≠ run triggerer. That closes the gap in GitHub's "prevent self-review", which blocks only the triggerer. Intents and approvals go to Archivista, which makes a deploy with no intent on record detectable.
 
 ### 4.3 The broker: credentials never enter the job
 
@@ -292,7 +292,7 @@ How to read it: for "fresh malicious dependency" the S marks are against **crede
 | Broker | platform OIDC `federation-token` (5 min, exact audience, proof of possession), CF broker rules bound to an exact SPIFFE ID |
 | Exact-claim workflow identity | Pushgate workflow principals (no wildcards, `pull_request_target` never allowed) |
 | Signed policy distribution | Pushgate policy TUF (human threshold `targets`) |
-| Human approval signature | `cilock attest --human`, passkey step-up ceremonies |
+| Human approval signature | passkey step-up ceremonies |
 | Workflow model for proofs | `formal/ci-workflow` (fail-closed `${{ }}` extraction) |
 | Invariants already enforced by tests | W1 (no caller input in `run:`), W2 (credentialed job runs no PR code), W3 (CAS ref writes), W9 (errors refuse) |
 

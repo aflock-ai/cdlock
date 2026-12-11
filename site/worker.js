@@ -1,8 +1,7 @@
 // cdlock.dev: one explainer page. /docs and every other path forward to the
 // TestifySec docs. No cookies, no analytics, no third-party requests.
 const DOCS_HOME = "https://www.testifysec.com/docs/";
-// Switched to the cdlock section once it is live on the docs site.
-const DOCS_CDLOCK = DOCS_HOME;
+const DOCS_CDLOCK = "https://www.testifysec.com/docs/cdlock/";
 
 const ASSETS = new Set(["/", "/index.html", "/style.css", "/app.js", "/favicon.svg",
   "/fonts/dm-sans-latin-wght-normal.woff2", "/fonts/dm-mono-latin-400-normal.woff2", "/fonts/dm-mono-latin-500-normal.woff2"]);

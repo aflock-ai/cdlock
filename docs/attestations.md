@@ -30,7 +30,7 @@ The argv is `bash --noprofile --norc -eo pipefail -c <script>` (or `sh -e -c <sc
 
 ## deploy-intent/v0.1
 
-Signed by each approver (passkey-backed, `cilock attest --human`), one envelope per approver; the policy's approve step requires `threshold` distinct functionaries.
+Signed by each approver (passkey-backed, through the platform's step-up signing), one envelope per approver; the policy's approve step requires `threshold` distinct functionaries.
 
 ```json
 {

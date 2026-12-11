@@ -42,7 +42,7 @@ Already on plain GitHub Actions? `profile: github` lints the deploy workflows yo
 ```yaml
       - uses: aflock-ai/cdlock@<commit>
         with:
-          paths: .github/workflows
+          paths: .github/workflows/deploy.yml   # your deploy workflows, not the one running cdlock
           profile: github
 ```
 
@@ -141,7 +141,7 @@ Removing capability lands freely. Approver lists and thresholds come only from t
 
 `cdlock-verifier` admits a workload only if every container image is pinned by digest and that digest satisfies the signed cdlock policy of the namespace's environment, with evidence read from Archivista. It runs as a ValidatingAdmissionWebhook (`deploy/kubernetes/cdlock-verifier.yaml`) or behind Kyverno (`deploy/kyverno/clusterpolicy.yaml`, using Kyverno's service `apiCall`). Label a namespace `cdlock.dev/enforce=true` to enforce it.
 
-The subject is the image digest. `cdlock/oci-publish` computes it from the OCI layout tarball and records it; `cdlock/render` writes `repo@sha256:...` into the manifests; `cdlock digest image.tar` prints it so anyone can check. Under cilock, `docker push` and `crane push` record the pushed digest automatically. `docs/attestations.md` lists which step records which subject.
+The subject is the image digest. `cdlock/oci-publish` computes it from the OCI layout tarball and records it; `cdlock/render` writes `repo@sha256:...` into the manifests; `cdlock digest image.tar` prints it so anyone can check. `docs/attestations.md` lists which step records which subject.
 
 The verifier never calls the Kubernetes API, runs with no service-account token, a read-only root, no capabilities and a static non-root image, refuses to start with an unsigned policy or empty trust roots, and fails closed.
 
