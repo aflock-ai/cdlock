@@ -41,10 +41,10 @@ esac
 
 asset="cdlock_${os}_${arch}"
 case "$asset" in
-  cdlock_darwin_amd64) want="c25541bda396c498b96c8488b4f1b1c0af9fb8551f4b1371e1b7c57aec36b9de" ;;
-  cdlock_darwin_arm64) want="7b347ae964799d01c40a0c16bbbdc0917bb822072f0faeff455515382753093d" ;;
-  cdlock_linux_amd64) want="070d8359e264adac4087b749006a07d4f87d4817ff7f01242c0499386d5b1f41" ;;
-  cdlock_linux_arm64) want="a4498497409704446c3279627e12cf343c5d0df24f14c364588bd1a00e8eb24b" ;;
+  cdlock_darwin_amd64) want="3e2fa7243917c6e2edbe0d827eba01cf204f0c0aeae19968274dacc6e068780b" ;;
+  cdlock_darwin_arm64) want="3ba229728b5ba7a883ef69c779ac2f8461c27719863203575d97f9f5d19654fa" ;;
+  cdlock_linux_amd64) want="c4747996daaf0cc029b25006ece00e36e00eb4b87996b130dfde5beab6bae0a9" ;;
+  cdlock_linux_arm64) want="eb333e134856e85e350db356af29f5b2627602018bfdf4ec6c980777e991c5ad" ;;
   *) fail "no pinned build for $asset" ;;
 esac
 

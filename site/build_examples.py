@@ -819,6 +819,7 @@ SOURCES = {
     "ghostaction-2025-09": "https://blog.gitguardian.com/ghostaction-campaign-3-325-secrets-stolen/",
     "hashicorp-branch-2026-12": "https://discuss.hashicorp.com/t/hcsec-2026-64-security-update-regarding-hashicorp-ci-systems-updated-december-9-2026/78844",
     "hashicorp-release-2026-12": "https://www.aikido.dev/blog/stolen-hashicorp-release-keys-users-at-risk",
+    "shai-hulud-runner-2025-11": "https://www.wiz.io/blog/shai-hulud-2-0-ongoing-supply-chain-attack",
     "terraform-unlocked": "https://discuss.hashicorp.com/t/hcsec-2026-64-security-update-regarding-hashicorp-ci-systems-updated-december-9-2026/78844",
 }
 

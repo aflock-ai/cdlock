@@ -442,7 +442,7 @@ jobs:
 
 Shai-Hulud v2, 2025-11: infected hosts registered as self-hosted runners. A cdlock deploy job never runs on a host label and never runs repo code.
 
-Source: no public write-up is linked here yet; the fixture records the pattern.
+Source: https://www.wiz.io/blog/shai-hulud-2-0-ongoing-supply-chain-attack
 
 Reproduce it (from a clone of https://github.com/aflock-ai/cdlock):
 
@@ -685,14 +685,18 @@ url: "https://cdlock.dev/pricing"
 
 # cdlock pricing
 
-The GitHub Action, the CLI and the in-cluster verifier are open source and
-complete on their own. The TestifySec platform provides the attestations:
+The GitHub Action, the CLI and the in-cluster verifier are open source. Check
+and trust need no account, and the CLI and cluster verifiers read any
+Archivista you run. The Action's verify mode and the gate read the TestifySec
+platform. The TestifySec platform provides the attestations:
 signed, stored evidence for every check, build and deploy.
 
-- **Community**: $0, Apache-2.0. The Action (check, verify, trust, gate), the
+- **Community**: $0, Apache-2.0. The Action (check, verify, trust, gate; installs
+  from v0.1.1), the
   `cdlock` CLI including `trust generate`, `cdlock-verifier` (admission
   webhook or behind Kyverno), every refusal code, the incident suite and the
-  examples. Your own keys and evidence store, kept as long as you keep it.
+  examples. The CLI and cluster verifiers with your own keys and Archivista,
+  kept as long as you keep it.
 - **Developer**: from $8.99 per developer per month, billed monthly. Every
   cdlock check signed and stored automatically once the repository is
   enrolled; keyless signing; hosted evidence that verify and the cluster
@@ -700,8 +704,7 @@ signed, stored evidence for every check, build and deploy.
   audit trail.
 - **Platform**: $59 per user per month, billed annually. Unlimited evidence
   retention for SOC 2 and other audits; policies approved by named people;
-  the known-malicious package and CISA KEV gate; commit-to-production
-  tracking; compliance mapping and read-only auditor seats.
+  the known-malicious package and CISA KEV gate; compliance mapping and read-only auditor seats.
 - **Enterprise**: custom. Self-hosted platform or single-host appliance,
   air-gapped deployments, your key management and evidence storage, premium
   support with SLAs.
@@ -2184,12 +2187,11 @@ url: "https://cdlock.dev/#examples"
 
 Today's workflow: GitHub's App Service container starter workflow (actions/starter-workflows deployments/azure-container-webapp.yml): a publish profile in a secret, deploy action by tag.
 
-`cdlock check -profile github` gives it 5 refusals:
+`cdlock check -profile github` gives it 4 refusals:
 
 - line 15, `checkout-persist-credentials`: actions/checkout writes the token into .git/config; set persist-credentials: false (ArtiPACKED)
 - line 15, `uses-unpinned`: actions/checkout@v4 is not pinned to a full commit SHA; tags and branches move
 - line 18, `event-expression`: github.actor can carry attacker-controlled text
-- line 33, `permissions-broad`: permission contents:none is broader than this job
 - line 43, `uses-unpinned`: azure/webapps-deploy@v2 is not pinned to a full commit SHA; tags and branches move
 
 ## The workflow today
