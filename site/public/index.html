@@ -258,7 +258,7 @@
         <span class="step-n" aria-hidden="true">04</span>
         <span class="eyebrow">In your cluster</span>
         <h3>Admit only what the policy allows.</h3>
-        <p><code>cdlock-verifier</code> admits a workload only when every image is pinned by digest and that digest's evidence satisfies the namespace's signed policy. Run it as an admission webhook, or let Kyverno call it.</p>
+        <p><code>cdlock-verifier</code> admits a workload only when every image is pinned by digest and that digest's evidence satisfies the namespace's signed policy. Run it as an admission webhook, or let Kyverno 1.19 or earlier call it.</p>
         <ul class="facts">
           <li>Needs no Kubernetes API access</li>
           <li>Fails closed; TLS 1.3 with certificate reload</li>
@@ -270,7 +270,7 @@
           <div class="terminal-top"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span>a tag slipped past review</span><span class="sample-tag">admit</span></div>
           <div class="terminal-body wrap-lines">
             <p class="t-line"><span class="prompt">$</span>kubectl apply -f api.yaml</p>
-            <p class="t-line t-red">Error from server (Forbidden): error when creating "api.yaml": admission webhook "verify.cdlock.dev" denied the request: cdlock: ghcr.io/acme/api:1.4.2: image-not-digest: images run by digest (repo@sha256:...); a tag can be moved after verification</p>
+            <p class="t-line t-red">Error from server: error when creating "api.yaml": admission webhook "verify.cdlock.dev" denied the request: cdlock: ghcr.io/acme/api:1.4.2: image-not-digest: images run by digest (repo@sha256:...); a tag can be moved after verification</p>
           </div>
         </div>
         <div class="sample-terminal code-card reveal" role="region" aria-label="Kyverno policy calling cdlock-verifier">

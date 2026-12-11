@@ -16,7 +16,10 @@ import (
 	"github.com/aflock-ai/cdlock/internal/rookeryverify"
 )
 
-var digestArgRe = regexp.MustCompile(`(?:^|@)sha256:([0-9a-f]{64})$`)
+var (
+	digestArgRe = regexp.MustCompile(`(?:^|@)sha256:([0-9a-f]{64})$`)
+	commitArgRe = regexp.MustCompile(`^[0-9a-f]{40}$`)
+)
 
 // parseDigest accepts sha256:<hex> or repo@sha256:<hex> and returns the hex.
 func parseDigest(s string) (string, error) {
@@ -70,6 +73,7 @@ func runVerify(args []string) int {
 	digest := fl.String("digest", "", "artifact digest: sha256:<hex> or repo@sha256:<hex>")
 	platform := fl.String("platform-url", "https://platform.testifysec.com", "platform whose discovery document names Archivista")
 	archivista := fl.String("archivista", "", "Archivista URL; overrides discovery")
+	commit := fl.String("commit", "", "40-hex commit the artifact was built from; seeds steps linked by commit (build, scans, tests) and binds every collection to it")
 	var keys multi
 	fl.Var(&keys, "policy-key", "PEM public key the policy must be signed with (repeatable)")
 	if err := fl.Parse(args); err != nil {
@@ -87,6 +91,9 @@ func runVerify(args []string) int {
 	hex, err := parseDigest(*digest)
 	if err != nil {
 		return fail(2, "%v", err)
+	}
+	if *commit != "" && !commitArgRe.MatchString(*commit) {
+		return fail(2, "commit %q is not a 40-hex commit id", *commit)
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
@@ -107,7 +114,13 @@ func runVerify(args []string) int {
 	if err != nil {
 		return fail(2, "loading the policy: %v", err)
 	}
-	if err := v.Verify(ctx, "deploy", hex); err != nil {
+	verify := func() error {
+		if *commit == "" {
+			return v.Verify(ctx, "deploy", hex) // finds the commit from the image's push collection
+		}
+		return v.VerifyCommit(ctx, "deploy", hex, *commit)
+	}
+	if err := verify(); err != nil {
 		return fail(1, "sha256:%s does not satisfy the signed policy: %v", hex, err)
 	}
 	fmt.Printf("cdlock verify: sha256:%s satisfies the signed policy\n", hex)

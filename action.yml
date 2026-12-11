@@ -33,6 +33,12 @@ inputs:
   digest:
     description: "verify mode: the artifact to deploy, as sha256:<hex> or repo@sha256:<hex>."
     default: ""
+  commit:
+    description: >-
+      verify mode: the commit the artifact was built from. Seeds policy steps
+      linked by commit (build, scans, tests) and binds every collection to it.
+      Empty: found from the artifact's own push collection.
+    default: ""
   policy-key:
     description: "verify mode: PEM public key the signed policy must verify under: the PEM itself (for example from an organization variable) or a path."
     default: ""
@@ -166,6 +172,7 @@ runs:
         CDLOCK_REPORT: ${{ steps.paths.outputs.report }}
         CDLOCK_MODE: ${{ inputs.mode }}
         CDLOCK_DIGEST: ${{ inputs.digest }}
+        CDLOCK_COMMIT: ${{ inputs.commit }}
         CDLOCK_POLICY_KEY: ${{ inputs.policy-key }}
         CDLOCK_PLATFORM_URL: ${{ inputs.platform-url }}
         CDLOCK_ARCHIVISTA_TOKEN: ${{ inputs.archivista-token }}
@@ -193,6 +200,7 @@ runs:
         CDLOCK_REPORT: ${{ steps.paths.outputs.report }}
         CDLOCK_MODE: ${{ inputs.mode }}
         CDLOCK_DIGEST: ${{ inputs.digest }}
+        CDLOCK_COMMIT: ${{ inputs.commit }}
         CDLOCK_POLICY_KEY: ${{ inputs.policy-key }}
         CDLOCK_PLATFORM_URL: ${{ inputs.platform-url }}
         CDLOCK_ARCHIVISTA_TOKEN: ${{ inputs.archivista-token }}

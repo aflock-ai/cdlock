@@ -181,9 +181,9 @@ Removing capability lands freely. Approver lists and thresholds come only from t
 
 ## In-cluster verifier
 
-`cdlock-verifier` admits a workload only if every container image is pinned by digest and that digest satisfies the signed cdlock policy of the namespace's environment, with evidence read from Archivista. It runs as a ValidatingAdmissionWebhook (`deploy/kubernetes/cdlock-verifier.yaml`) or behind Kyverno (`deploy/kyverno/clusterpolicy.yaml`, using Kyverno's service `apiCall`). Label a namespace `cdlock.dev/enforce=true` to enforce it.
+`cdlock-verifier` admits a workload only if every container image is pinned by digest and that digest satisfies the signed cdlock policy of the namespace's environment, with evidence read from Archivista. It runs as a ValidatingAdmissionWebhook (`deploy/kubernetes/cdlock-verifier.yaml`) or, on Kyverno 1.19 and earlier, behind Kyverno (`deploy/kyverno/clusterpolicy.yaml`, using Kyverno's service `apiCall`). Kyverno 1.20 no longer runs ClusterPolicy, and its CEL `http.Client(caBundle)` fails in 1.19.2 and 1.20.0, so on 1.20 use the webhook. Label a namespace `cdlock.dev/enforce=true` to enforce it.
 
-The subject is the image digest. `cdlock/oci-publish` computes it from the OCI layout tarball and records it; `cdlock/render` writes `repo@sha256:...` into the manifests; `cdlock digest image.tar` prints it so anyone can check. `docs/attestations.md` lists which step records which subject.
+The subject is the image digest. A policy whose steps are linked by commit (build, scans, tests) also needs the commit as a search seed, because the policy engine searches only the seeds it is given: the verifier finds it from the image's own push collection (a hardened git attestation beside the registry digest) and binds every collection it counts to that commit. Verify mode takes `commit:` to set it explicitly. `cdlock/oci-publish` computes it from the OCI layout tarball and records it; `cdlock/render` writes `repo@sha256:...` into the manifests; `cdlock digest image.tar` prints it so anyone can check. `docs/attestations.md` lists which step records which subject.
 
 The verifier never calls the Kubernetes API, runs with no service-account token, a read-only root, no capabilities and a static non-root image, refuses to start with an unsigned policy or empty trust roots, and fails closed.
 

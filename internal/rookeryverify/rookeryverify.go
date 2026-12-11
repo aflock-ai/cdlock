@@ -34,6 +34,7 @@ type Verifier struct {
 	policies  map[string]dsse.Envelope
 	verifiers []cryptoutil.Verifier
 	source    source.Sourcer
+	client    *archivista.Client // for finding the commit an image was built from; nil when the source is injected
 	timeout   time.Duration
 }
 
@@ -89,24 +90,59 @@ func New(cfg admit.Config, src source.Sourcer) (*Verifier, error) {
 				return strings.TrimSpace(string(b)), err
 			}))
 		}
-		v.source = source.NewArchivistaSource(archivista.New(cfg.Archivista, opts...))
+		v.client = archivista.New(cfg.Archivista, opts...)
+		v.source = source.NewArchivistaSource(v.client)
 	}
 	return v, nil
 }
 
-// Verify checks digest (hex sha256) against the named policy.
+// Verify checks digest (hex sha256) against the named policy. Admission
+// knows only the image, so the commit it was built from is found from the
+// image's own push collection and seeded too (see VerifyCommit); the image
+// passes if it satisfies the policy for any such commit.
 func (v *Verifier) Verify(ctx context.Context, policy, digest string) error {
+	if v.client == nil {
+		return v.VerifyCommit(ctx, policy, digest, "")
+	}
+	dctx, cancel := context.WithTimeout(ctx, v.timeout)
+	commits, err := discoverCommits(dctx, v.client, digest)
+	cancel()
+	if err != nil || len(commits) == 0 {
+		return v.VerifyCommit(ctx, policy, digest, "")
+	}
+	var errs []string
+	for _, c := range commits {
+		err := v.VerifyCommit(ctx, policy, digest, c)
+		if err == nil {
+			return nil
+		}
+		errs = append(errs, fmt.Sprintf("commit %s: %v", c[:12], err))
+	}
+	return fmt.Errorf("%s", strings.Join(errs, "; "))
+}
+
+// VerifyCommit checks digest against the named policy, also seeding the
+// commit the artifact was built from. rookery searches only the seeds the
+// caller gives (it never follows a collection's back-references), so a
+// policy whose steps are linked by commit (build, scans, tests) needs the
+// commit as a seed. Commit binding then counts a collection only if its git
+// attestation names exactly that commit, so passing a different commit makes
+// the artifact's own collections stop counting.
+func (v *Verifier) VerifyCommit(ctx context.Context, policy, digest, commit string) error {
 	env, ok := v.policies[policy]
 	if !ok {
 		return fmt.Errorf("policy %s is not loaded", policy)
 	}
 	ctx, cancel := context.WithTimeout(ctx, v.timeout)
 	defer cancel()
-	subject := cryptoutil.DigestSet{cryptoutil.DigestValue{Hash: crypto.SHA256}: digest}
-	res, err := workflow.Verify(ctx, env, v.verifiers,
-		workflow.VerifyWithSubjectDigests([]cryptoutil.DigestSet{subject}),
-		workflow.VerifyWithCollectionSource(v.source),
-	)
+	seeds := []cryptoutil.DigestSet{{cryptoutil.DigestValue{Hash: crypto.SHA256}: digest}}
+	opts := []workflow.VerifyOption{workflow.VerifyWithCollectionSource(v.source)}
+	if commit != "" {
+		seeds = append(seeds, cryptoutil.DigestSet{cryptoutil.DigestValue{Hash: crypto.SHA1}: commit})
+		opts = append(opts, workflow.VerifyWithCommitBinding(commit))
+	}
+	opts = append(opts, workflow.VerifyWithSubjectDigests(seeds))
+	res, err := workflow.Verify(ctx, env, v.verifiers, opts...)
 	if err != nil {
 		return err
 	}

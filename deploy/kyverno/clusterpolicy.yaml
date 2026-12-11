@@ -3,8 +3,11 @@
 # denies unless cdlock answers allowed: true. Kyverno's autogen applies the rule
 # to Deployments, StatefulSets, DaemonSets, Jobs and CronJobs.
 #
-# Works on Kyverno 1.10 through 1.18 (ClusterPolicy is deprecated but served in
-# 1.18). Paste the cert-manager CA of cdlock-verifier into caBundle:
+# Works on Kyverno 1.10 through 1.19 (tested in k3s on Kyverno 1.19.2: a built
+# image by digest is admitted; a tag and an unbuilt digest are refused). Kyverno
+# 1.20 no longer creates or runs ClusterPolicy; use cdlock's own admission
+# webhook (deploy/kubernetes) there. Paste the cert-manager CA of
+# cdlock-verifier into caBundle:
 #   kubectl -n cdlock-system get secret cdlock-verifier-tls -o jsonpath='{.data.ca\.crt}' | base64 -d
 apiVersion: kyverno.io/v1
 kind: ClusterPolicy

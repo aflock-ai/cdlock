@@ -19,8 +19,10 @@ if [ "${CDLOCK_MODE:-check}" = verify ]; then
   case "$key" in
     "-----BEGIN"*) printf '%s\n' "$key" > "$RUNNER_TEMP/cdlock-policy-key.pem"; key="$RUNNER_TEMP/cdlock-policy-key.pem" ;;
   esac
+  commitflag=()
+  [ -n "${CDLOCK_COMMIT:-}" ] && commitflag=(-commit "$CDLOCK_COMMIT")
   exec "$bin" verify -policy "$policy" \
-    -policy-key "$key" \
+    -policy-key "$key" "${commitflag[@]}" \
     -digest "${CDLOCK_DIGEST:?verify mode needs digest}" \
     -platform-url "${CDLOCK_PLATFORM_URL:-https://platform.testifysec.com}"
 fi
