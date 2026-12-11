@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>cdlock: lock down continuous deployment</title>
+<meta name="description" content="Write deploy workflows in GitHub Actions syntax. cdlock refuses the patterns attackers used to steal deploy credentials, turns the workflow into a signed policy, and verifies every image in your cluster against it.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap bar">
+    <a class="mark" href="/"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M10 15v-3a6 6 0 0 1 12 0v3" fill="none" stroke="currentColor" stroke-width="2.5"/><rect x="8" y="15" width="16" height="11" rx="2" fill="currentColor"/></svg>cdlock</a>
+    <nav><a href="#how">How it works</a><a href="#verify">In-cluster</a><a class="btn small" href="/docs">Docs</a></nav>
+  </div>
+</header>
+
+<main>
+<section class="hero">
+  <div class="wrap">
+    <p class="eyebrow">The CD half of <a href="https://cilock.dev">cilock</a></p>
+    <h1>Lock down continuous deployment.</h1>
+    <p class="lede">Write deploy workflows in the GitHub Actions syntax your team already knows. cdlock refuses the patterns attackers have used to steal deploy credentials, turns the workflow into a signed policy, and admits only images whose build and approval evidence satisfies it.</p>
+    <div class="ctas"><a class="btn" href="/docs">Read the docs</a><a class="btn ghost" href="#how">How it works</a></div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>Every CI credential theft ends the same way</h2>
+    <p class="measure">Attacker code runs in a process that holds a deploy credential. The front door changes: a pull request title, a moved tag, a poisoned cache, a stolen token that pushes a new workflow. Masking secrets did not stop it, because payloads read them from runner memory. Signed provenance did not stop it, because the attacker was inside the real publish job.</p>
+    <ol class="incidents">
+      <li><b>2024-12</b> Ultralytics <span>branch-name injection, poisoned cache, malware with valid provenance</span></li>
+      <li><b>2025-03</b> tj-actions <span>every tag moved to a commit that read secrets from runner memory; 23,000 repositories referenced it</span></li>
+      <li><b>2025-08</b> Nx <span>PR title injected into bash, npm token stolen</span></li>
+      <li><b>2025-09</b> GhostAction <span>stolen tokens pushed workflows that posted every secret</span></li>
+      <li><b>2026-05</b> mistralai <span>cache poisoning stole the OIDC token from a trusted publisher</span></li>
+    </ol>
+    <p class="measure strong">So cdlock does not try to make a job that holds a secret safe. The deploy job holds no secret and runs no code from the repository or its dependencies, and the cluster checks the evidence before anything runs.</p>
+  </div>
+</section>
+
+<section id="how">
+  <div class="wrap">
+    <h2>How it works</h2>
+    <div class="steps">
+      <article><h3><span>1</span>Check</h3><p>A cdlock workflow is GitHub Actions with the dangerous parts removed. <code>pull_request_target</code>, <code>secrets.*</code>, <code>${{ }}</code> in shell, tags that can move, caches in deploy files and unknown keys are refused with a stable code and a line number. A job with an <code>environment</code> runs only built-in verbs.</p></article>
+      <article><h3><span>2</span>Transpose</h3><p>The workflow becomes a cilock policy: each step's exact command, action commit or verb inputs pinned in Rego, each runner class bound to an identity, each artifact tied to the step that built it. It transposes back without loss.</p></article>
+      <article><h3><span>3</span>Refine</h3><p>People sign the policy. When a change would grant more than they signed, cdlock refuses it and shows exactly what widened, so a reviewer reads three lines instead of four hundred.</p></article>
+      <article id="verify"><h3><span>4</span>Verify in the cluster</h3><p><code>cdlock-verifier</code> admits a workload only when every image is pinned by digest and that digest satisfies the namespace's signed policy. Run it as an admission webhook or behind Kyverno. It needs no Kubernetes API access and fails closed.</p></article>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap split">
+    <div class="code" role="region" aria-label="A cdlock deploy workflow">
+<pre><code><span class="k">jobs</span>:
+  <span class="k">build</span>:
+    <span class="k">runs-on</span>: cdlock/hermetic
+    <span class="k">egress</span>: [proxy.golang.org]
+    <span class="k">artifacts</span>: { <span class="k">produces</span>: [image] }
+    <span class="k">steps</span>:
+      - { <span class="k">id</span>: image, <span class="k">run</span>: make image OUT=out/image.tar }
+      - <span class="k">id</span>: publish
+        <span class="k">uses</span>: cdlock/oci-publish
+        <span class="k">with</span>: { <span class="k">artifact</span>: image, <span class="k">path</span>: out/image.tar }
+  <span class="k">deploy</span>:
+    <span class="k">needs</span>: [build]
+    <span class="k">runs-on</span>: cdlock/deploy
+    <span class="k">environment</span>: production   <span class="c"># credentials live here</span>
+    <span class="k">steps</span>:
+      - { <span class="k">id</span>: verify,  <span class="k">uses</span>: cdlock/verify }
+      - { <span class="k">id</span>: approve, <span class="k">uses</span>: cdlock/approve }
+      - { <span class="k">id</span>: ship,    <span class="k">uses</span>: cdlock/aws-deploy }</code></pre>
+    </div>
+    <div class="code diff" role="region" aria-label="cdlock refine output">
+<pre><code><span class="b">policy-widening: deploy.yml</span>
+  <span class="r">+ build.test: script "go test ./... &amp;&amp; make upload-env",
+               signed "go test ./..."</span>
+  <span class="r">+ deploy.promote: with.target "prod-eu-west-1/api",
+               signed "prod-us-east-1/api"</span>
+  <span class="r">+ job build: egress webhook.site</span>
+Re-sign required: the signed policy must grant
+these before this workflow runs.</code></pre>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>Deploys to what you already run</h2>
+    <ul class="targets">
+      <li>Kubernetes</li><li>Helm</li><li>Amazon ECS</li><li>AWS Lambda</li><li>Amazon S3</li><li>Cloud Run</li><li>Azure Container Apps</li><li>Cloudflare Workers</li><li>Terraform</li><li>VMs with systemd</li>
+    </ul>
+    <p class="measure">Each example sits next to the GitHub Actions workflow teams write today, with the refusals cdlock gives it. Already on plain GitHub Actions? The <code>github</code> profile lints the deploy workflows you have now with the same rules.</p>
+  </div>
+</section>
+
+<section class="band status">
+  <div class="wrap">
+    <h2>Status</h2>
+    <p class="measure">v0.1 preview, December 2026. The checker, transposition, refine, the GitHub Action and the in-cluster verifier are built and tested against a replay corpus of real incidents. The cdlock runner and the credential broker that execute deploy verbs are designed and not yet built. Nothing here stops a malicious commit from a trusted maintainer; cdlock deploys exactly what was approved.</p>
+    <div class="ctas"><a class="btn" href="/docs">Read the docs</a></div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap bar">
+    <span>cdlock is a TestifySec project.</span>
+    <nav><a href="https://cilock.dev">cilock</a><a href="https://pushgate.dev">Pushgate</a><a href="/docs">Docs</a></nav>
+  </div>
+</footer>
+</body>
+</html>

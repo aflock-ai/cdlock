@@ -2,3 +2,5 @@
 /cdlock-verifier
 /dist/
 /dist-first/
+
+/site/.wrangler/
