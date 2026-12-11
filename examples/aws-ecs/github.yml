@@ -1,40 +1,75 @@
-# The AWS-documented ECS pipeline: long-lived keys in secrets, actions by tag.
-# profile: github
-# expect: checkout-persist-credentials, deploy-build, deploy-checkout, permissions-missing, static-cloud-key, uses-unpinned
+# examples/aws-ecs/github.yml, hardened: the deploy that `cdlock check -profile github` passes.
+# The build job builds, signs its evidence and publishes by digest. The deploy
+# job checks out nothing and builds nothing: it verifies the digest against
+# the signed policy, takes a short credential, and deploys exactly that digest.
 name: deploy api to ecs
 on:
   push:
     branches: [main]
+permissions:
+  contents: read
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
-    environment: production
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    outputs:
+      digest: ${{ steps.digest.outputs.digest }}
     steps:
       - id: checkout
-        uses: actions/checkout@v4
-      - id: aws
-        uses: aws-actions/configure-aws-credentials@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          aws-region: us-east-1
-      - id: login
-        uses: aws-actions/amazon-ecr-login@v2
+          persist-credentials: "false"
       - id: build
-        env:
-          REGISTRY: ${{ steps.login.outputs.registry }}
-        run: |
-          docker build -t "$REGISTRY/api:$GITHUB_SHA" .
-          docker push "$REGISTRY/api:$GITHUB_SHA"
-      - id: render
-        uses: aws-actions/amazon-ecs-render-task-definition@v1
+        name: build and attest
+        uses: aflock-ai/cilock-action@833376bce2d638e8b3b3379d2937158953b27cae
         with:
-          task-definition: task-definition.json
-          container-name: api
-          image: 123456789012.dkr.ecr.us-east-1.amazonaws.com/api:latest
+          step: build
+          argv: |
+            make
+            push-image
+      - id: digest
+        run: echo "digest=$(cat out/digest)" >> "$GITHUB_OUTPUT"
+  deploy:
+    needs: [build]
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    steps:
+      - id: verify
+        uses: aflock-ai/cdlock@46e9e3a22268f57462fb6f96e11d54f2a8cfab9e
+        with:
+          mode: verify
+          digest: ${{ needs.build.outputs.digest }}
+          policy: ${{ vars.CDLOCK_POLICY }}
+          policy-key: ${{ vars.CDLOCK_POLICY_KEY }}
+          archivista-token: ${{ secrets.CDLOCK_ARCHIVISTA_TOKEN }}
+      - id: aws
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e
+        with:
+          role-to-assume: arn:aws:iam::123456789012:role/deploy-api-production
+          role-duration-seconds: "900"
+          aws-region: us-east-1
+      - id: trust
+        name: refuse to deploy if the role's live trust policy was loosened
+        uses: aflock-ai/cdlock@46e9e3a22268f57462fb6f96e11d54f2a8cfab9e
+        with:
+          mode: trust
+          role-arn: arn:aws:iam::123456789012:role/deploy-api-production
+          environment: production
       - id: deploy
-        uses: aws-actions/amazon-ecs-deploy-task-definition@v2
-        with:
-          task-definition: ${{ steps.render.outputs.task-definition }}
-          service: api
-          cluster: prod-cluster
+        env:
+          DIGEST: ${{ needs.build.outputs.digest }}
+        run: |
+          aws ecs describe-task-definition --task-definition api --query taskDefinition > current.json
+          jq --arg img "123456789012.dkr.ecr.us-east-1.amazonaws.com/api@$DIGEST" '.containerDefinitions[0].image = $img
+            | {family, containerDefinitions, executionRoleArn, taskRoleArn, networkMode, requiresCompatibilities, cpu, memory}' current.json > next.json
+          arn=$(aws ecs register-task-definition --cli-input-json file://next.json --query taskDefinition.taskDefinitionArn --output text)
+          aws ecs update-service --cluster prod-cluster --service api --task-definition "$arn"
