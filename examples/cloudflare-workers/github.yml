@@ -1,0 +1,21 @@
+# An account-wide API token in secrets, handed to an action pinned by tag.
+# profile: github
+# expect: checkout-persist-credentials, uses-unpinned
+name: deploy worker to cloudflare
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - id: checkout
+        uses: actions/checkout@v4
+      - id: deploy
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

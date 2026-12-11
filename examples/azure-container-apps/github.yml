@@ -1,0 +1,31 @@
+# profile: github
+# expect: checkout-persist-credentials, uses-unpinned
+name: deploy app to azure container apps
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - id: checkout
+        uses: actions/checkout@v4
+      - id: login
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - id: deploy
+        uses: azure/container-apps-deploy-action@v2
+        with:
+          appSourcePath: .
+          acrName: exampleprod
+          containerAppName: app
+          resourceGroup: rg-prod

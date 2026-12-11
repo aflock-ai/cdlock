@@ -1,0 +1,46 @@
+name: deploy function to lambda
+on:
+  push:
+    branches: [main]
+permissions: {}
+jobs:
+  build:
+    runs-on: slipway/hermetic
+    egress: [pypi.org, files.pythonhosted.org]
+    artifacts:
+      produces: [bundle]
+    steps:
+      - id: checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: "false"
+      - id: package
+        run: |
+          pip install --require-hashes -r requirements.txt -t build/
+          cp -r src/* build/
+          cd build && zip -r ../function.zip .
+      - id: publish
+        uses: slipway/publish
+        with:
+          artifact: bundle
+          path: function.zip
+  deploy:
+    needs: [build]
+    runs-on: slipway/deploy
+    environment: production
+    artifacts:
+      consumes: [bundle]
+    steps:
+      - id: verify
+        uses: slipway/verify
+        with:
+          artifact: bundle
+      - id: approve
+        uses: slipway/approve
+      - id: lambda
+        uses: slipway/aws-deploy
+        with:
+          artifact: bundle
+          service: lambda
+          region: us-east-1
+          target: orders-handler

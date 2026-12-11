@@ -1,0 +1,30 @@
+# Static keys in job env reach every step, including third-party actions.
+# profile: github
+# expect: checkout-persist-credentials, deploy-concurrency-cancel, secrets-reference, uses-unpinned
+name: apply infrastructure with terraform
+on:
+  push:
+    branches: [main]
+    paths: [infra/**]
+permissions:
+  contents: read
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    environment: production
+    concurrency:
+      group: terraform-prod
+      cancel-in-progress: true
+    env:
+      AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+      AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+    steps:
+      - id: checkout
+        uses: actions/checkout@v4
+      - id: setup
+        uses: hashicorp/setup-terraform@v3
+      - id: apply
+        working-directory: infra
+        run: |
+          terraform init
+          terraform apply -auto-approve

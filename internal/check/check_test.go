@@ -70,3 +70,40 @@ func TestAttackCorpus(t *testing.T) {
 		})
 	}
 }
+
+// TestExamples: each examples/<infra>/slipway.yml passes the slipway profile
+// with no refusals, and its github.yml (the workflow teams write today)
+// produces exactly the refusals its header lists.
+func TestExamples(t *testing.T) {
+	dirs, _ := filepath.Glob("../../examples/*")
+	n := 0
+	for _, d := range dirs {
+		sw := filepath.Join(d, "slipway.yml")
+		gh := filepath.Join(d, "github.yml")
+		if _, err := os.Stat(sw); err != nil {
+			continue
+		}
+		n++
+		t.Run(filepath.Base(d), func(t *testing.T) {
+			data, _ := os.ReadFile(sw)
+			if fs := run(sw, data, Slipway); len(fs) > 0 {
+				t.Fatalf("slipway.yml refused: %v", fs)
+			}
+			data, err := os.ReadFile(gh)
+			if err != nil {
+				t.Fatal(err)
+			}
+			prof, want := header(t, data)
+			fs := run(gh, data, prof)
+			if got := diag.Codes(fs); !reflect.DeepEqual(got, want) {
+				for _, x := range fs {
+					t.Log(x)
+				}
+				t.Fatalf("github.yml codes = %v, want %v", got, want)
+			}
+		})
+	}
+	if n < 10 {
+		t.Fatalf("found %d examples, want at least 10", n)
+	}
+}

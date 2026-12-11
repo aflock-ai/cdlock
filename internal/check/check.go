@@ -127,7 +127,11 @@ func (c *checker) perms(set, empty bool, grants []string, line int, deployJob, t
 	}
 	for _, g := range grants {
 		if !allowed[g] {
-			c.refuse(line, "permissions-broad", "permission %s is not needed here", g)
+			where := "this job"
+			if top {
+				where = "the whole workflow; grant write scopes on the job that needs them"
+			}
+			c.refuse(line, "permissions-broad", "permission %s is broader than %s", g, where)
 		}
 	}
 }

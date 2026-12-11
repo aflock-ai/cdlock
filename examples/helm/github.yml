@@ -1,0 +1,31 @@
+# Helm with values set at deploy time: the rendered release never existed as
+# an artifact anyone reviewed or signed.
+# profile: github
+# expect: checkout-persist-credentials, run-interpolation, uses-unpinned
+name: deploy web with helm
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - id: checkout
+        uses: actions/checkout@v4
+      - id: helm
+        uses: azure/setup-helm@v4
+      - id: kube
+        uses: azure/k8s-set-context@v4
+        with:
+          method: kubeconfig
+          kubeconfig: ${{ secrets.KUBECONFIG }}
+      - id: upgrade
+        run: |
+          helm upgrade --install web charts/web \
+            --set image.tag=${{ github.sha }} -f charts/web/values-prod.yaml

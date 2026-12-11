@@ -1,0 +1,50 @@
+name: deploy web with helm
+on:
+  push:
+    branches: [main]
+permissions: {}
+jobs:
+  build:
+    runs-on: slipway/hermetic
+    egress: [registry.npmjs.org]
+    artifacts:
+      produces: [image, manifests]
+    steps:
+      - id: checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: "false"
+      - id: image
+        run: make image OUT=out/web.tar
+      - id: publish-image
+        uses: slipway/oci-publish
+        with:
+          artifact: image
+          path: out/web.tar
+          repository: ghcr.io/example/web
+      - id: render
+        uses: slipway/render
+        with:
+          artifact: manifests
+          tool: helm
+          path: charts/web
+          values: charts/web/values-prod.yaml
+          image: image
+  deploy:
+    needs: [build]
+    runs-on: slipway/deploy
+    environment: production
+    artifacts:
+      consumes: [image, manifests]
+    steps:
+      - id: verify
+        uses: slipway/verify
+        with:
+          artifact: image
+      - id: approve
+        uses: slipway/approve
+      - id: promote
+        uses: slipway/k8s-promote
+        with:
+          manifests: manifests
+          target: prod-eu-west-1/web

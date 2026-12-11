@@ -1,0 +1,51 @@
+name: apply infrastructure with terraform
+on:
+  push:
+    branches: [main]
+    paths: [infra/**]
+permissions: {}
+jobs:
+  package:
+    runs-on: slipway/hermetic
+    artifacts:
+      produces: [infra]
+    steps:
+      - id: checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: "false"
+      - id: validate
+        run: |
+          terraform -chdir=infra init -backend=false -lockfile=readonly
+          terraform -chdir=infra validate
+      - id: publish
+        uses: slipway/publish
+        with:
+          artifact: infra
+          path: infra/
+  apply:
+    needs: [package]
+    runs-on: slipway/deploy
+    environment: production
+    artifacts:
+      consumes: [infra]
+    concurrency:
+      group: terraform-prod
+      cancel-in-progress: false
+    steps:
+      - id: verify
+        uses: slipway/verify
+        with:
+          artifact: infra
+      - id: plan
+        uses: slipway/terraform-plan
+        with:
+          artifact: infra
+          target: prod
+      - id: approve
+        uses: slipway/approve
+      - id: apply
+        uses: slipway/terraform-apply
+        with:
+          plan: plan
+          target: prod

@@ -1,0 +1,40 @@
+# The AWS-documented ECS pipeline: long-lived keys in secrets, actions by tag.
+# profile: github
+# expect: checkout-persist-credentials, permissions-missing, uses-unpinned
+name: deploy api to ecs
+on:
+  push:
+    branches: [main]
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - id: checkout
+        uses: actions/checkout@v4
+      - id: aws
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: us-east-1
+      - id: login
+        uses: aws-actions/amazon-ecr-login@v2
+      - id: build
+        env:
+          REGISTRY: ${{ steps.login.outputs.registry }}
+        run: |
+          docker build -t "$REGISTRY/api:$GITHUB_SHA" .
+          docker push "$REGISTRY/api:$GITHUB_SHA"
+      - id: render
+        uses: aws-actions/amazon-ecs-render-task-definition@v1
+        with:
+          task-definition: task-definition.json
+          container-name: api
+          image: 123456789012.dkr.ecr.us-east-1.amazonaws.com/api:latest
+      - id: deploy
+        uses: aws-actions/amazon-ecs-deploy-task-definition@v2
+        with:
+          task-definition: ${{ steps.render.outputs.task-definition }}
+          service: api
+          cluster: prod-cluster
