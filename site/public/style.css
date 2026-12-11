@@ -693,6 +693,22 @@ html.dark .film .k { fill: #9aaeff; }
 .ghf .gh-t-cmd { font-weight: 600; fill: #ffffff; }
 .ghf .gh-t-ok { fill: #3fb950; }
 .ghf .gh-t-bad { fill: #f85149; }
+.player { display: flex; flex-direction: column; gap: 8px; }
+.player-stage { position: relative; }
+.player-cap { margin: 0; min-height: 3em; padding: 6px 12px; border-radius: 8px; background: var(--panel-2); color: var(--ink);
+  font-size: 15px; line-height: 1.45; text-align: center; text-wrap: balance; }
+.player.no-cc .player-cap { visibility: hidden; }
+.player-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.player-bar button { font: 600 13px var(--sans); color: var(--ink); background: var(--panel); border: 1px solid var(--line);
+  border-radius: 8px; padding: 6px 12px; cursor: pointer; min-height: 34px; }
+.player-bar button:hover { border-color: var(--muted); }
+.player-bar button[aria-pressed="true"] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.player-play { min-width: 64px; }
+.player-scrub { flex: 1 1 160px; min-width: 0; accent-color: var(--accent); }
+.player-time { font: 500 12.5px var(--mono); color: var(--muted); font-variant-numeric: tabular-nums; }
+.player-transcript { font-size: 14px; color: var(--muted); }
+.player-transcript summary { cursor: pointer; font-weight: 600; color: var(--ink); }
+.player-transcript p { margin: 8px 0 0; max-width: 72ch; }
 .exw-src { margin: 0; font-size: 12px; color: var(--muted); }
 .exw-src a { color: inherit; }
 

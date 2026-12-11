@@ -23,7 +23,7 @@ build() {  # build NAME TARGET: cilock signs `make TARGET` as step build
   echo "sha256:$(sha256sum "$SRC/$name/$target" | cut -d' ' -f1)" > "$WALK/$target.digest"
 }
 
-rm -rf "$SRC"/{site,worker,infra,agentd}
+rm -rf "$SRC"/{site,worker,infra,agentd,bundle,vercel}
 
 mkdir -p "$SRC/site/public"
 printf '<!doctype html><title>docs</title><h1>docs</h1>\n' > "$SRC/site/public/index.html"
@@ -57,5 +57,16 @@ printf 'module example.com/agentd\n\ngo 1.24\n' > "$SRC/agentd/go.mod"
 printf 'package main\n\nimport "fmt"\n\nfunc main() { fmt.Println("agentd") }\n' > "$SRC/agentd/cmd/agentd/main.go"
 printf 'agentd: cmd/agentd/main.go\n\tCGO_ENABLED=0 go build -trimpath -o $@ ./cmd/agentd\n' > "$SRC/agentd/Makefile"
 repo agentd && build agentd agentd
+
+mkdir -p "$SRC/bundle/app"
+printf 'web: ./server\n' > "$SRC/bundle/app/Procfile"
+printf '#!/bin/sh\necho ok\n' > "$SRC/bundle/app/server"
+printf 'deploy.zip: app/Procfile app/server\n\tcd app && TZ=UTC touch -t 198001010000 Procfile server && zip -X -q ../$@ Procfile server\n' > "$SRC/bundle/Makefile"
+repo bundle && build bundle deploy.zip
+
+mkdir -p "$SRC/vercel/out/static"
+printf '<!doctype html><title>app</title><h1>app</h1>\n' > "$SRC/vercel/out/static/index.html"
+printf 'vercel-output.tar: out/static/index.html\n\ttar --sort=name --mtime=@0 --owner=0 --group=0 -cf $@ -C out .\n' > "$SRC/vercel/Makefile"
+repo vercel && build vercel vercel-output.tar
 
 ls -l "$WALK"/*.digest

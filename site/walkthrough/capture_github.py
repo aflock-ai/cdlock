@@ -118,10 +118,8 @@ def main():
     cap["files"] = {}
     for sha in shas:
         files = {}
-        for path in sorted({a["path"] for r in cap["runs"] for j in r["jobs"] for a in j["annotations"]} |
-                           {f"examples/{t}/github.yml" for t in ["kubernetes", "helm", "aws-ecs", "aws-lambda", "aws-s3-static-site",
-                                                                "gcp-cloud-run", "azure-container-apps", "cloudflare-workers",
-                                                                "terraform", "vm-systemd"]}):
+        listed = subprocess.run(["git", "ls-tree", "-r", "--name-only", sha, "examples"], check=True, capture_output=True, text=True).stdout.split()
+        for path in sorted(p for p in listed if p.endswith("/github.yml")):
             files[path] = subprocess.run(["git", "show", f"{sha}:{path}"], check=True, capture_output=True, text=True).stdout
         cap["files"][sha] = files
     text = json.dumps(cap, indent=1, sort_keys=True)

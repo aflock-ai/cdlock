@@ -5,7 +5,7 @@ set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 mkdir -p "$here/casts"
 targets=("$@")
-[ ${#targets[@]} -gt 0 ] || targets=(kubernetes helm aws-ecs aws-lambda aws-s3-static-site gcp-cloud-run azure-container-apps cloudflare-workers terraform vm-systemd)
+[ ${#targets[@]} -gt 0 ] || targets=(kubernetes gke helm aws-ecs aws-lambda elastic-beanstalk aws-s3-static-site gcp-cloud-run app-engine azure-container-apps azure-app-service cloudflare-workers vercel heroku fly-io terraform vm-systemd)
 for t in "${targets[@]}"; do
   "$here/scenes.sh" prepare "$t"
   asciinema rec --headless --overwrite --window-size 120x40 --idle-time-limit 3 \

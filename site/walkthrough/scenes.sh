@@ -25,10 +25,12 @@ declare -A KIND=(
   [aws-ecs]=image-aws [aws-lambda]=image-aws [gcp-cloud-run]=image [azure-container-apps]=image
   [aws-s3-static-site]=file-aws [terraform]=file-aws
   [cloudflare-workers]=file [vm-systemd]=file
+  [gke]=image [app-engine]=image [azure-app-service]=image [heroku]=image [fly-io]=image
+  [elastic-beanstalk]=file-aws [vercel]=file
 )
-declare -A FILE=([aws-s3-static-site]=site.tar [terraform]=plan.tar [cloudflare-workers]=worker.js [vm-systemd]=agentd)
-declare -A SRC=([site.tar]=site [plan.tar]=infra [worker.js]=worker [agentd]=agentd)
-declare -A ROLE=([aws-ecs]=deploy-api-production [aws-lambda]=deploy-orders-production [aws-s3-static-site]=docs-deploy-production [terraform]=terraform-production)
+declare -A FILE=([aws-s3-static-site]=site.tar [terraform]=plan.tar [cloudflare-workers]=worker.js [vm-systemd]=agentd
+  [elastic-beanstalk]=deploy.zip [vercel]=vercel-output.tar)
+declare -A SRC=([site.tar]=site [plan.tar]=infra [worker.js]=worker [agentd]=agentd [deploy.zip]=bundle [vercel-output.tar]=vercel)
 
 t=${2:?target}
 kind=${KIND[$t]:?unknown target $t}

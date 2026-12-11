@@ -197,38 +197,138 @@
     });
   }
 
-  // Walkthrough films (SMIL, from recordings). A film plays only while it is
-  // on screen in the shown tab; showing a tab starts its film from the top.
-  // With reduced motion every film rests on its last frame.
+  // Walkthrough players. Each film is an SVG whose SMIL timeline this code
+  // drives: the animations stay paused and every frame seeks them to the
+  // player's clock, so pause and scrub are exact and the narration (when on)
+  // is the clock. A film plays only while it is on screen in the shown tab.
   function walkthroughs() {
-    var films = Array.prototype.slice.call(document.querySelectorAll('svg.exw, svg.ghf'));
-    if (!films.length || !films[0].pauseAnimations) return;
-    var seen = new Set();
-    function end(f) { return Math.max(parseFloat(f.getAttribute('data-t')) - 1, 0); }
-    function shown(f) { return f.getClientRects().length > 0; }
+    var players = Array.prototype.slice.call(document.querySelectorAll('.player'));
+    if (!players.length) return;
+    function mm(x) { x = Math.max(0, Math.floor(x)); return Math.floor(x / 60) + ':' + ('0' + (x % 60)).slice(-2); }
+    var all = players.map(function (el) {
+      var svgs = Array.prototype.slice.call(el.querySelectorAll('svg.ghf'));
+      if (!svgs.length || !svgs[0].pauseAnimations) return null;
+      svgs.forEach(function (s) { s.pauseAnimations(); });
+      var p = {
+        el: el, svgs: svgs, total: parseFloat(el.getAttribute('data-t')) || 1,
+        cues: JSON.parse(el.getAttribute('data-cues') || '[]'),
+        play: el.querySelector('.player-play'), scrub: el.querySelector('.player-scrub'),
+        time: el.querySelector('.player-time'), cap: el.querySelector('.player-cap'),
+        cc: el.querySelector('.player-cc'), voice: el.querySelector('.player-voice'),
+        audio: el.querySelector('.player-audio'),
+        t: 0, playing: !reduce, userPaused: reduce, onScreen: false, narrate: false, last: 0
+      };
+      if (reduce) p.t = Math.min(p.total, 8);
+      p.play.addEventListener('click', function () { setPlaying(p, !p.playing, true); });
+      p.scrub.addEventListener('input', function () { seek(p, parseFloat(p.scrub.value)); });
+      p.cc.addEventListener('click', function () {
+        var on = p.cc.getAttribute('aria-pressed') !== 'true';
+        p.cc.setAttribute('aria-pressed', on ? 'true' : 'false');
+        p.el.classList.toggle('no-cc', !on);
+      });
+      p.voice.addEventListener('click', function () {
+        p.narrate = p.voice.getAttribute('aria-pressed') !== 'true';
+        p.voice.setAttribute('aria-pressed', p.narrate ? 'true' : 'false');
+        if (p.narrate) {
+          if (p.t >= p.total - 0.5) p.t = 0;
+          setPlaying(p, true, true);
+        } else {
+          p.audio.pause();
+        }
+      });
+      p.audio.addEventListener('ended', function () { if (p.narrate) { setPlaying(p, false, false); p.t = p.total; draw(p); } });
+      draw(p);
+      return p;
+    }).filter(Boolean);
+
+    // Start the narration at the film's current time. With preload="none" the
+    // audio has no metadata yet, and a seek before metadata is discarded, so
+    // wait for it; the film keeps its own clock until the audio is playing.
+    function startAudio(p) {
+      var go = function () {
+        if (!p.narrate || !p.playing) return;
+        p.audio.currentTime = p.t;
+        var pr = p.audio.play();
+        if (pr && pr.catch) pr.catch(function () {});
+      };
+      if (p.audio.readyState >= 1) go();
+      else { p.audio.addEventListener('loadedmetadata', go, { once: true }); p.audio.load(); }
+    }
+    function live(p) { return p.onScreen && !document.hidden && p.el.getClientRects().length > 0; }
+    function setPlaying(p, on, byUser) {
+      p.playing = on;
+      if (byUser) p.userPaused = !on;
+      p.play.textContent = on ? 'Pause' : 'Play';
+      p.play.setAttribute('aria-label', on ? 'Pause' : 'Play');
+      if (p.narrate) {
+        if (on && live(p)) startAudio(p);
+        else p.audio.pause();
+      }
+      p.last = 0;
+    }
+    function seek(p, t) {
+      p.t = Math.max(0, Math.min(p.total, t));
+      if (p.narrate && p.audio.readyState >= 1) p.audio.currentTime = p.t;
+      draw(p);
+    }
+    function draw(p) {
+      p.svgs.forEach(function (s) { s.setCurrentTime(Math.min(p.t, p.total - 0.01)); });
+      p.scrub.value = p.t.toFixed(2);
+      p.time.textContent = mm(p.t) + ' / ' + mm(p.total);
+      var cue = '';
+      for (var i = 0; i < p.cues.length; i++) { if (p.t >= p.cues[i][0] && p.t < p.cues[i][1] + 0.4) { cue = p.cues[i][2]; break; } }
+      if (p.cap.textContent !== cue) p.cap.textContent = cue;
+    }
+    function frame(now) {
+      all.forEach(function (p) {
+        if (!p.playing || !live(p)) { p.last = 0; return; }
+        if (p.narrate && !p.audio.paused) {
+          p.t = p.audio.currentTime;
+        } else {
+          var dt = p.last ? (now - p.last) / 1000 : 0;
+          p.t += Math.min(dt, 0.1);
+          if (p.t >= p.total) {
+            if (p.narrate) { setPlaying(p, false, false); p.t = p.total; }
+            else p.t = 0;
+          }
+        }
+        p.last = now;
+        draw(p);
+      });
+      requestAnimationFrame(frame);
+    }
     function sync() {
-      films.forEach(function (f) {
-        if (reduce) { f.pauseAnimations(); f.setCurrentTime(end(f)); return; }
-        if (seen.has(f) && shown(f) && !document.hidden) f.unpauseAnimations();
-        else f.pauseAnimations();
+      all.forEach(function (p) {
+        if (p.narrate && !live(p)) p.audio.pause();
+        else if (p.narrate && p.playing && live(p) && p.audio.paused) startAudio(p);
       });
     }
     if ('IntersectionObserver' in window) {
       var io = new IntersectionObserver(function (entries) {
-        entries.forEach(function (e) { if (e.isIntersecting) seen.add(e.target); else seen.delete(e.target); });
+        entries.forEach(function (e) {
+          var p = all.find(function (x) { return x.el === e.target; });
+          if (p) p.onScreen = e.isIntersecting;
+        });
         sync();
-      });
-      films.forEach(function (f) { io.observe(f); });
+      }, { threshold: 0.25 });
+      all.forEach(function (p) { io.observe(p.el); });
     } else {
-      films.forEach(function (f) { seen.add(f); });
+      all.forEach(function (p) { p.onScreen = true; });
     }
+    // Showing a tab starts its film from the top (unless the reader paused it).
     document.addEventListener('cdlock:tab', function () {
-      films.forEach(function (f) { if (shown(f)) f.setCurrentTime(0); });
-      sync();
+      all.forEach(function (p) {
+        if (p.el.getClientRects().length > 0) {
+          p.t = reduce ? Math.min(p.total, 8) : 0;
+          if (!p.userPaused) setPlaying(p, true, false);
+          draw(p);
+        } else if (p.narrate) {
+          p.audio.pause();
+        }
+      });
     });
     document.addEventListener('visibilitychange', sync);
-    window.addEventListener('resize', sync, { passive: true });
-    sync();
+    requestAnimationFrame(frame);
   }
 
   // Annotated workflow: hovering or focusing an addition highlights its lines.

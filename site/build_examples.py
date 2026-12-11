@@ -12,21 +12,25 @@ labels; the build stops otherwise (`--selftest` proves the check fires). The sec
 examples markers in site/public/index.html, so the page cannot drift from
 the examples or the checker.
 """
+import collections
+import hashlib
 import html
 import json
 import os
 import re
 import shutil
+import subprocess
 import sys
 import time
+import urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TARGETS = [
-    ("kubernetes", "Kubernetes"), ("helm", "Helm"), ("aws-ecs", "Amazon ECS"),
-    ("aws-lambda", "AWS Lambda"), ("aws-s3-static-site", "Amazon S3"),
-    ("gcp-cloud-run", "Cloud Run"), ("azure-container-apps", "Azure Container Apps"),
-    ("cloudflare-workers", "Cloudflare Workers"), ("terraform", "Terraform"),
-    ("vm-systemd", "VMs (systemd)"),
+    ("kubernetes", "Kubernetes"), ("gke", "GKE"), ("helm", "Helm"), ("aws-ecs", "Amazon ECS"),
+    ("aws-lambda", "AWS Lambda"), ("elastic-beanstalk", "Elastic Beanstalk"), ("aws-s3-static-site", "Amazon S3"),
+    ("gcp-cloud-run", "Cloud Run"), ("app-engine", "App Engine"), ("azure-container-apps", "Azure Container Apps"),
+    ("azure-app-service", "Azure App Service"), ("cloudflare-workers", "Cloudflare Workers"), ("vercel", "Vercel"),
+    ("heroku", "Heroku"), ("fly-io", "Fly.io"), ("terraform", "Terraform"), ("vm-systemd", "VMs (systemd)"),
 ]
 HEADER = re.compile(r"^# (profile|expect):")
 
@@ -205,6 +209,7 @@ MUST = {
     "aws-lambda": ["1 polic(ies), 0 refusal(s)", "trust-sub-environment"],
     "aws-s3-static-site": ["1 polic(ies), 0 refusal(s)", "trust-sub-environment"],
     "terraform": ["1 polic(ies), 0 refusal(s)", "trust-sub-environment"],
+    "elastic-beanstalk": ["1 polic(ies), 0 refusal(s)", "trust-sub-environment"],
 }
 
 
@@ -256,7 +261,10 @@ def fmt_secs(s):
     return f"{s // 60}m {s % 60}s" if s >= 60 else f"{s}s"
 
 
-def render_github(slug, label, cap, width=960, variant="d"):
+def render_github(slug, label, cap, width=960, variant="d", voice=None):
+    """The film SVG and its scene start times. voice: each scene's narration
+    length in seconds; a scene lasts at least that long plus a beat."""
+    voice = list(voice or []) + [0, 0, 0, 0]
     esc = html.escape
     uid = f"ghf{variant}-{slug}"
     narrow = width < 600
@@ -323,13 +331,14 @@ def render_github(slug, label, cap, width=960, variant="d"):
     timeline = []
     for kind, payload, h in rows:
         if kind == "code":
-            t += 0.035
+            if payload[0] is not None:  # one beat per source line, wrapped or not
+                t += 0.035
         else:
             t += 0.45
         timeline.append((t, kind, payload, y, h))
         y += h + (8 if kind == "ann" else 0)
     t += 1.6
-    s1_end = t
+    s1_end = max(t, s1 + voice[0] + 0.8)
     # scroll keyframes keep the newest row in view
     view_h = body_h - 40
     offs = [(0.0, 0)]
@@ -343,7 +352,7 @@ def render_github(slug, label, cap, width=960, variant="d"):
     t = s2 + 1.2
     commit_t = t + 1.6
     green_t = commit_t + 1.8
-    s2_end = green_t + 2.2
+    s2_end = max(green_t + 2.2, s2 + voice[1] + 0.8)
     # --- scene 3: the gate job --------------------------------------------------
     s3 = s2_end
     shown_steps = [s for s in g1["steps"] if s["conclusion"] != "skipped"]
@@ -354,7 +363,7 @@ def render_github(slug, label, cap, width=960, variant="d"):
         t += 0.5
         exp_times.append(t)
         t += 0.12 * (len([l for l in s["output"] if l.strip()]) + 2) + 1.4
-    s3_end = t + 1.2
+    s3_end = max(t + 1.2, s3 + voice[2] + 0.8)
     # --- scene 4: cluster (kubernetes, helm) ------------------------------------
     cluster = []
     s4 = s3_end
@@ -362,17 +371,24 @@ def render_github(slug, label, cap, width=960, variant="d"):
         _, lines = read_cast(slug)
         start = next(i for i, l in enumerate(lines) if l[1] == "narration" and (l[2][2:].startswith("in the cluster") or l[2][2:].startswith("helm installs")))
         cluster = [(k, x) for _, k, x in lines[start + 1:] if k != "blank"]
-        s4_end = s4 + 1.0 + 0.9 * sum(k == "command" for k, _ in cluster) + 0.12 * len(cluster) + 3
+        s4_end = max(s4 + 1.0 + 0.9 * sum(k == "command" for k, _ in cluster) + 0.12 * len(cluster) + 3, s4 + voice[3] + 0.8)
     else:
         s4_end = s4
-    total = round(s4_end + 3.0, 2)
+    total = round(s4_end + 1.5, 2)
     kt = lambda x: f"{min(max(x / total, 0), 1):.4f}"
 
-    def window(a, b, base="0"):
-        """Visible from a to b (b None: to the loop's end)."""
-        if b is None or b >= total - 0.3:
-            return f'<animate attributeName="opacity" dur="{total}s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;{kt(a)};{kt(total - 0.4)}" values="{base};1;{base}"/>'
-        return f'<animate attributeName="opacity" dur="{total}s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;{kt(a)};{kt(b)}" values="{base};1;{base}"/>'
+    def window(a, b, base="0", fade=0.18):
+        """Fade in at a, out at b (b None: hold to the loop's end)."""
+        end = total - 0.05 if (b is None or b >= total - 0.3) else b
+        pts = [(0.0, base), (max(a, 0.001), base), (a + fade, "1"), (end, "1"), (min(end + fade, total), base), (total, base)]
+        clean = []
+        for x, v in pts:
+            x = min(max(x, 0.0), total)
+            if clean and x < clean[-1][0]:
+                x = clean[-1][0]
+            clean.append((x, v))
+        return (f'<animate attributeName="opacity" dur="{total}s" repeatCount="indefinite" '
+                f'keyTimes="{";".join(kt(x) for x, _ in clean)}" values="{";".join(v for _, v in clean)}"/>')
 
     # tab underline: Files changed during s1, Checks after
     def tab_line(tname, a, b):
@@ -395,9 +411,9 @@ def render_github(slug, label, cap, width=960, variant="d"):
                 vals[-1] = (vals[-1][0], off)
             else:
                 vals.append((tt, vals[-1][1]))
-                vals.append((min(tt + 0.2, total - 0.01), off))
+                vals.append((min(tt + 0.35, total - 0.01), off))
         vals.append((total, vals[-1][1]))
-        o.append(f'<animateTransform attributeName="transform" type="translate" dur="{total}s" repeatCount="indefinite" keyTimes="{";".join(kt(v[0]) for v in vals)}" values="{";".join(f"0 {-v[1]}" for v in vals)}"/>')
+        o.append(scroll_anim(vals, total, kt))
     top = body_y + 40
     for (tt, kind, payload, ry, h) in timeline:
         yy = top + ry
@@ -509,9 +525,9 @@ def render_github(slug, label, cap, width=960, variant="d"):
                 vals[-1] = (vals[-1][0], off)
             else:
                 vals.append((tt, vals[-1][1]))
-                vals.append((min(tt + 0.25, total - 0.01), off))
+                vals.append((min(tt + 0.35, total - 0.01), off))
         vals.append((total, vals[-1][1]))
-        o.append(f'<animateTransform attributeName="transform" type="translate" dur="{total}s" repeatCount="indefinite" keyTimes="{";".join(kt(v[0]) for v in vals)}" values="{";".join(f"0 {-v[1]}" for v in vals)}"/>')
+        o.append(scroll_anim(vals, total, kt))
     for tt, kind, p, ry in content:
         if kind == "step":
             s = p
@@ -548,8 +564,18 @@ def render_github(slug, label, cap, width=960, variant="d"):
                 yy += 17
         o.append('</g>')
     o.append('</svg>')
+    scenes = [round(x, 2) for x in ([s1, s2, s3] + ([s4] if cluster else []))]
     head = f'<svg class="ghf ghf-{variant}" data-t="{total}" viewBox="0 0 {W} {H}" role="img" aria-label="{esc(label)} on GitHub: cdlock check refuses {len(anns)} lines of today\'s deploy workflow, the hardened commit passes, and the deploy gate verifies signed evidence">'
-    return head + "".join(o)
+    return head + "".join(o), scenes
+
+
+def scroll_anim(vals, total, kt):
+    """A translate that eases each move and holds still between them."""
+    splines = []
+    for (t0, a), (t1, b) in zip(vals, vals[1:]):
+        splines.append("0.4 0 0.2 1" if a != b else "0 0 1 1")
+    return (f'<animateTransform attributeName="transform" type="translate" dur="{total}s" repeatCount="indefinite" calcMode="spline" '
+            f'keyTimes="{";".join(kt(v[0]) for v in vals)}" keySplines="{";".join(splines)}" values="{";".join(f"0 {-v[1]}" for v in vals)}"/>')
 
 
 def gh_unrecorded(svg, slug, cap):
@@ -566,6 +592,139 @@ def gh_unrecorded(svg, slug, cap):
             continue
         bad.append(txt)
     return bad
+
+
+# ---------------------------------------------------------------------------
+# Narration and subtitles. Each film has one short script per scene, built
+# from the same capture the film draws (counts, names and outcomes are read
+# from it, and asserted), spoken by ElevenLabs and mixed into one track per
+# film. The subtitles are the script, timed across each scene's audio.
+VOICE_DIR = os.path.join(ROOT, "site", "walkthrough", "voice")
+NAR_DIR = os.path.join(ROOT, "site", "public", "narration")
+VOICE_ID, VOICE_MODEL = "JBFqnCBsd6RMkjVDRZzb", "eleven_multilingual_v2"  # "George"
+PHRASE = {
+    "uses-unpinned": "actions pinned by tag", "deploy-checkout": "a deploy job that checks out the repository",
+    "checkout-persist-credentials": "a checkout that leaves the token on disk", "deploy-build": "a deploy job that builds code",
+    "permissions-broad": "token permissions broader than the job needs", "permissions-missing": "no limit on the token's permissions",
+    "cache-in-deploy-file": "a build cache inside the deploy", "static-cloud-key": "a long-lived cloud key",
+    "secrets-reference": "a secret readable outside the deploy job", "run-interpolation": "workflow input pasted into a shell command",
+    "push-glob": "a deploy that runs on pushes to any matching branch", "terraform-lockfile": "no Terraform lock file",
+    "terraform-version-unpinned": "an unpinned Terraform version", "terraform-upgrade": "provider upgrades during deploy",
+    "deploy-concurrency-cancel": "deploys that cancel each other halfway",
+}
+SAY = [(r"\bcdlock\b", "C D lock"), (r"\bcilock\b", "C I lock"), (r"\bVMs \(systemd\)", "V M fleets"), (r"\bAWS\b", "A W S"),
+       (r"site\.tar", "the site bundle"), (r"plan\.tar", "the Terraform plan"), (r"worker\.js", "the worker script"), (r"\bagentd\b", "the agent binary"),
+       (r"deploy\.zip", "the application bundle"), (r"vercel-output\.tar", "the prebuilt output"), (r"\bGKE\b", "G K E"),
+       (r"Fly\.io", "Fly dot I O")]
+
+
+def number(n):
+    words = "zero one two three four five six seven eight nine ten eleven twelve".split()
+    return words[n] if n < len(words) else str(n)
+
+
+def script(slug, label, cap):
+    """The narration, one list of sentences per scene."""
+    run0, run1 = cap["runs"]
+    path = f"examples/{slug}/github.yml"
+    j0 = next(j for j in run0["jobs"] if j["name"] == f"cdlock check ({slug})")
+    g1 = next(j for j in run1["jobs"] if j["name"] == f"deploy gate ({slug})")
+    anns = [a for a in j0["annotations"] if a["path"] == path]
+    assert j0["conclusion"] == "failure" and anns
+    codes = collections.Counter(a["title"].removeprefix("cdlock ") for a in anns)
+    top = [PHRASE.get(c, c.replace("-", " ")) for c, _ in codes.most_common(3)]
+    listing = top[0] if len(top) == 1 else ", ".join(top[:-1]) + ", and " + top[-1]
+    s1 = [f"{label}. This pull request adds the deploy workflow most teams write today.",
+          f"cdlock check reads it and marks {number(len(anns))} lines, each where the problem is: {listing}."]
+    finals = [j for j in run1["jobs"] if j["name"] in (f"cdlock check ({slug})", f"deploy gate ({slug})")]
+    assert all(j["conclusion"] == "success" for j in finals)
+    s2 = ["The fix is one commit. The build job signs its evidence, and the deploy job verifies it before it deploys.",
+          "Both checks pass."]
+    steps = {s["name"]: s for s in g1["steps"] if s["conclusion"] != "skipped"}
+    def outcome(prefix):
+        st = next(s for n, s in steps.items() if n.startswith(prefix))
+        return st["outcome"]
+    if any(n.startswith("verify the image") for n in steps):
+        assert outcome("verify the image") == "success" and outcome("an image nobody") == "failure"
+        s3 = ["Before anything ships, the deploy gate verifies the image the build signed against the production policy. It passes.",
+              "An image nobody built through cilock is refused."]
+    else:
+        f = next(n for n in steps if n.startswith("verify ")).split()[1]
+        assert outcome("verify ") == "success" and outcome("one byte added") == "failure"
+        s3 = [f"Before anything ships, the deploy gate verifies {f} against the production policy. It passes.",
+              f"Add one byte to {f}, and it is refused."]
+    if any(n.startswith("the deploy role") for n in steps):
+        assert outcome("the deploy role") == "success" and outcome("a loosened role") == "failure"
+        s3.append("Then it checks the deploy role. Trusting only production, it passes; loosened to any branch, it is refused.")
+    out = [s1, s2, s3]
+    if slug == "kubernetes":
+        out.append(["In the cluster, cdlock's admission webhook checks the same evidence.",
+                    "The signed image is admitted. An unsigned image is denied, and so is a tag."])
+    if slug == "helm":
+        out.append(["Helm installs into a namespace cdlock's admission webhook enforces.",
+                    "The signed image installs. An upgrade to an unsigned image is denied."])
+    return out
+
+
+def spoken(text):
+    for a, b in SAY:
+        text = re.sub(a, b, text)
+    return text
+
+
+VOICE_USED = set()
+
+
+def tts(text):
+    """An mp3 of one sentence, cached by (voice, model, text)."""
+    say = spoken(text)
+    h = hashlib.sha256(f"{VOICE_ID}|{VOICE_MODEL}|0.9|{say}".encode()).hexdigest()[:20]
+    path = os.path.join(VOICE_DIR, h + ".mp3")
+    VOICE_USED.add(h + ".mp3")
+    if not os.path.exists(path):
+        key = subprocess.run(["security", "find-generic-password", "-s", "elevenlabs-api-key", "-w"],
+                             capture_output=True, text=True, check=True).stdout.strip()
+        body = json.dumps({"text": say, "model_id": VOICE_MODEL, "voice_settings": {"stability": 0.5, "similarity_boost": 0.75, "speed": 0.9}}).encode()
+        req = urllib.request.Request(f"https://api.elevenlabs.io/v1/text-to-speech/{VOICE_ID}?output_format=mp3_44100_64",
+                                     data=body, headers={"xi-api-key": key, "content-type": "application/json"})
+        data = urllib.request.urlopen(req, timeout=60).read()
+        os.makedirs(VOICE_DIR, exist_ok=True)
+        open(path, "wb").write(data)
+    return path
+
+
+def seconds_of(path):
+    return float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", path],
+                                capture_output=True, text=True, check=True).stdout.strip())
+
+
+def voice_plan(slug, label, cap):
+    """Per scene: [(sentence, mp3, seconds)], and each scene's spoken length."""
+    plan = []
+    for sentences in script(slug, label, cap):
+        plan.append([(s, p, seconds_of(p)) for s in sentences for p in [tts(s)]])
+    lengths = [sum(x[2] for x in sc) + 0.25 * (len(sc) - 1) for sc in plan]
+    return plan, lengths
+
+
+def mix(slug, plan, scenes, total):
+    """One narration track for the film; returns subtitle cues [start, end, text]."""
+    os.makedirs(NAR_DIR, exist_ok=True)
+    inputs, filters, cues, n = [], [], [], 0
+    for start, sc in zip(scenes, plan):
+        t = start + 0.3
+        for text, path, secs in sc:
+            inputs += ["-i", path]
+            ms = int(t * 1000)
+            filters.append(f"[{n}]adelay={ms}|{ms}[a{n}]")
+            cues.append([round(t, 2), round(t + secs, 2), text])
+            n += 1
+            t += secs + 0.25
+    filt = ";".join(filters) + ";" + "".join(f"[a{i}]" for i in range(n)) + f"amix=inputs={n}:normalize=0,apad,atrim=0:{total}[out]"
+    out = os.path.join(NAR_DIR, slug + ".mp3")
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *inputs, "-filter_complex", filt, "-map", "[out]",
+                    "-ac", "1", "-b:a", "64k", out], check=True)
+    return cues
 
 
 def chrome(label):
@@ -589,7 +748,7 @@ def unrecorded(svg, slug, label):
 def selftest():
     """The gates must refuse a film with a line the recording does not have."""
     cap = gh_capture()
-    svg = render_github("kubernetes", "Kubernetes", cap)
+    svg, _ = render_github("kubernetes", "Kubernetes", cap)
     assert not gh_unrecorded(svg, "kubernetes", cap), gh_unrecorded(svg, "kubernetes", cap)
     forged = svg.replace("</svg>", '<text x="0" y="0">cdlock check passed every deploy</text></svg>')
     assert gh_unrecorded(forged, "kubernetes", cap) == ["cdlock check passed every deploy"], "the GitHub gate passed a forged line"
@@ -643,17 +802,36 @@ def main():
         miss = missing_outcomes(slug)
         if miss:
             sys.exit(f"{slug}: the recording is missing {miss}; re-record it (site/walkthrough/record.sh {slug})")
-        d = render_github(slug, label, cap)
-        m = render_github(slug, label, cap, width=420, variant="m")
+        plan, lengths = voice_plan(slug, label, cap)
+        d, scenes = render_github(slug, label, cap, voice=lengths)
+        m, scenes_m = render_github(slug, label, cap, width=420, variant="m", voice=lengths)
+        assert scenes == scenes_m, f"{slug}: the desktop and phone films do not share a timeline"
         for svg in (d, m):
             bad = gh_unrecorded(svg, slug, cap)
             if bad:
                 sys.exit(f"{slug}: the film shows text neither GitHub nor the recording has: {bad}")
+        total = float(re.search(r'data-t="([\d.]+)"', d).group(1))
+        cues = mix(slug, plan, scenes, total)
         shutil.copyfile(os.path.join(CASTS, slug + ".cast"), os.path.join(ROOT, "site", "public", "casts", slug + ".cast"))
         header, _ = read_cast(slug)
         when = time.strftime("%Y-%m-%d", time.gmtime(header["timestamp"]))
-        films[slug] = (d + m + f'<p class="exw-src">Captured {when} from a real pull request: cdlock check and the deploy gate ran on GitHub-hosted runners, cdlock built from the pull request\'s commit. '
-                       f'Terminal recording: <a href="/casts/{slug}.cast">{slug}.cast</a> · <a href="https://github.com/aflock-ai/cdlock/tree/main/site/walkthrough">how it was made</a></p>')
+        mm = lambda x: f"{int(x) // 60}:{int(x) % 60:02d}"
+        transcript = "".join(f"<p>{html.escape(' '.join(c[2] for c in cues if scenes[k] <= c[0] < (scenes[k + 1] if k + 1 < len(scenes) else 1e9)))}</p>" for k in range(len(scenes)))
+        films[slug] = f'''<div class="player" data-t="{total}" data-cues="{html.escape(json.dumps(cues))}">
+  <div class="player-stage">{d}{m}</div>
+  <p class="player-cap" aria-hidden="true"></p>
+  <div class="player-bar">
+    <button type="button" class="player-play" aria-label="Pause">Pause</button>
+    <input type="range" class="player-scrub" min="0" max="{total}" step="0.05" value="0" aria-label="Seek: {html.escape(label)} walkthrough">
+    <span class="player-time">0:00 / {mm(total)}</span>
+    <button type="button" class="player-cc" aria-pressed="true">CC</button>
+    <button type="button" class="player-voice" aria-pressed="false">Narration</button>
+  </div>
+  <audio class="player-audio" preload="none" src="/narration/{slug}.mp3"></audio>
+  <details class="player-transcript"><summary>Transcript</summary>{transcript}</details>
+</div>
+<p class="exw-src">Captured {when} from a real pull request: cdlock check and the deploy gate ran on GitHub-hosted runners, cdlock built from the pull request's commit. Narration: ElevenLabs.
+<a href="https://github.com/aflock-ai/cdlock/tree/main/examples/{slug}">The example on GitHub</a> · <a href="/casts/{slug}.cast">terminal recording</a> · <a href="https://github.com/aflock-ai/cdlock/tree/main/site/walkthrough">how it was made</a></p>'''
     for i, (slug, label) in enumerate(TARGETS):
         gh = os.path.join("examples", slug, "github.yml")
         fs = sorted(by_file.get(gh, []), key=lambda f: (f["line"], f["code"]))
@@ -692,6 +870,9 @@ def main():
   </div>
 </section>
 <!-- examples:end -->'''
+    for name in os.listdir(VOICE_DIR):  # clips no script speaks any more
+        if name.endswith(".mp3") and name not in VOICE_USED:
+            os.remove(os.path.join(VOICE_DIR, name))
     page_path = os.path.join(ROOT, "site", "public", "index.html")
     page = open(page_path).read()
     start, end = "<!-- examples:start", "<!-- examples:end -->"
