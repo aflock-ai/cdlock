@@ -72,8 +72,9 @@ func TestAttackCorpus(t *testing.T) {
 }
 
 // TestExamples: each examples/<infra>/cdlock.yml passes the cdlock profile
-// with no refusals, and its github.yml (the workflow teams write today)
-// produces exactly the refusals its header lists.
+// with no refusals, its github.yml (the workflow teams write today)
+// produces exactly the refusals its header lists, and its hardened.yml
+// passes the github profile.
 func TestExamples(t *testing.T) {
 	dirs, _ := filepath.Glob("../../examples/*")
 	n := 0
@@ -100,6 +101,16 @@ func TestExamples(t *testing.T) {
 					t.Log(x)
 				}
 				t.Fatalf("github.yml codes = %v, want %v", got, want)
+			}
+			// hardened.yml is the same deploy rewritten to pass; the site's
+			// walkthrough films record it passing.
+			hd := filepath.Join(d, "hardened.yml")
+			data, err = os.ReadFile(hd)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if fs := run(hd, data, GitHub); len(fs) > 0 {
+				t.Fatalf("hardened.yml refused: %v", fs)
 			}
 		})
 	}

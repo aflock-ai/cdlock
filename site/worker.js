@@ -4,7 +4,10 @@ const DOCS_HOME = "https://www.testifysec.com/docs/";
 const DOCS_CDLOCK = "https://www.testifysec.com/docs/cdlock/";
 
 const ASSETS = new Set(["/", "/index.html", "/pricing", "/pricing/", "/pricing.html", "/style.css", "/app.js", "/favicon.svg",
-  "/fonts/dm-sans-latin-wght-normal.woff2", "/fonts/dm-mono-latin-400-normal.woff2", "/fonts/dm-mono-latin-500-normal.woff2"]);
+  "/fonts/dm-sans-latin-wght-normal.woff2", "/fonts/dm-mono-latin-400-normal.woff2", "/fonts/dm-mono-latin-500-normal.woff2",
+  // The recordings the example films are drawn from (site/walkthrough/casts).
+  ...["kubernetes", "helm", "aws-ecs", "aws-lambda", "aws-s3-static-site", "gcp-cloud-run", "azure-container-apps",
+    "cloudflare-workers", "terraform", "vm-systemd"].map((t) => `/casts/${t}.cast`)]);
 
 const SECURITY_HEADERS = {
   "content-security-policy":
@@ -27,6 +30,7 @@ export default {
       const out = new Response(res.body, res);
       for (const [k, v] of Object.entries(SECURITY_HEADERS)) out.headers.set(k, v);
       if (url.pathname.startsWith("/fonts/")) out.headers.set("cache-control", "public, max-age=31536000, immutable");
+      if (url.pathname.startsWith("/casts/")) out.headers.set("content-type", "application/x-asciicast; charset=utf-8");
       return out;
     }
     if (url.pathname === "/docs" || url.pathname.startsWith("/docs/")) return Response.redirect(DOCS_CDLOCK, 302);

@@ -4,10 +4,11 @@
   cdlock check -profile github -format json examples/*/github.yml > findings.json
   python3 -I site/build_examples.py findings.json
 
-Each tab shows a short SVG film for the target (the refusals cdlock gives the
-workflow, then that target's path through check, signing, verify, trust and
-admission), next to examples/<target>/github.yml with the refused lines
-marked and the refusals listed. The section is rewritten between the
+Each tab shows an SVG film drawn from an asciinema recording of a real run of
+site/walkthrough/scenes.sh for the target (site/walkthrough/casts/), next to
+examples/<target>/github.yml with the refused lines marked and the refusals
+listed. A film may show only text its recording contains, plus its station
+labels; the build stops otherwise (`--selftest` proves the check fires). The section is rewritten between the
 examples markers in site/public/index.html, so the page cannot drift from
 the examples or the checker.
 """
@@ -15,7 +16,9 @@ import html
 import json
 import os
 import re
+import shutil
 import sys
+import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TARGETS = [
@@ -27,62 +30,215 @@ TARGETS = [
 ]
 HEADER = re.compile(r"^# (profile|expect):")
 
-# Each target's path through cdlock once its workflow passes. trust covers AWS
-# roles; admission covers Kubernetes. The deploy command names the artifact
-# by digest, as verify requires.
-FLOW = {
-    "kubernetes": ("i-cluster", ["check", "sign", "verify", "apply", "admit"], "kubectl apply · image@sha256:…"),
-    "helm": ("i-cluster", ["check", "sign", "verify", "apply", "admit"], "helm upgrade --set image.digest=sha256:…"),
-    "aws-ecs": ("i-role", ["check", "sign", "verify", "trust", "deploy"], "aws ecs update-service · task image@sha256:…"),
-    "aws-lambda": ("i-role", ["check", "sign", "verify", "trust", "deploy"], "aws lambda update-function-code --image-uri …@sha256:…"),
-    "aws-s3-static-site": ("i-role", ["check", "sign", "verify", "trust", "deploy"], "aws s3 sync · the bundle verify proved"),
-    "gcp-cloud-run": ("i-flow", ["check", "sign", "verify", "deploy"], "gcloud run deploy --image …@sha256:…"),
-    "azure-container-apps": ("i-flow", ["check", "sign", "verify", "deploy"], "az containerapp update --image …@sha256:…"),
-    "cloudflare-workers": ("i-flow", ["check", "sign", "verify", "deploy"], "wrangler deploy · the bundle verify proved"),
-    "terraform": ("i-layers", ["check", "sign", "verify", "trust", "deploy"], "terraform init -lockfile=readonly && terraform apply plan"),
-    "vm-systemd": ("i-lock", ["check", "sign", "verify", "deploy"], "install the binary verify proved · systemctl restart"),
-}
-STATION = {
-    "check": ("i-pr", "check", "pull request"),
-    "sign": ("i-seal", "CI signs", "cilock"),
-    "verify": ("i-seal", "verify", "digest + policy"),
-    "trust": ("i-role", "trust", "live role"),
-    "deploy": ("i-key", "deploy", "by digest"),
-    "apply": ("i-key", "deploy", "by digest"),
-    "admit": ("i-cluster", "admit", "cdlock-verifier"),
-}
+# The walkthrough films. Each is drawn from an asciinema recording of a real
+# run (site/walkthrough/scenes.sh, recorded by record.sh): the commands, their
+# output and its order come from the cast; only the pacing is the film's.
+# render_cast refuses to draw a line the cast does not contain.
+CASTS = os.path.join(ROOT, "site", "walkthrough", "casts")
+ANSI = re.compile(r"\x1b\[([0-9;]*)m|\x1b\[[0-9;?]*[A-Za-z]|\x1b\][^\x07]*\x07")
+FONT, LH = 13, 18       # px; DM Mono advances 0.6em per character
+CW = FONT * 0.6
+# Station labels: chrome, not recorded text, keyed by the scene's narration.
+ACTS = [
+    ("today's deploy workflow", "today's workflow", "cdlock check", "today"),
+    ("the same deploy, hardened", "hardened workflow", "cdlock check", "hardened"),
+    ("the deploy job verifies", "verify", "signed evidence", "verify"),
+    ("an image nobody built", "unsigned image", "verify", "unsigned"),
+    ("one byte added", "edited artifact", "verify", "edited"),
+    ("the role the deploy assumes", "role trust", "cdlock trust", "role"),
+    ("someone loosens", "loosened role", "cdlock trust", "loosened"),
+    ("in the cluster", "admission", "webhook", "admit"),
+    ("helm installs", "helm + admission", "webhook", "helm"),
+]
+BAD = re.compile(r"[1-9]\d* refusal\(s\)|does not satisfy|denied the request|^Error:|^error:")
+GOOD = re.compile(r"\b0 refusal\(s\)|satisfies the signed policy|created$|STATUS: deployed")
 
 
-def film(slug, label, fs, renum):
-    """An SVG film: the refusals stamp in, then the target's cdlock path."""
-    icon, stations, cmd = FLOW[slug]
+def read_cast(slug):
+    """Lines of a cast: (time, kind, text), kind narration|command|output|blank."""
+    path = os.path.join(CASTS, slug + ".cast")
+    events = [json.loads(l) for l in open(path).read().split("\n") if l.strip()]
+    header, out = events[0], []
+    buf, t0, style = "", None, ""
+    for ev in events[1:]:
+        if ev[1] != "o":
+            continue
+        for piece in re.split(r"(\n)", ev[2]):
+            if piece == "\n":
+                text = ANSI.sub("", buf).replace("\r", "")
+                kind = "blank" if not text.strip() else ("narration" if style == "2" and text.startswith("# ") else "command" if style == "1" and text.startswith("$ ") else "output")
+                out.append((t0 if t0 is not None else ev[0], kind, text))
+                buf, t0, style = "", None, ""
+                continue
+            if piece:
+                if t0 is None:
+                    t0 = ev[0]
+                m = re.match(r"\x1b\[([0-9;]*)m", piece)
+                if m and not buf:
+                    style = m.group(1)
+                buf += piece
+    return header, out
+
+
+def wrap(text, cols):
+    """Wrap like a terminal, but at the last space when one is near the edge;
+    continuation rows are indented two spaces. Every row is a substring of the
+    line, so the recording check still applies to each."""
+    rows, first = [], True
+    while text or first:
+        width = cols if first else cols - 2
+        cut = width
+        if len(text) > width:
+            sp = text.rfind(" ", 0, width + 1)
+            if sp > width * 0.6:
+                cut = sp + 1
+        rows.append(text[:cut].rstrip(" ") if len(text) > cut else text)
+        text, first = text[cut:], False
+    return rows
+
+
+def render_cast(slug, label, cols=116, vis=20, width=960, variant="d"):
+    header, lines = read_cast(slug)
+    plain = "\n".join(t for _, _, t in lines)
     esc = html.escape
-    t = 0
-    out = [f'<svg class="exf" viewBox="0 0 640 420" role="img" aria-label="{esc(label)}: {len(fs)} refusals, then {esc(" → ".join(STATION[x][1] for x in stations))}">']
-    out.append(f'<use href="#{icon}" class="exf-ico" x="20" y="18" width="22" height="22"/><text class="exf-h" x="52" y="35">{esc(label)}</text><text class="exf-m" x="620" y="35" text-anchor="end">deploy.yml · {len(fs)} refusal{"s" if len(fs) != 1 else ""}</text>')
-    shown = fs[:6]
-    for i, f in enumerate(shown):
-        t = 3 + i * 4  # tenths of a second
-        y = 62 + i * 34
-        out.append(f'<g class="exf-a t{t}"><rect class="exf-bad" x="20" y="{y}" width="600" height="28" rx="7"/><text class="exf-l" x="34" y="{y + 19}">L{renum.get(f["line"], f["line"])}</text><text class="exf-c" x="80" y="{y + 19}">✕ {esc(f["code"])}</text></g>')
-    if len(fs) > len(shown):
-        t += 4
-        out.append(f'<g class="exf-a t{t}"><text class="exf-m" x="34" y="{62 + len(shown) * 34 + 18}">+ {len(fs) - len(shown)} more on the right</text></g>')
-    t += 8
-    out.append(f'<g class="exf-a t{t}"><line class="exf-rule" x1="20" y1="286" x2="620" y2="286"/><text class="exf-m" x="20" y="308">with cdlock</text></g>')
-    n = len(stations)
-    gap = 600 / n
-    for i, st in enumerate(stations):
-        t += 5
-        ic, name, sub = STATION[st]
-        cx = 20 + gap * i + gap / 2
+    uid = f"exw{variant}-{slug}"
+    top, pad = 40, 14
+    stage_h = vis * LH + 2 * pad
+    st_y = top + stage_h + 22
+    height = st_y + 60
+    # Schedule: (start, kind, text, typing_seconds)
+    sched, t = [], 0.8
+    acts = []  # (time, label, sub, verdict)
+    for i, (rt, kind, text) in enumerate(lines):
+        if kind == "blank":
+            t += 0.3
+            continue
+        if kind == "narration":
+            t += 0.4
+            act = next((a for a in ACTS if text[2:].startswith(a[0])), None)
+            assert act, f"{slug}: narration without a station: {text!r}"
+            acts.append([t, act[3] if variant == "m" else act[1], "" if variant == "m" else act[2], "good"])
+            sched.append((t, kind, text, 0))
+            t += 1.1
+            continue
+        if kind == "command":
+            typing = min(0.028 * len(text), 1.5)
+            sched.append((t, kind, text, typing))
+            nxt = lines[i + 1][0] if i + 1 < len(lines) else rt
+            t += typing + min(max(nxt - rt - 0.8, 0.25), 1.2)
+            continue
+        if acts and BAD.search(text):
+            acts[-1][3] = "bad"
+        sched.append((t, kind, text, 0))
+        t += 0.11
+    total = round(t + 4.5, 2)
+    # Rows, scroll offsets.
+    rows, offs, row = [], [(0.0, 0)], 0
+    for start, kind, text, typing in sched:
+        segs = wrap(text, cols)
+        for j, seg in enumerate(segs):
+            rows.append((start + (typing if j else 0), kind, seg, typing if j == 0 else 0, row, j > 0, text))
+            row += 1
+            if row > vis and row - vis != offs[-1][1]:
+                offs.append((start + (typing if j else 0), row - vis))
+    k = lambda x: f"{min(max(x / total, 0), 1):.4f}"
+    o = [f'<svg class="exw exw-{variant}" data-t="{total}" viewBox="0 0 {width} {height}" role="img" aria-label="{esc(label)}: a recorded run of {len(acts)} steps, {sum(a[3] == "bad" for a in acts)} refused">']
+    o.append(f'<defs><clipPath id="{uid}-vp"><rect x="0" y="{top}" width="{width}" height="{stage_h}"/></clipPath></defs>')
+    o.append(f'<rect class="exw-win" x="0.5" y="0.5" width="{width - 1}" height="{height - 1}" rx="12"/>')
+    o.append(f'<circle class="exw-dot" cx="20" cy="20" r="5"/><circle class="exw-dot" cx="36" cy="20" r="5"/><circle class="exw-dot" cx="52" cy="20" r="5"/>')
+    o.append(f'<text class="exw-title" x="70" y="24">{esc(label)}</text><g class="exw-rec"><circle cx="{width - 112}" cy="20" r="4"/><text x="{width - 102}" y="24">recorded run</text></g>')
+    o.append(f'<line class="exw-rule" x1="0" y1="{top}" x2="{width}" y2="{top}"/>')
+    o.append(f'<g clip-path="url(#{uid}-vp)"><g>')
+    # Scroll keyframes, strictly increasing: a scroll that starts before the
+    # last one ends retargets it instead of adding overlapping frames.
+    vals = [(0.0, 0)]
+    for tt, off in offs[1:]:
+        if tt <= vals[-1][0]:
+            vals[-1] = (vals[-1][0], off)
+        else:
+            vals.append((tt, vals[-1][1]))
+            vals.append((min(tt + 0.18, total - 0.01), off))
+    vals.append((total, vals[-1][1]))
+    if len(vals) > 2:
+        o.append(f'<animateTransform attributeName="transform" type="translate" dur="{total}s" repeatCount="indefinite" keyTimes="{";".join(k(v[0]) for v in vals)}" values="{";".join(f"0 {-v[1] * LH}" for v in vals)}"/>')
+    for n, (start, kind, seg, typing, r, cont, full) in enumerate(rows):
+        y = top + pad + (r + 1) * LH - 5
+        x = 16 + (2 * CW if cont else 0)
+        c = {"narration": "exw-say", "command": "exw-cmd"}.get(kind, "exw-out")
+        if kind == "output":
+            if BAD.search(full) or full.startswith("::error"):
+                c += " exw-bad"
+            elif GOOD.search(full):
+                c += " exw-good"
+            elif full.startswith("[verified-source]"):
+                c += " exw-log"
+        body = esc(seg)
+        if kind == "output":
+            body = re.sub(r"(deploy(?:\.hardened)?\.yml:\d+: |loosened\.json:\d+: )([a-z-]+)(:)", r'\1<tspan class="exw-code">\2</tspan>\3', body)
+        attrs = f' clip-path="url(#{uid}-c{n})"' if typing else ""
+        if typing:
+            o.append(f'<clipPath id="{uid}-c{n}"><rect x="0" y="{y - LH + 4}" height="{LH}" width="0"><animate attributeName="width" dur="{total}s" repeatCount="indefinite" keyTimes="0;{k(start)};{k(start + typing)};1" values="0;0;{width};{width}"/></rect></clipPath>')
+        o.append(f'<text class="{c}" x="{x:.1f}" y="{y}" opacity="0"{attrs}><animate attributeName="opacity" dur="{total}s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;{k(start)};{k(total - 0.6)}" values="0;1;0"/>{body}</text>')
+    o.append('</g></g>')
+    # Stations.
+    n = len(acts)
+    gap = (width - 32) / n
+    for i, (at, name, sub, verdict) in enumerate(acts):
+        cx = 16 + gap * i + gap / 2
         if i:
-            out.append(f'<path class="exf-edge exf-a t{t}" d="M{cx - gap + 26:.0f} 342 H{cx - 26:.0f}"/>')
-        out.append(f'<g class="exf-a pop t{t}"><circle class="exf-st" cx="{cx:.0f}" cy="342" r="22"/><use href="#{ic}" class="exf-sti" x="{cx - 11:.0f}" y="331" width="22" height="22"/><text class="exf-sn" x="{cx:.0f}" y="384" text-anchor="middle">{esc(name)}</text><text class="exf-ss" x="{cx:.0f}" y="401" text-anchor="middle">{esc(sub)}</text></g>')
-    t += 6
-    out.append(f'<g class="exf-a t{t}"><text class="exf-cmdt" x="620" y="308" text-anchor="end">{esc(cmd)}</text></g>')
-    out.append('</svg>')
-    return "".join(out)
+            o.append(f'<line class="exw-edge" x1="{cx - gap + 14:.0f}" y1="{st_y}" x2="{cx - 14:.0f}" y2="{st_y}"/>')
+        o.append(f'<g class="exw-st exw-{verdict}" opacity="0.28"><animate attributeName="opacity" dur="{total}s" repeatCount="indefinite" calcMode="discrete" keyTimes="0;{k(at)};{k(total - 0.6)}" values="0.28;1;0.28"/>'
+                 f'<circle cx="{cx:.0f}" cy="{st_y}" r="9"/><text class="exw-mark" x="{cx:.0f}" y="{st_y + 4}" text-anchor="middle">{"✕" if verdict == "bad" else "✓"}</text>'
+                 f'<text class="exw-sn" x="{cx:.0f}" y="{st_y + 28}" text-anchor="middle">{esc(name)}</text>' + (f'<text class="exw-ss" x="{cx:.0f}" y="{st_y + 43}" text-anchor="middle">{esc(sub)}</text>' if sub else '') + '</g>')
+    o.append('</svg>')
+    return "".join(o), header, total
+
+
+# What each recording must contain for its scene to have gone right: a take
+# where a passing step failed (an expired token, a stale verifier) is refused
+# rather than published as a walkthrough.
+MUST = {
+    "*": ["1 file(s), 0 refusal(s)", "satisfies the signed policy", "does not satisfy the signed policy"],
+    "kubernetes": ["deployment.apps/api created", "image-not-digest"],
+    "helm": ["STATUS: deployed", "UPGRADE FAILED"],
+    "aws-ecs": ["1 polic(ies), 0 refusal(s)", "trust-sub-environment"],
+    "aws-lambda": ["1 polic(ies), 0 refusal(s)", "trust-sub-environment"],
+    "aws-s3-static-site": ["1 polic(ies), 0 refusal(s)", "trust-sub-environment"],
+    "terraform": ["1 polic(ies), 0 refusal(s)", "trust-sub-environment"],
+}
+
+
+def missing_outcomes(slug):
+    _, lines = read_cast(slug)
+    plain = "\n".join(t for _, _, t in lines)
+    return [m for m in MUST["*"] + MUST.get(slug, []) if m not in plain]
+
+
+def chrome(label):
+    """Text a film may show that is not recorded: its title and station labels."""
+    return {label, "recorded run", "✓", "✕"} | {a[i] for a in ACTS for i in (1, 2, 3)}
+
+
+def unrecorded(svg, slug, label):
+    """Every <text> in a rendered film that is neither in the cast nor chrome."""
+    _, lines = read_cast(slug)
+    plain = "\n".join(t for _, _, t in lines)
+    ok = chrome(label)
+    bad = []
+    for m in re.finditer(r"<text\b[^>]*>(.*?)</text>", svg, re.S):
+        txt = html.unescape(re.sub(r"<[^>]+>", "", m.group(1)))
+        if txt not in ok and txt not in plain:
+            bad.append(txt)
+    return bad
+
+
+def selftest():
+    """The gate must refuse a film with a line the recording does not have."""
+    svg, _, _ = render_cast("kubernetes", "Kubernetes")
+    assert not unrecorded(svg, "kubernetes", "Kubernetes"), "the real film failed the gate"
+    forged = svg.replace("</svg>", '<text x="0" y="0">cdlock verify: sha256:00 satisfies the signed policy</text></svg>')
+    assert unrecorded(forged, "kubernetes", "Kubernetes") == ["cdlock verify: sha256:00 satisfies the signed policy"], "the gate passed a forged line"
+    print("selftest: the gate refuses a forged line")
 
 
 def hl(line):
@@ -114,11 +270,29 @@ def render(path, marks=None):
 
 
 def main():
+    if sys.argv[1:] == ["--selftest"]:
+        selftest()
+        return
     findings = json.load(open(sys.argv[1]))["findings"]
     by_file = {}
     for f in findings:
         by_file.setdefault(os.path.normpath(f["file"]), []).append(f)
-    tabs, panels = [], []
+    tabs, panels, films = [], [], {}
+    os.makedirs(os.path.join(ROOT, "site", "public", "casts"), exist_ok=True)
+    for slug, label in TARGETS:
+        miss = missing_outcomes(slug)
+        if miss:
+            sys.exit(f"{slug}: the recording is missing {miss}; re-record it (site/walkthrough/record.sh {slug})")
+        d, header, total = render_cast(slug, label)
+        m, _, _ = render_cast(slug, label, cols=44, vis=24, width=384, variant="m")
+        for svg in (d, m):
+            bad = unrecorded(svg, slug, label)
+            if bad:
+                sys.exit(f"{slug}: the film shows text the recording does not have: {bad}")
+        shutil.copyfile(os.path.join(CASTS, slug + ".cast"), os.path.join(ROOT, "site", "public", "casts", slug + ".cast"))
+        when = time.strftime("%Y-%m-%d", time.gmtime(header["timestamp"]))
+        films[slug] = (d + m + f'<p class="exw-src">Recorded {when} with asciinema: <a href="/casts/{slug}.cast">{slug}.cast</a> · '
+                       f'<a href="https://github.com/aflock-ai/cdlock/blob/main/site/walkthrough/scenes.sh">the script</a></p>')
     for i, (slug, label) in enumerate(TARGETS):
         gh = os.path.join("examples", slug, "github.yml")
         fs = sorted(by_file.get(gh, []), key=lambda f: (f["line"], f["code"]))
@@ -132,10 +306,13 @@ def main():
             for f in fs)
         n = len(fs)
         panels.append(f'''<div class="ex-panel{active}" role="tabpanel" id="ex-{slug}" aria-labelledby="tab-{slug}">
-  <div class="ex-col ex-film">{film(slug, label, fs, renum)}</div>
+  <div class="ex-col ex-film">{films[slug]}</div>
   <div class="ex-col">
     <div class="ex-head"><span>Today · <code>.github/workflows/deploy.yml</code></span><span class="pill pill-bad">{n} refusal{"s" if n != 1 else ""}</span></div>
     <pre class="ex-code"><code>{gh_html}</code></pre>
+  </div>
+  <div class="ex-col">
+    <div class="ex-head"><span>What cdlock check says</span><span class="pill pill-bad">{len({f["code"] for f in fs})} rule{"s" if len({f["code"] for f in fs}) != 1 else ""}</span></div>
     <ol class="ex-refusals">{items}</ol>
   </div>
 </div>''')
@@ -144,7 +321,7 @@ def main():
   <div class="wrap">
     <span class="eyebrow">Examples</span>
     <h2>What the Action finds in the deploys you have.</h2>
-    <p class="lede wide">Pick a target. Each film shows what cdlock refuses in the deploy workflow teams write today, then that target's path through cdlock. Beside it is the workflow itself, every refused line marked. Both come straight from the repository's examples and the checker's real output.</p>
+    <p class="lede wide">Pick a target. Each film is a recording of a real run: cdlock check on the deploy workflow teams write today, then on the same deploy hardened, then the deploy gate verifying signed build evidence from the TestifySec platform, and the target's own last step, admission in a live cluster or the AWS role's trust policy. Beside it is today's workflow, every refused line marked.</p>
     <div class="examples tabs-on">
       <div class="ex-tabs" role="tablist" aria-label="Deploy targets">
         {"".join(tabs)}

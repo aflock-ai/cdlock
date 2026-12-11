@@ -33,6 +33,7 @@
     quietWhenHidden();
     tilt();
     tabs();
+    walkthroughs();
     additions();
     reveals();
 
@@ -179,6 +180,7 @@
         var p = document.getElementById(o.getAttribute('aria-controls'));
         if (p) p.classList.toggle('active', on);
       });
+      document.dispatchEvent(new CustomEvent('cdlock:tab'));
       if (focus) t.focus();
       t.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     }
@@ -193,6 +195,40 @@
         if (j !== null) { e.preventDefault(); select(list[j], true); }
       });
     });
+  }
+
+  // Walkthrough films (SMIL, from recordings). A film plays only while it is
+  // on screen in the shown tab; showing a tab starts its film from the top.
+  // With reduced motion every film rests on its last frame.
+  function walkthroughs() {
+    var films = Array.prototype.slice.call(document.querySelectorAll('svg.exw'));
+    if (!films.length || !films[0].pauseAnimations) return;
+    var seen = new Set();
+    function end(f) { return Math.max(parseFloat(f.getAttribute('data-t')) - 1, 0); }
+    function shown(f) { return f.getClientRects().length > 0; }
+    function sync() {
+      films.forEach(function (f) {
+        if (reduce) { f.pauseAnimations(); f.setCurrentTime(end(f)); return; }
+        if (seen.has(f) && shown(f) && !document.hidden) f.unpauseAnimations();
+        else f.pauseAnimations();
+      });
+    }
+    if ('IntersectionObserver' in window) {
+      var io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) { if (e.isIntersecting) seen.add(e.target); else seen.delete(e.target); });
+        sync();
+      });
+      films.forEach(function (f) { io.observe(f); });
+    } else {
+      films.forEach(function (f) { seen.add(f); });
+    }
+    document.addEventListener('cdlock:tab', function () {
+      films.forEach(function (f) { if (shown(f)) f.setCurrentTime(0); });
+      sync();
+    });
+    document.addEventListener('visibilitychange', sync);
+    window.addEventListener('resize', sync, { passive: true });
+    sync();
   }
 
   // Annotated workflow: hovering or focusing an addition highlights its lines.
