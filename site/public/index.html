@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="alternate" type="text/markdown" href="/index.md">
+<link rel="help" type="text/plain" href="/llms.txt">
 <title>cdlock: lock the last mile</title>
 <meta name="description" content="cdlock is a GitHub Action and an in-cluster verifier. It refuses the deploy patterns attackers used to steal credentials, proves every artifact against a signed policy before the deploy takes a credential, pins cloud roles to one environment, and admits only verified images.">
 <meta name="theme-color" content="#1a1d21">
@@ -30,7 +32,7 @@
   <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/><path d="m3 17.5 9 5 9-5"/></symbol>
 </svg>
 
-<a class="launch-bar" href="/docs"><span class="lb-pill">Launching</span> cdlock v0.1, the CD half of cilock <span aria-hidden="true">→</span></a>
+<a class="launch-bar" href="/docs"><span class="lb-pill">Open source</span> cdlock is the CD half of cilock <span aria-hidden="true">→</span></a>
 
 <header class="site-header">
   <div class="wrap header-row">
@@ -56,12 +58,11 @@
 <main id="main">
 
 <section class="hero2">
-  <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
-  <div class="wrap hero2-copy">
-    <h1>Lock the <span class="shine">last mile.</span></h1>
-    <p class="hero-description">Every big CI credential theft since 2024 got in through the workflow and left from a job that held a deploy credential. cdlock is a GitHub Action and an in-cluster verifier that put four checks between a pull request and production.</p>
+    <div class="wrap hero2-copy">
+    <h1>Lock the last mile.</h1>
+    <p class="hero-description">tj-actions, Ultralytics, Nx and GhostAction all got in through a CI workflow and left with credentials a job was holding. cdlock is a GitHub Action and an in-cluster verifier that put four checks between a pull request and production.</p>
     <div class="hero-actions">
-      <a class="button button-glow" href="/docs">Get started</a>
+      <a class="button" href="/docs">Get started</a>
       <a class="button button-outline" href="#tour">Watch how it works <span aria-hidden="true">▸</span></a>
     </div>
   </div>
@@ -291,7 +292,7 @@
     <ul class="stats">
       <li><b>4</b><span>checks from pull request to cluster</span></li>
       <li><b>7</b><span>real incidents replayed as tests</span></li>
-      <li><b>10</b><span>deploy targets in the examples</span></li>
+      <li><b>17</b><span>deploy targets in the examples</span></li>
       <li><b>0</b><span>long-lived cloud keys allowed in deploy jobs</span></li>
     </ul>
   </div>
@@ -300,7 +301,7 @@
 <section id="checks" class="section">
   <div class="wrap">
     <span class="eyebrow">How it works</span>
-    <h2>One Action. Three modes. One verifier.</h2>
+    <h2>A GitHub Action for the workflow, a webhook for the cluster.</h2>
     <p class="lede wide">Your workflows stay GitHub Actions workflows. cdlock adds a step where it matters and a verifier where your workloads run.</p>
     <div class="cards3d">
       <article class="card3d" tabindex="0">
@@ -312,7 +313,7 @@
       <article class="card3d" tabindex="0">
         <span class="c3-n" aria-hidden="true">02</span>
         <h3><svg class="ico c3-ico"><use href="#i-seal"/></svg>Verify</h3>
-        <p>The deploy job's first step proves the image digest against your signed policy, with every step's evidence bound to the commit it was built from. No evidence, no deploy.</p>
+        <p>The deploy job's first step proves the image digest against your signed policy, with every step's evidence bound to the commit it was built from. Without that evidence the job stops before it takes a credential.</p>
         <code class="c3-code">mode: verify</code>
       </article>
       <article class="card3d" tabindex="0">
@@ -380,19 +381,20 @@
           <tr><td class="when">2024-12</td><th scope="row">Ultralytics</th><td>a branch name expanded into shell under pull_request_target poisoned the pip cache, and the publish job restored it</td><td><code>trigger-forbidden</code> <code>event-expression</code> <code>run-interpolation</code> <code>cache-in-deploy-file</code> <code>uses-unpinned</code></td></tr>
           <tr><td class="when">2025-03</td><th scope="row">tj-actions</th><td>every tag was moved to a commit that dumped runner memory</td><td><code>uses-unpinned</code></td></tr>
           <tr><td class="when">2025-08</td><th scope="row">Nx s1ngularity</th><td>a pull request title expanded into bash with a read/write token</td><td><code>trigger-forbidden</code> <code>event-expression</code> <code>run-interpolation</code> <code>permissions-missing</code></td></tr>
-          <tr><td class="when">2025-09</td><th scope="row">GhostAction</th><td>a stolen token pushed a workflow that posted every secret to the attacker</td><td><code>secrets-reference</code> <code>run-interpolation</code> <code>permissions-missing</code> <code>expression-unknown</code></td></tr>
+          <tr><td class="when">2025-09</td><th scope="row">GhostAction</th><td>a stolen token pushed a workflow that posted every secret to the attacker</td><td><code>secrets-reference</code> <code>run-interpolation</code> <code>permissions-missing</code></td></tr>
           <tr><td class="when">2026-05</td><th scope="row">mistralai</th><td>fork code poisoned a cache that the trusted publisher restored, then read its OIDC token</td><td><code>trigger-forbidden</code> <code>cache-in-deploy-file</code> <code>deploy-checkout</code> <code>checkout-persist-credentials</code></td></tr>
           <tr><td class="when">2026-12</td><th scope="row">HashiCorp (HCSEC-2026-64)</th><td>compromised bot accounts pushed branches whose own push workflows read repository secrets; by researchers' accounts, release-signing and registry credentials were among them</td><td><code>secrets-reference</code> <code>run-interpolation</code> <code>permissions-broad</code></td></tr>
         </tbody>
       </table>
     </div>
+    <p class="table-note">Check any row yourself: <a href="/why.md">why.md</a> links each incident's public write-up and gives the one command that reproduces its refusals.</p>
   </div>
 </section>
 
 <section id="hashicorp" class="section band">
   <div class="wrap split2">
     <div class="split2-copy">
-      <span class="eyebrow"><svg class="ico eb-ico"><use href="#i-layers"/></svg>HCSEC-2026-64 · six days ago</span>
+      <span class="eyebrow"><svg class="ico eb-ico"><use href="#i-layers"/></svg>HCSEC-2026-64 · 5 December 2026</span>
       <h2>HashiCorp: what cdlock refuses, and what it wouldn't have seen.</h2>
       <p class="lede">On 5 December two HashiCorp bot accounts pushed branches to 12 repositories. Each branch carried a workflow triggered by a push to that branch, so it ran without review and read repository secrets; <code>permissions: {}</code> doesn't limit secret access. Where that wasn't enough, short pull requests ran each repository's own tests with attacker code. HashiCorp reports no unauthorized release signing found.</p>
       <p class="lede"><b>What cdlock wouldn't have seen:</b> <code>check</code> runs on pull requests, and these workflows were pushed straight to branches. <b>What it changes</b> is what such a workflow can reach. A secret read only in a deploy job can be an environment secret behind a reviewer, and a cloud role that <code>trust</code> pins to that environment issues nothing to a branch.</p>
@@ -427,7 +429,7 @@
 <section id="fit" class="section">
   <div class="wrap">
     <span class="eyebrow">Where cdlock fits</span>
-    <h2>Use it with what you have. Here's what's different.</h2>
+    <h2>How it fits with the tools you already run.</h2>
     <p class="lede wide">zizmor's workflow lint is broader than cdlock's <code>check</code>; run both. What no other tool here does out of the box is lint and live-check the cloud role's trust policy, and prove the artifact against a signed policy <em>before</em> the deploy job holds a credential. Admission controllers check images after CI has already held its credentials.</p>
     <div class="table-wrap reveal">
       <table class="compare-table fit">
@@ -449,7 +451,7 @@
   <div class="wrap">
     <span class="eyebrow">Examples</span>
     <h2>What the Action finds in the deploys you have.</h2>
-    <p class="lede wide">Pick a target. Each film is drawn from a real pull request on GitHub: cdlock's check annotating the deploy workflow teams write today, the hardening commit turning the checks green, and the deploy gate job verifying signed build evidence before anything ships. Kubernetes and Helm end in a live cluster, where cdlock's admission webhook checks the same evidence. Below it is today's workflow, every refused line marked.</p>
+    <p class="lede wide">Pick where you deploy. Each film is a recording of a real pull request on GitHub: cdlock check marks the deploy workflow as most teams write it, one commit hardens it, and the deploy gate verifies signed build evidence before anything ships. Kubernetes and Helm finish in a live cluster. Turn on narration for a guided walkthrough.</p>
     <div class="examples tabs-on">
       <label class="ex-select"><span>Deploying to</span><select aria-label="Deploy target"><optgroup label="Kubernetes"><option value="kubernetes">Kubernetes</option><option value="gke">GKE</option><option value="helm">Helm</option></optgroup><optgroup label="AWS"><option value="aws-ecs">Amazon ECS</option><option value="aws-lambda">AWS Lambda</option><option value="elastic-beanstalk">Elastic Beanstalk</option><option value="aws-s3-static-site">Amazon S3</option></optgroup><optgroup label="Google Cloud"><option value="gcp-cloud-run">Cloud Run</option><option value="app-engine">App Engine</option></optgroup><optgroup label="Azure"><option value="azure-container-apps">Azure Container Apps</option><option value="azure-app-service">Azure App Service</option></optgroup><optgroup label="Edge and PaaS"><option value="cloudflare-workers">Cloudflare Workers</option><option value="vercel">Vercel</option><option value="heroku">Heroku</option><option value="fly-io">Fly.io</option></optgroup><optgroup label="Infrastructure and hosts"><option value="terraform">Terraform</option><option value="vm-systemd">VMs (systemd)</option></optgroup></select></label>
       <div class="ex-tabs" role="tablist" aria-label="Deploy targets" aria-orientation="vertical">
@@ -797,11 +799,11 @@
 <section class="section cta-band">
   <div class="wrap cta-row">
     <div>
-      <h2>Lock the last mile.</h2>
+      <h2>Try it on your own deploy workflows.</h2>
       <p class="lede">Add the check to your pull requests today. Add verify and trust to your deploy job when you're ready, and the verifier to your cluster after that.</p>
     </div>
     <div class="hero-actions">
-      <a class="button button-glow" href="/docs">Get started</a>
+      <a class="button" href="/docs">Get started</a>
       <a class="button button-outline" href="https://cilock.dev">cilock</a>
     </div>
   </div>

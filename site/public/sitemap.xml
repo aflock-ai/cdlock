@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://cdlock.dev/</loc></url>
+  <url><loc>https://cdlock.dev/pricing</loc></url>
+  <url><loc>https://cdlock.dev/llms.txt</loc></url>
+  <url><loc>https://cdlock.dev/llms-full.txt</loc></url>
+  <url><loc>https://cdlock.dev/start.md</loc></url>
+  <url><loc>https://cdlock.dev/why.md</loc></url>
+  <url><loc>https://cdlock.dev/index.md</loc></url>
+  <url><loc>https://cdlock.dev/pricing.md</loc></url>
+  <url><loc>https://cdlock.dev/examples/kubernetes.md</loc></url>
+  <url><loc>https://cdlock.dev/examples/gke.md</loc></url>
+  <url><loc>https://cdlock.dev/examples/helm.md</loc></url>
+  <url><loc>https://cdlock.dev/examples/aws-ecs.md</loc></url>
+  <url><loc>https://cdlock.dev/examples/aws-lambda.md</loc></url>
+  <url><loc>https://cdlock.dev/examples/elastic-beanstalk.md</loc></url>
+  <url><loc>https://cdlock.dev/examples/aws-s3-static-site.md</loc></url>
+  <url><loc>https://cdlock.dev/examples/gcp-cloud-run.md</loc></url>
+  <url><loc>https://cdlock.dev/examples/app-engine.md</loc></url>
+  <url><loc>https://cdlock.dev/examples/azure-container-apps.md</loc></url>
+  <url><loc>https://cdlock.dev/examples/azure-app-service.md</loc></url>
+  <url><loc>https://cdlock.dev/examples/cloudflare-workers.md</loc></url>
+  <url><loc>https://cdlock.dev/examples/vercel.md</loc></url>
+  <url><loc>https://cdlock.dev/examples/heroku.md</loc></url>
+  <url><loc>https://cdlock.dev/examples/fly-io.md</loc></url>
+  <url><loc>https://cdlock.dev/examples/terraform.md</loc></url>
+  <url><loc>https://cdlock.dev/examples/vm-systemd.md</loc></url>
+</urlset>

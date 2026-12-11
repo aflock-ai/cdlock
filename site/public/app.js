@@ -111,7 +111,7 @@
     show(1);
   }
 
-  // The hero's ambient animations (aurora, headline shimmer) pause while the
+  // The hero's ambient animations pause while the
   // hero is off screen. (A hidden tab renders no frames, so it costs nothing.)
   function quietWhenHidden() {
     var hero = document.querySelector('.hero2');
@@ -175,7 +175,11 @@
     var sel = ex.querySelector('.ex-select select');
     if (sel) sel.addEventListener('change', function () {
       var t = document.getElementById('tab-' + sel.value);
-      if (t) select(t, false);
+      if (t) {
+        select(t, false);
+        var panel = document.getElementById(t.getAttribute('aria-controls'));
+        if (panel) setTimeout(function () { panel.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' }); }, 50);
+      }
     });
     function select(t, focus) {
       list.forEach(function (o) {
@@ -235,16 +239,47 @@
         p.cc.setAttribute('aria-pressed', on ? 'true' : 'false');
         p.el.classList.toggle('no-cc', !on);
       });
-      p.voice.addEventListener('click', function () {
-        p.narrate = p.voice.getAttribute('aria-pressed') !== 'true';
-        p.voice.setAttribute('aria-pressed', p.narrate ? 'true' : 'false');
-        if (p.narrate) {
-          if (p.t >= p.total - 0.5) p.t = 0;
+      function narration(on, fromStart) {
+        p.narrate = on;
+        p.voice.setAttribute('aria-pressed', on ? 'true' : 'false');
+        var label = p.voice.querySelector('.wp-voice-t');
+        if (label) label.textContent = on ? 'Narration on' : 'Narration off';
+        p.el.classList.toggle('narrating', on);
+        if (on) {
+          if (fromStart || p.t >= p.total - 0.5) p.t = 0;
           setPlaying(p, true, true);
         } else {
           p.audio.pause();
         }
+      }
+      p.voice.addEventListener('click', function () { narration(p.voice.getAttribute('aria-pressed') !== 'true', false); });
+      // Full screen: the Fullscreen API where the browser allows it on an
+      // element, otherwise (iPhone Safari) a fixed overlay with Esc to close.
+      var full = el.querySelector('.wp-full');
+      function overlay(on) {
+        el.classList.toggle('wp-overlay', on);
+        root.classList.toggle('wp-locked', on);
+        full.setAttribute('aria-pressed', on ? 'true' : 'false');
+      }
+      if (full) full.addEventListener('click', function () {
+        var fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+        if (fsEl) { (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
+        if (el.classList.contains('wp-overlay')) { overlay(false); return; }
+        var req = el.requestFullscreen || el.webkitRequestFullscreen;
+        if (req) {
+          var pr = req.call(el);
+          if (pr && pr.catch) pr.catch(function () { overlay(true); });
+        } else {
+          overlay(true);
+        }
       });
+      document.addEventListener('fullscreenchange', function () {
+        if (full) full.setAttribute('aria-pressed', document.fullscreenElement === el ? 'true' : 'false');
+        draw(p);
+      });
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && el.classList.contains('wp-overlay')) overlay(false); });
+      var cta = el.querySelector('.wp-cta');
+      if (cta) cta.addEventListener('click', function () { narration(true, true); });
       p.audio.addEventListener('ended', function () { if (p.narrate) { setPlaying(p, false, false); p.t = p.total; draw(p); } });
       draw(p);
       all.push(p);
