@@ -28,10 +28,41 @@ Take `cdlock/aws-deploy` with `service: ecs`.
 5. **It makes the call and returns only the result.** The credential lives in broker memory for seconds and is dropped. A memory-scraping payload in the deploy VM finds nothing, and an exfiltration channel has nothing to carry.
 6. **It records evidence.** The broker signs a `cdlock-verb/v0.1` attestation (verb, `with`, resolved digests, result) and a credential-use record, stored in Archivista. A credential-use record with no matching intent is an alarm.
 
-## Where it runs
+## Where it runs: TestifySec never holds the credentials
 
-- **Self-hosted (recommended).** One container in the customer's account with its own workload identity. The customer's cloud roles trust their own broker.
-- **Platform-hosted (opt-in).** TestifySec's broker, with customer roles trusting the TestifySec issuer for exact subjects. This makes TestifySec a credential vendor, the CircleCI risk class, so it needs dedicated isolation and is never the default.
+Two properties, both required:
+
+1. **Never see.** No process TestifySec controls holds a customer credential in readable memory.
+2. **Never cause.** TestifySec cannot make a customer credential get used, for example by forging an approval or a policy. A broker that hides credentials but executes whatever TestifySec's control plane sends is still a TestifySec-controlled credential.
+
+### Design A (default): hosted control plane, executor in the customer's account
+
+- TestifySec hosts the control plane: policies, approvals, the ledger, alarms, the UI.
+- The **executor**, the only part that touches credentials, is a small container in the customer's account. It uses the customer's own workload identity (an IAM task role, GCP workload identity, Azure managed identity). It has no long-lived keys, and no TestifySec token is in its trust chain.
+- The executor calls out to fetch signed work orders. Nothing at TestifySec can connect in.
+- The executor verifies every work order against **trust roots the customer holds**, pinned at install:
+  - the environment policy carries a threshold of signatures from the customer's own signers;
+  - the deploy intent carries a quorum of approvals signed with the approvers' own passkeys, or certificates that chain to the customer's identity provider.
+  Approvals that chain only to TestifySec's platform Fulcio are not enough: whoever controls that CA could mint a certificate for an approver who does not exist.
+- The credential is minted inside the executor, scoped by a session policy to one resource ARN, used once and dropped. TestifySec receives the result and a signed credential-use record, which is metadata only.
+- If TestifySec is fully compromised, an attacker can queue work orders, and the executor refuses them because the signatures do not chain to the customer's roots. The worst case is a denial of service, never a credential use.
+- The customer can cut TestifySec off at any time by revoking the executor's outbound access or its role. There is nothing at TestifySec to rotate.
+
+### Design B (premium): fully hosted, inside an attested enclave
+
+For customers who want no infrastructure, TestifySec runs the executor in a confidential computing enclave, and the customer's trust policy pins the enclave's measured code rather than TestifySec:
+
+- **Google Cloud:** Confidential Space with workload identity federation conditions on the attested image digest.
+- **AWS:** the executor's token-signing key is generated inside a Nitro Enclave and never leaves it. KMS key policies can require `kms:RecipientAttestation:ImageSha384` to equal the published measurement, and the customer's OIDC trust pins the issuer key only that enclave holds.
+- **Azure:** confidential containers with secure key release gated on the attestation policy.
+
+This is only meaningful if the customer can check which code runs: the executor is open source and builds reproducibly, every measurement is published to a transparency log, and the customer pins a specific measurement, so an upgrade needs the customer to pin again. Operators get no shell, no memory access, and no way to change the code without changing the measurement. Design A's customer-held policy and approval roots apply inside the enclave too.
+
+### In both designs
+
+- Credentials last 15 minutes or less, are scoped to one resource, and each intent works once.
+- The customer's own cloud audit log (CloudTrail or its equivalent) is reconciled against the signed ledger. A credential use with no matching intent alarms on the customer's side as well as TestifySec's.
+- Metadata sent to TestifySec (digests, targets, timing) can be encrypted to a customer key.
 
 ## Risks
 

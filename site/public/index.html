@@ -431,7 +431,7 @@
       <div><h3>It trusts nothing the job says</h3><p>The caller proves it is a cdlock deploy node with a hardware-backed identity. Repository write access counts for nothing. The intent, its approvals and the evidence are verified again inside the broker, with the same verifier the cluster uses.</p></div>
       <div><h3>Credentials are narrow and brief</h3><p>A five minute token whose subject names the exact environment and intent is exchanged for a cloud credential scoped to one resource: an AWS session policy on one ARN, GCP and Azure workload identity, or a Cloudflare rule bound to one identity. Exact claims, no wildcards.</p></div>
       <div><h3>Every use is evidence</h3><p>Each call leaves a signed attestation and a credential-use record in Archivista. Each intent works once. A credential-use record with no matching intent is an alarm.</p></div>
-      <div><h3>Runs in your account</h3><p>Self-hosted is the default: one container with its own workload identity, trusted by your cloud roles. A platform-hosted broker is opt-in, because it makes the vendor a credential holder.</p></div>
+      <div><h3>We never hold your credentials</h3><p>The part that touches credentials runs in your account, under your workload identity, and only acts on policies and approvals signed with keys you hold. A fully hosted option runs it in an attested enclave whose code your cloud pins. Even a breach of TestifySec cannot use your credentials.</p></div>
     </div>
   </div>
 </section>
