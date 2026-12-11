@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en" class="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="alternate" type="text/markdown" href="/start.md">
+<link rel="help" type="text/plain" href="/llms.txt">
+<title>Get started with cdlock</title>
+<meta name="description" content="Set up cdlock step by step, or hand one sentence to your coding agent. What gets installed, what runs, what changes in your repository, and which plan each part needs.">
+<meta name="theme-color" content="#1a1d21">
+<link rel="canonical" href="https://cdlock.dev/start">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/dm-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<script src="/app.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <div class="wrap header-row">
+    <a class="brand" href="/" aria-label="cdlock home">
+      <svg class="brand-mark" viewBox="0 0 28 28" aria-hidden="true"><path d="M8.5 12V9.5a5.5 5.5 0 0 1 11 0V12" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><rect x="4.5" y="12" width="19" height="13.5" rx="3.5" fill="currentColor"/><path class="brand-keyhole" d="M14 16.2a1.9 1.9 0 0 0-1 3.5v2h2v-2a1.9 1.9 0 0 0-1-3.5z"/></svg>
+      <span>cdlock</span>
+    </a>
+    <nav aria-label="Main navigation">
+      <a href="/#tour">Tour</a>
+      <a href="/#checks">Checks</a>
+      <a href="/#examples">Examples</a>
+      <a href="/pricing">Pricing</a>
+    </nav>
+    <div class="header-actions">
+      <button class="theme-toggle" id="theme" type="button">Light</button>
+      <a class="button button-small" href="/start" aria-current="page">Get started</a>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="start">
+<section class="section start-hero">
+  <div class="wrap">
+    <span class="eyebrow">Get started</span>
+    <h1>Set up cdlock in about ten minutes.</h1>
+    <p class="lede wide">Four steps get the check running on your pull requests. They're free, they run on your machine and in your own CI, and nothing is sent to TestifySec. Do them yourself, or give one sentence to your coding agent. Either way, this page says what each step does before you run it.</p>
+    <div class="tier-key" aria-label="What the badges mean">
+      <span class="tier tier-free">Free</span><span>open source, runs without TestifySec</span>
+      <span class="tier tier-dev">Developer</span><span>signed evidence stored for you, kept 7 days</span>
+      <span class="tier tier-plat">Platform</span><span>evidence kept for audits, approvals, compliance</span>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap">
+    <span class="eyebrow">The whole picture</span>
+    <h2>What you'll have when you're done.</h2>
+    <p class="lede wide">Steps 1 to 4 put a check on every pull request that changes a workflow. Step 5 is optional and comes later: it makes the deploy job prove what it's deploying, and makes the cluster admit only that.</p>
+    <figure class="diagram">
+      <svg viewBox="0 0 960 300" role="img" aria-labelledby="flow-t flow-d">
+        <title id="flow-t">How cdlock fits a deploy</title>
+        <desc id="flow-d">A pull request runs cdlock check (steps 1 to 4, free). Optionally, the build job signs its evidence, the deploy job verifies the artifact digest before taking a short-lived cloud credential and deploying it, and the cluster admits only verified images (step 5).</desc>
+        <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="dg-arrowhead" d="M0 0 10 5 0 10z"/></marker></defs>
+        <rect class="dg-zone dg-zone-now" x="10" y="20" width="300" height="260" rx="14"/>
+        <text class="dg-zone-t" x="30" y="48">Steps 1 to 4 · today</text>
+        <rect class="dg-zone dg-zone-later" x="330" y="20" width="620" height="260" rx="14"/>
+        <text class="dg-zone-t" x="350" y="48">Step 5 · optional, later</text>
+        <g class="dg-box"><rect x="40" y="80" width="240" height="64" rx="10"/><text x="60" y="108" class="dg-h">Pull request</text><text x="60" y="128" class="dg-s">changes a workflow</text></g>
+        <g class="dg-box dg-key"><rect x="40" y="186" width="240" height="64" rx="10"/><text x="60" y="214" class="dg-h">cdlock check</text><text x="60" y="234" class="dg-s">refusals on the exact lines</text></g>
+        <path class="dg-line" d="M160 144v38" marker-end="url(#arr)"/>
+        <g class="dg-box"><rect x="360" y="80" width="170" height="64" rx="10"/><text x="378" y="108" class="dg-h">Build job</text><text x="378" y="128" class="dg-s">cilock signs evidence</text></g>
+        <g class="dg-box dg-key"><rect x="572" y="80" width="170" height="64" rx="10"/><text x="590" y="108" class="dg-h">Deploy job</text><text x="590" y="128" class="dg-s">verify the digest first</text></g>
+        <g class="dg-box"><rect x="784" y="80" width="146" height="64" rx="10"/><text x="800" y="108" class="dg-h">Cloud</text><text x="800" y="128" class="dg-s">15-minute role</text></g>
+        <g class="dg-box dg-key"><rect x="572" y="186" width="358" height="64" rx="10"/><text x="590" y="214" class="dg-h">Cluster admission</text><text x="590" y="234" class="dg-s">only images whose evidence passes</text></g>
+        <path class="dg-line" d="M530 112h38" marker-end="url(#arr)"/>
+        <path class="dg-line" d="M742 112h38" marker-end="url(#arr)"/>
+        <path class="dg-line" d="M657 144v38" marker-end="url(#arr)"/>
+        <text class="dg-note" x="782" y="164">trust pins the role</text>
+        <text class="dg-note" x="782" y="178">to one environment</text>
+      </svg>
+    </figure>
+  </div>
+</section>
+
+<section class="section band">
+  <div class="wrap">
+    <span class="eyebrow">Choose how</span>
+    <h2>Do it yourself, or hand it to your agent.</h2>
+    <div class="paths">
+      <div class="path">
+        <h3>Hand it to your coding agent</h3>
+        <p>Claude Code, Codex, Cursor or any agent that can run commands. Paste this:</p>
+        <div class="copy-block"><code id="agent-line">Check this repository's deploy workflows with cdlock. Fetch https://cdlock.dev/start.md and follow it.</code><button type="button" class="copy" data-copy="agent-line">Copy</button></div>
+        <p>The agent follows the same four steps below. It installs the CLI, runs the check, fixes what it can one workflow at a time, shows you each diff before committing, and adds the pull-request check. It won't touch cloud roles, environments or repository settings without asking, and it won't paste or ask for secrets. <a href="/start.md">Read exactly what it's told.</a></p>
+      </div>
+      <div class="path">
+        <h3>Do it yourself</h3>
+        <p>Follow steps 1 to 4. Each one says what it installs, what it reads and what it changes. Most people finish in ten minutes; fixing refusals takes longer if there are many.</p>
+        <ol class="mini-steps"><li>Install the CLI</li><li>Run the check</li><li>Fix the refusals</li><li>Check every pull request</li></ol>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="wrap steps">
+    <article class="step" id="step-1">
+      <div class="step-head"><span class="step-n">1</span><h2>Install the CLI</h2><span class="tier tier-free">Free</span></div>
+      <div class="copy-block"><code id="cmd-install">go install github.com/aflock-ai/cdlock/cmd/cdlock@main</code><button type="button" class="copy" data-copy="cmd-install">Copy</button></div>
+      <dl class="what">
+        <div><dt>Needs</dt><dd>Go 1.27.4 or later (<code>go version</code>). Older Go 1.21+ downloads 1.27.4 by itself the first time.</dd></div>
+        <div><dt>What happens</dt><dd>Go downloads cdlock's source and builds one binary, <code>cdlock</code>, into <code>$(go env GOPATH)/bin</code>. It takes a few seconds.</dd></div>
+        <div><dt>Changes</dt><dd>Nothing outside Go's own folders. Uninstall by deleting that one file.</dd></div>
+      </dl>
+      <p class="aside">No Go? The first release, v0.1.1, brings a one-line installer that checks the binary's SHA-256 against a pinned hash: <code>curl -fsSL https://cdlock.dev/install.sh | sh</code>. Until it's published, use Go.</p>
+    </article>
+
+    <article class="step" id="step-2">
+      <div class="step-head"><span class="step-n">2</span><h2>Run the check</h2><span class="tier tier-free">Free</span></div>
+      <div class="copy-block"><code id="cmd-check">cdlock check .github/workflows</code><button type="button" class="copy" data-copy="cmd-check">Copy</button></div>
+      <dl class="what">
+        <div><dt>What happens</dt><dd>cdlock reads every <code>.yml</code> and <code>.yaml</code> file in that folder and prints one line per refusal: file, line, code and what to change.</dd></div>
+        <div><dt>Reads</dt><dd>Only the files you name. It makes no network calls and changes no files.</dd></div>
+        <div><dt>Result</dt><dd>Exit status 0 means nothing to fix, 1 means refusals, 2 means a mistake in the command. Add <code>-format json</code> for a machine-readable list.</dd></div>
+      </dl>
+      <div class="sample-terminal code-card" role="region" aria-label="Example output">
+        <div class="terminal-top"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span>the ECS pipeline from AWS's docs</span></div>
+        <div class="terminal-body wrap-lines">
+          <p class="t-line"><span class="prompt">$</span>cdlock check .github/workflows</p>
+          <p class="t-line t-red">deploy.yml:13: static-cloud-key: with.aws-access-key-id passes a long-lived cloud key; use OIDC so a stolen value expires in minutes</p>
+          <p class="t-line t-red">deploy.yml:21: deploy-build: a deploy job builds or installs nothing while it holds the credential; build in another job and hand over the artifact</p>
+          <p class="t-line t-muted">…</p>
+          <p class="t-line t-wait">1 file(s), 11 refusal(s)</p>
+        </div>
+      </div>
+      <p class="aside">Want to look first? <a href="/#try">Check a workflow in your browser</a>, nothing installed.</p>
+    </article>
+
+    <article class="step" id="step-3">
+      <div class="step-head"><span class="step-n">3</span><h2>Fix the refusals</h2><span class="tier tier-free">Free</span></div>
+      <p>Most refusals come down to one change in shape: the job that deploys stops building, stops holding long-lived keys, and deploys exactly what the build produced.</p>
+      <figure class="diagram">
+        <svg viewBox="0 0 960 330" role="img" aria-labelledby="shape-t shape-d">
+          <title id="shape-t">Today's deploy job and the hardened shape</title>
+          <desc id="shape-d">Today one job checks out code, builds, holds a long-lived cloud key and deploys. Hardened, a build job checks out, builds, signs and publishes by digest; a separate deploy job in a reviewed environment checks out nothing, verifies the digest, takes a 15-minute OIDC credential and deploys that digest.</desc>
+          <defs><marker id="arr2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="dg-arrowhead" d="M0 0 10 5 0 10z"/></marker></defs>
+          <text class="dg-zone-t" x="20" y="30">Today</text>
+          <rect class="dg-zone dg-zone-bad" x="20" y="44" width="330" height="270" rx="14"/>
+          <text class="dg-h" x="40" y="74">deploy (one job)</text>
+          <g class="dg-row dg-bad"><rect x="40" y="90" width="290" height="40" rx="8"/><text x="56" y="115">checks out the repository</text></g>
+          <g class="dg-row dg-bad"><rect x="40" y="140" width="290" height="40" rx="8"/><text x="56" y="165">builds and installs packages</text></g>
+          <g class="dg-row dg-bad"><rect x="40" y="190" width="290" height="40" rx="8"/><text x="56" y="215">long-lived cloud key from a secret</text></g>
+          <g class="dg-row"><rect x="40" y="240" width="290" height="40" rx="8"/><text x="56" y="265">deploys whatever it just built</text></g>
+          <text class="dg-zone-t" x="400" y="30">Hardened</text>
+          <rect class="dg-zone dg-zone-now" x="400" y="44" width="250" height="270" rx="14"/>
+          <text class="dg-h" x="420" y="74">build</text>
+          <g class="dg-row"><rect x="420" y="90" width="210" height="40" rx="8"/><text x="436" y="115">checks out, builds</text></g>
+          <g class="dg-row dg-good"><rect x="420" y="140" width="210" height="40" rx="8"/><text x="436" y="165">signs its evidence</text></g>
+          <g class="dg-row dg-good"><rect x="420" y="190" width="210" height="40" rx="8"/><text x="436" y="215">publishes by digest</text></g>
+          <path class="dg-line" d="M650 210h40" marker-end="url(#arr2)"/>
+          <text class="dg-note" x="652" y="200">digest</text>
+          <rect class="dg-zone dg-zone-now" x="694" y="44" width="250" height="270" rx="14"/>
+          <text class="dg-h" x="714" y="74">deploy · production</text>
+          <g class="dg-row dg-good"><rect x="714" y="90" width="210" height="40" rx="8"/><text x="730" y="115">checks out nothing</text></g>
+          <g class="dg-row dg-good"><rect x="714" y="140" width="210" height="40" rx="8"/><text x="730" y="165">verifies the digest</text></g>
+          <g class="dg-row dg-good"><rect x="714" y="190" width="210" height="40" rx="8"/><text x="730" y="215">15-minute OIDC role</text></g>
+          <g class="dg-row dg-good"><rect x="714" y="240" width="210" height="40" rx="8"/><text x="730" y="265">deploys that digest</text></g>
+        </svg>
+      </figure>
+      <dl class="what">
+        <div><dt>How</dt><dd>Open the example closest to where you deploy. Each has the workflow as most teams write it and the same deploy hardened, which passes: <a href="/#examples">17 targets</a> (Kubernetes, ECS, Lambda, Cloud Run, Azure, Vercel, Heroku, Fly.io, Terraform and more).</dd></div>
+        <div><dt>Changes</dt><dd>Your workflow files, by you or your agent, one at a time. Run the check again after each change.</dd></div>
+        <div><dt>Needs from you</dt><dd>Some fixes need a repository setting: an environment with required reviewers, or a cloud role that trusts GitHub's OIDC. Those are yours to approve.</dd></div>
+      </dl>
+    </article>
+
+    <article class="step" id="step-4">
+      <div class="step-head"><span class="step-n">4</span><h2>Check every pull request</h2><span class="tier tier-free">Free</span></div>
+      <p>Add this as <code>.github/workflows/cdlock.yml</code>. Put the commit you installed in place of <code>COMMIT</code> (<code>git ls-remote https://github.com/aflock-ai/cdlock main</code>), so the check can't change under you.</p>
+      <div class="copy-block copy-pre"><pre id="cmd-job">name: cdlock
+on:
+  pull_request:
+    paths: [".github/workflows/**"]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: "false"
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "1.27.4"
+          cache: "false"
+      - run: go install github.com/aflock-ai/cdlock/cmd/cdlock@COMMIT
+      - run: cdlock check -profile github -format github .github/workflows</pre><button type="button" class="copy" data-copy="cmd-job">Copy</button></div>
+      <dl class="what">
+        <div><dt>What happens</dt><dd>On every pull request that changes a workflow, GitHub runs the check and shows each refusal as an annotation on the changed line. The job fails if anything is refused.</dd></div>
+        <div><dt>Permissions</dt><dd>Read-only: it reads the repository and nothing else. It holds no secrets. cdlock checks this file too, and it passes.</dd></div>
+        <div><dt>Later</dt><dd>When v0.1.1 is published, the last two steps become <code>uses: aflock-ai/cdlock@&lt;commit&gt;</code>.</dd></div>
+      </dl>
+    </article>
+
+    <article class="step step-optional" id="step-5">
+      <div class="step-head"><span class="step-n">5</span><h2>Optional: prove what you deploy</h2></div>
+      <p>This is where cdlock goes past linting. It takes decisions from your team, so do it when you're ready.</p>
+      <ul class="tiered">
+        <li><span class="tier tier-free">Free</span><div><b>Trust.</b> <code>cdlock trust generate -repo OWNER/NAME -environment production -account ID</code> writes an AWS role trust policy that only that repository's production jobs can assume. In the deploy job, <code>mode: trust</code> re-reads the live role before every deploy and stops it if someone loosened it.</div></li>
+        <li><span class="tier tier-free">Free</span><div><b>Verify with your own keys.</b> Sign build evidence with <a href="https://cilock.dev">cilock</a> and keep it in your own evidence store; the deploy job's first step checks the artifact's digest against your signed policy before it takes a credential.</div></li>
+        <li><span class="tier tier-free">Free</span><div><b>Admission.</b> <code>cdlock-verifier</code> admits a Kubernetes workload only by digest and only with passing evidence, as a webhook or behind Kyverno 1.19 and earlier.</div></li>
+        <li><span class="tier tier-dev">Developer</span><div><b>Evidence handled for you.</b> Enroll the repository and every check and build is signed with keyless signing and stored, so verify and admission have evidence to read without running your own. Kept 7 days.</div></li>
+        <li><span class="tier tier-plat">Platform</span><div><b>Evidence for audits.</b> Kept with no limit for SOC 2 and other audits, policies approved by named people, the known-malicious package and CISA KEV gate, and compliance mapping.</div></li>
+      </ul>
+      <p class="aside">Step-by-step guides: <a href="https://www.testifysec.com/docs/cdlock/">cdlock documentation</a> · plans: <a href="/pricing">pricing</a></p>
+    </article>
+  </div>
+</section>
+
+<section class="section band">
+  <div class="wrap">
+    <span class="eyebrow">What cdlock never does</span>
+    <h2>No surprises.</h2>
+    <ul class="never">
+      <li>The CLI makes no network calls. Your workflows stay on your machine.</li>
+      <li>It never edits your files. You, or your agent with your review, make every change.</li>
+      <li>The pull-request job is read-only and holds no secrets.</li>
+      <li>In the Action, <code>attest: auto</code> only asks the TestifySec platform whether the repository is enrolled, and signs only if it is. <code>attest: "false"</code> turns that off.</li>
+      <li>The browser checker on this site runs in your browser. Nothing you paste is sent anywhere.</li>
+    </ul>
+  </div>
+</section>
+</main>
+
+<footer class="site-footer">
+  <div class="wrap footer-row">
+    <span>cdlock is a TestifySec project · Apache 2.0</span>
+    <nav aria-label="Family"><a href="/pricing">Pricing</a><a href="https://cilock.dev">cilock</a><a href="https://pushgate.dev">Pushgate</a><a href="/docs">Docs</a></nav>
+  </div>
+</footer>
+</body>
+</html>

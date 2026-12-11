@@ -1028,7 +1028,7 @@ If you are an agent checking a repository's deploy workflows, fetch {SITE}/start
     pins += '\n  *) fail "no pinned build for $asset" ;;'
     inst = open(os.path.join(AGENTS, "install.sh")).read().replace("@VERSION@", rel["version"]).replace("@PINS@", pins)
     open(os.path.join(pub, "install.sh"), "w").write(inst)
-    urls = ["/", "/pricing", "/llms.txt", "/llms-full.txt", "/start.md", "/why.md", "/index.md", "/pricing.md"] + [f"/examples/{s}.md" for s, _ in TARGETS]
+    urls = ["/", "/start", "/pricing", "/llms.txt", "/llms-full.txt", "/start.md", "/why.md", "/index.md", "/pricing.md"] + [f"/examples/{s}.md" for s, _ in TARGETS]
     sitemap = ('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
                + "".join(f"  <url><loc>{SITE}{u}</loc></url>\n" for u in urls) + "</urlset>\n")
     open(os.path.join(pub, "sitemap.xml"), "w").write(sitemap)

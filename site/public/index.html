@@ -50,7 +50,7 @@
     </nav>
     <div class="header-actions">
       <button class="theme-toggle" id="theme" type="button">Light</button>
-      <a class="button button-small" href="/docs">Get started</a>
+      <a class="button button-small" href="/start">Get started</a>
     </div>
   </div>
 </header>
@@ -62,7 +62,7 @@
     <h1>Lock the last mile.</h1>
     <p class="hero-description">tj-actions, Ultralytics, Nx and GhostAction all got in through a CI workflow and left with credentials a job was holding. cdlock is a GitHub Action and an in-cluster verifier that put four checks between a pull request and production.</p>
     <div class="hero-actions">
-      <a class="button" href="/docs">Get started</a>
+      <a class="button" href="/start">Get started</a>
       <a class="button button-outline" href="#tour">Watch how it works <span aria-hidden="true">▸</span></a>
     </div>
   </div>
@@ -369,24 +369,28 @@ jobs:
       <article class="card3d" tabindex="0">
         <span class="c3-n" aria-hidden="true">01</span>
         <h3><svg class="ico c3-ico"><use href="#i-pr"/></svg>Check</h3>
+        <div class="c3-tiers"><span class="tier tier-free">Free</span></div>
         <p>On every pull request, refuses the patterns the incidents used: attacker text in shell, privileged triggers, moved tags, caches and checkouts in deploy jobs, long-lived cloud keys.</p>
         <code class="c3-code">✕ run-interpolation</code>
       </article>
       <article class="card3d" tabindex="0">
         <span class="c3-n" aria-hidden="true">02</span>
         <h3><svg class="ico c3-ico"><use href="#i-seal"/></svg>Verify</h3>
+        <div class="c3-tiers"><span class="tier tier-free">Free</span><span class="tier tier-dev">Developer: evidence hosted for you</span></div>
         <p>The deploy job's first step proves the image digest against your signed policy, with every step's evidence bound to the commit it was built from. Without that evidence the job stops before it takes a credential.</p>
         <code class="c3-code">mode: verify</code>
       </article>
       <article class="card3d" tabindex="0">
         <span class="c3-n" aria-hidden="true">03</span>
         <h3><svg class="ico c3-ico"><use href="#i-role"/></svg>Trust</h3>
+        <div class="c3-tiers"><span class="tier tier-free">Free</span></div>
         <p>Writes the role's trust policy pinned to one repository and environment, lints it in CI, and re-reads the live role before every deploy.</p>
         <code class="c3-code">✕ trust-sub-wildcard</code>
       </article>
       <article class="card3d" tabindex="0">
         <span class="c3-n" aria-hidden="true">04</span>
         <h3><svg class="ico c3-ico"><use href="#i-cluster"/></svg>Admit</h3>
+        <div class="c3-tiers"><span class="tier tier-free">Free</span></div>
         <p><code>cdlock-verifier</code> admits a workload only by digest and only with passing evidence. An admission webhook, or behind Kyverno 1.19 and earlier. Fails closed.</p>
         <code class="c3-code">✕ image-not-digest</code>
       </article>
@@ -870,7 +874,7 @@ jobs:
       <p class="lede">Add the check to your pull requests today. Add verify and trust to your deploy job when you're ready, and the verifier to your cluster after that.</p>
     </div>
     <div class="hero-actions">
-      <a class="button" href="/docs">Get started</a>
+      <a class="button" href="/start">Get started</a>
       <a class="button button-outline" href="https://cilock.dev">cilock</a>
     </div>
   </div>
