@@ -6,7 +6,9 @@ const DOCS_CDLOCK = "https://www.testifysec.com/docs/cdlock/";
 const ASSETS = new Set(["/", "/index.html", "/pricing", "/pricing/", "/pricing.html", "/style.css", "/app.js", "/favicon.svg",
   "/fonts/dm-sans-latin-wght-normal.woff2", "/fonts/dm-mono-latin-400-normal.woff2", "/fonts/dm-mono-latin-500-normal.woff2",
   // For agents (site/agents, written by site/build_examples.py).
-  "/llms.txt", "/llms-full.txt", "/start.md", "/why.md", "/index.md", "/pricing.md", "/robots.txt", "/sitemap.xml"]);
+  "/llms.txt", "/llms-full.txt", "/start.md", "/why.md", "/index.md", "/pricing.md", "/robots.txt", "/sitemap.xml", "/install.sh",
+  // The in-browser checker (cmd/cdlock-wasm) and its samples.
+  "/check/cdlock.wasm", "/check/wasm_exec.js", "/check/samples.json"]);
 // The walkthrough films, their recordings and narration (site/walkthrough),
 // and one Markdown page per example.
 const MEDIA = /^\/(casts\/[a-z0-9-]+\.cast|narration\/[a-z0-9-]+\.mp3|films\/[a-z0-9-]+(\.html)?|examples\/[a-z0-9-]+\.md)$/;
@@ -18,7 +20,7 @@ const LINK = '</index.md>; rel="alternate"; type="text/markdown", </llms.txt>; r
 
 const SECURITY_HEADERS = {
   "content-security-policy":
-    "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; media-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+    "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; font-src 'self'; img-src 'self' data:; media-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
   "strict-transport-security": "max-age=63072000; includeSubDomains; preload",
   "x-content-type-options": "nosniff",
   "referrer-policy": "strict-origin-when-cross-origin",
@@ -28,8 +30,9 @@ const SECURITY_HEADERS = {
 
 function contentType(path) {
   if (path.endsWith(".md")) return "text/markdown; charset=utf-8";
-  if (path.endsWith(".txt")) return "text/plain; charset=utf-8";
+  if (path.endsWith(".txt") || path.endsWith(".sh")) return "text/plain; charset=utf-8";
   if (path.endsWith(".xml")) return "application/xml; charset=utf-8";
+  if (path.endsWith(".wasm")) return "application/wasm";
   if (path.startsWith("/casts/")) return "application/x-asciicast; charset=utf-8";
   return "";
 }
