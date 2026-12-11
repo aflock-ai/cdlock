@@ -1,119 +1,327 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="dark">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>cdlock: lock down continuous deployment</title>
-<meta name="description" content="Write deploy workflows in GitHub Actions syntax. cdlock refuses the patterns attackers used to steal deploy credentials, turns the workflow into a signed policy, and verifies every image in your cluster against it.">
+<meta name="description" content="Write deploy workflows in GitHub Actions syntax. cdlock refuses the patterns attackers used to steal deploy credentials, turns the workflow into a signed policy, and admits only images whose evidence satisfies it.">
+<meta name="theme-color" content="#1a1d21">
+<meta property="og:title" content="cdlock: lock down continuous deployment">
+<meta property="og:description" content="Deploy workflows in GitHub Actions syntax, checked, signed, and verified in your cluster.">
+<meta property="og:url" content="https://cdlock.dev/">
+<link rel="canonical" href="https://cdlock.dev/">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="preload" href="/fonts/dm-sans-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/style.css">
+<script src="/app.js" defer></script>
 </head>
 <body>
-<header class="top">
-  <div class="wrap bar">
-    <a class="mark" href="/"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M10 15v-3a6 6 0 0 1 12 0v3" fill="none" stroke="currentColor" stroke-width="2.5"/><rect x="8" y="15" width="16" height="11" rx="2" fill="currentColor"/></svg>cdlock</a>
-    <nav><a href="#how">How it works</a><a href="#verify">In-cluster</a><a class="btn small" href="/docs">Docs</a></nav>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="site-header">
+  <div class="wrap header-row">
+    <a class="brand" href="/" aria-label="cdlock home">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><path d="M10 15v-3a6 6 0 0 1 12 0v3" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><rect x="7.5" y="14.5" width="17" height="12" rx="3" fill="currentColor"/><circle cx="16" cy="20.5" r="2" class="brand-keyhole"/></svg>
+      <span>cdlock</span>
+    </a>
+    <nav aria-label="Main navigation">
+      <a href="#action">GitHub Action</a>
+      <a href="#why">Why cdlock</a>
+      <a href="#how-it-works">How it works</a>
+      <a href="#in-cluster">In-cluster</a>
+      <a href="/docs">Docs</a>
+    </nav>
+    <div class="header-actions">
+      <button class="theme-toggle" id="theme" type="button" aria-label="Switch to light theme">Light</button>
+      <a class="button button-small" href="/docs">Read the docs</a>
+    </div>
   </div>
 </header>
 
-<main>
+<main id="main">
 <section class="hero">
+  <div class="hero-glow" aria-hidden="true"></div>
+  <div class="wrap hero-grid">
+    <div class="hero-copy">
+      <span class="eyebrow">The CD half of <a href="https://cilock.dev">cilock</a></span>
+      <h1>Lock down<br><span class="underline">continuous deployment.</span></h1>
+      <p class="hero-description">Write deploy workflows in the GitHub Actions syntax your team already knows. cdlock refuses the patterns attackers have used to steal deploy credentials, turns the workflow into a signed policy, and admits only images whose build and approval evidence satisfies it.</p>
+      <div class="hero-actions">
+        <a class="button" href="/docs">Read the docs</a>
+        <a class="button button-outline" href="#how-it-works">How it works</a>
+      </div>
+      <p class="hero-note">v0.1 preview. Checker, policy transposition and in-cluster verifier available now.</p>
+    </div>
+
+    <div class="sample-terminal hero-terminal" role="region" aria-label="Example: cdlock refine refusing a workflow change">
+      <div class="terminal-top"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span>deploy.yml · pull request #482</span><span class="sample-tag">refine</span></div>
+      <div class="terminal-body" id="typed">
+        <p class="t-line"><span class="prompt">$</span> cdlock refine -policy production.signed.json deploy.yml</p>
+        <p class="t-line t-fail">policy-widening: deploy.yml</p>
+        <p class="t-line t-red">  + build.test: script "go test ./... &amp;&amp; make upload-env"</p>
+        <p class="t-line t-muted">               signed "go test ./..."</p>
+        <p class="t-line t-red">  + deploy.promote: with.target "prod-eu-west-1/api"</p>
+        <p class="t-line t-muted">               signed "prod-us-east-1/api"</p>
+        <p class="t-line t-red">  + job build: egress webhook.site</p>
+        <p class="t-line t-wait">Re-sign required: 2 of release-signers.</p>
+        <p class="t-line"><span class="prompt">$</span> <span class="caret" aria-hidden="true"></span></p>
+      </div>
+    </div>
+  </div>
+
   <div class="wrap">
-    <p class="eyebrow">The CD half of <a href="https://cilock.dev">cilock</a></p>
-    <h1>Lock down continuous deployment.</h1>
-    <p class="lede">Write deploy workflows in the GitHub Actions syntax your team already knows. cdlock refuses the patterns attackers have used to steal deploy credentials, turns the workflow into a signed policy, and admits only images whose build and approval evidence satisfies it.</p>
-    <div class="ctas"><a class="btn" href="/docs">Read the docs</a><a class="btn ghost" href="#how">How it works</a></div>
+    <figure class="gate-card">
+      <svg class="gate" id="gate" viewBox="0 0 1200 300" role="img" aria-labelledby="gate-title gate-desc">
+        <title id="gate-title">The deploy gate</title>
+        <desc id="gate-desc">Three attacks travel toward a lock and are refused with their cdlock codes: event-expression, uses-unpinned and policy-widening. A signed image digest passes through the lock, then verify, approve, and is admitted to the cluster.</desc>
+        <defs>
+          <radialGradient id="g-glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#ffa624" stop-opacity=".35"/><stop offset="1" stop-color="#ffa624" stop-opacity="0"/></radialGradient>
+          <radialGradient id="g-green" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#3dba83" stop-opacity=".55"/><stop offset="1" stop-color="#3dba83" stop-opacity="0"/></radialGradient>
+        </defs>
+
+        <g class="gate-labels">
+          <text x="24" y="55" class="lbl lbl-red">head_ref: "x;$(id)"</text>
+          <text x="24" y="125" class="lbl lbl-red">uses: changed-files@v45</text>
+          <text x="24" y="195" class="lbl lbl-green">sha256:9f2c… intent 2/2</text>
+          <text x="24" y="255" class="lbl lbl-red">workflow from a stolen token</text>
+        </g>
+
+        <g class="gate-paths">
+          <path id="p1" d="M224 50 C 390 50, 470 140, 568 150"/>
+          <path id="p2" d="M224 120 C 390 120, 480 150, 568 150"/>
+          <path id="p3" d="M224 190 C 390 190, 480 150, 600 150 L 1176 150"/>
+          <path id="p4" d="M224 250 C 390 250, 470 160, 568 150"/>
+        </g>
+
+        <circle cx="600" cy="150" r="70" fill="url(#g-glow)" class="lock-glow"/>
+        <g class="lock">
+          <path class="shackle" d="M586 150 v-14 a14 14 0 0 1 28 0 v14" fill="none" stroke-width="6" stroke-linecap="round">
+            <animateTransform attributeName="transform" type="translate" dur="8s" repeatCount="indefinite" calcMode="linear"
+              values="0 0;0 0;0 -9;0 -9;0 0;0 0" keyTimes="0;0.57;0.595;0.64;0.665;1"/>
+          </path>
+          <rect class="lock-body" x="576" y="146" width="48" height="38" rx="7">
+            <animate attributeName="fill" dur="8s" repeatCount="indefinite"
+              values="#ffa624;#ffa624;#f2655a;#ffa624;#ffa624;#f2655a;#ffa624;#ffa624;#3dba83;#3dba83;#ffa624;#ffa624;#f2655a;#ffa624;#ffa624"
+              keyTimes="0;0.17;0.185;0.24;0.42;0.435;0.49;0.57;0.585;0.66;0.68;0.92;0.935;0.99;1"/>
+          </rect>
+          <circle cx="600" cy="162" r="4.5" class="keyhole"/>
+          <rect x="598" y="164" width="4" height="9" rx="2" class="keyhole"/>
+        </g>
+
+        <g class="codes">
+          <text x="600" y="98" class="code-pop">refused · event-expression
+            <animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.17;0.19;0.235;0.25;1"/></text>
+          <text x="600" y="98" class="code-pop">refused · uses-unpinned
+            <animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.42;0.44;0.485;0.5;1"/></text>
+          <text x="600" y="98" class="code-pop code-ok">verified · evidence satisfies policy
+            <animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.585;0.6;0.7;0.72;1"/></text>
+          <text x="600" y="98" class="code-pop">refused · policy-widening
+            <animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.92;0.94;0.985;0.999;1"/></text>
+        </g>
+
+        <g class="stages">
+          <line x1="624" y1="150" x2="1176" y2="150" class="stage-line"/>
+          <g transform="translate(760 150)"><circle r="9" class="stage-dot"><animate attributeName="fill" dur="8s" repeatCount="indefinite" values="#34373d;#34373d;#3dba83;#3dba83;#34373d" keyTimes="0;0.643;0.65;0.95;1"/></circle><text y="34" class="stage-lbl">verify</text></g>
+          <g transform="translate(900 150)"><circle r="9" class="stage-dot"><animate attributeName="fill" dur="8s" repeatCount="indefinite" values="#34373d;#34373d;#3dba83;#3dba83;#34373d" keyTimes="0;0.678;0.685;0.95;1"/></circle><text y="34" class="stage-lbl">approve 2/2</text></g>
+          <g transform="translate(1060 150)"><circle r="13" class="stage-dot stage-final"><animate attributeName="fill" dur="8s" repeatCount="indefinite" values="#34373d;#34373d;#3dba83;#3dba83;#34373d" keyTimes="0;0.72;0.727;0.95;1"/></circle><text y="38" class="stage-lbl">admitted</text></g>
+        </g>
+
+        <g class="packets">
+          <circle r="7" class="pkt pkt-red">
+            <animateMotion dur="8s" repeatCount="indefinite" calcMode="linear" keyPoints="0;1;1" keyTimes="0;0.175;1"><mpath href="#p1"/></animateMotion>
+            <animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="1;1;0;0" keyTimes="0;0.175;0.2;1"/>
+          </circle>
+          <circle r="7" class="pkt pkt-red">
+            <animateMotion dur="8s" repeatCount="indefinite" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.25;0.425;1"><mpath href="#p2"/></animateMotion>
+            <animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.249;0.25;0.425;0.45;1"/>
+          </circle>
+          <circle r="16" fill="url(#g-green)" class="pkt-halo">
+            <animateMotion dur="8s" repeatCount="indefinite" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.5;0.75;1"><mpath href="#p3"/></animateMotion>
+            <animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.499;0.5;0.75;0.78;1"/>
+          </circle>
+          <circle r="7" class="pkt pkt-green">
+            <animateMotion dur="8s" repeatCount="indefinite" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.5;0.75;1"><mpath href="#p3"/></animateMotion>
+            <animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0;0;1;1;0;0" keyTimes="0;0.499;0.5;0.75;0.78;1"/>
+          </circle>
+          <circle r="7" class="pkt pkt-red">
+            <animateMotion dur="8s" repeatCount="indefinite" calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;0.75;0.925;1"><mpath href="#p4"/></animateMotion>
+            <animate attributeName="opacity" dur="8s" repeatCount="indefinite" values="0;0;1;1;0" keyTimes="0;0.749;0.75;0.925;0.95"/>
+          </circle>
+        </g>
+      </svg>
+      <figcaption>Attacks are refused with the code cdlock reports. A signed image digest goes through verify and approve, and the cluster admits it.</figcaption>
+    </figure>
   </div>
 </section>
 
-<section class="band">
-  <div class="wrap">
-    <h2>Every CI credential theft ends the same way</h2>
-    <p class="measure">Attacker code runs in a process that holds a deploy credential. The front door changes: a pull request title, a moved tag, a poisoned cache, a stolen token that pushes a new workflow. Masking secrets did not stop it, because payloads read them from runner memory. Signed provenance did not stop it, because the attacker was inside the real publish job.</p>
-    <ol class="incidents">
-      <li><b>2024-12</b> Ultralytics <span>branch-name injection, poisoned cache, malware with valid provenance</span></li>
-      <li><b>2025-03</b> tj-actions <span>every tag moved to a commit that read secrets from runner memory; 23,000 repositories referenced it</span></li>
-      <li><b>2025-08</b> Nx <span>PR title injected into bash, npm token stolen</span></li>
-      <li><b>2025-09</b> GhostAction <span>stolen tokens pushed workflows that posted every secret</span></li>
-      <li><b>2026-05</b> mistralai <span>cache poisoning stole the OIDC token from a trusted publisher</span></li>
-    </ol>
-    <p class="measure strong">So cdlock does not try to make a job that holds a secret safe. The deploy job holds no secret and runs no code from the repository or its dependencies, and the cluster checks the evidence before anything runs.</p>
-  </div>
-</section>
-
-<section id="how">
-  <div class="wrap">
-    <h2>How it works</h2>
-    <div class="steps">
-      <article><h3><span>1</span>Check</h3><p>A cdlock workflow is GitHub Actions with the dangerous parts removed. <code>pull_request_target</code>, <code>secrets.*</code>, <code>${{ }}</code> in shell, tags that can move, caches in deploy files and unknown keys are refused with a stable code and a line number. A job with an <code>environment</code> runs only built-in verbs.</p></article>
-      <article><h3><span>2</span>Transpose</h3><p>The workflow becomes a cilock policy: each step's exact command, action commit or verb inputs pinned in Rego, each runner class bound to an identity, each artifact tied to the step that built it. It transposes back without loss.</p></article>
-      <article><h3><span>3</span>Refine</h3><p>People sign the policy. When a change would grant more than they signed, cdlock refuses it and shows exactly what widened, so a reviewer reads three lines instead of four hundred.</p></article>
-      <article id="verify"><h3><span>4</span>Verify in the cluster</h3><p><code>cdlock-verifier</code> admits a workload only when every image is pinned by digest and that digest satisfies the namespace's signed policy. Run it as an admission webhook or behind Kyverno. It needs no Kubernetes API access and fails closed.</p></article>
+<section id="action" class="section">
+  <div class="wrap split split-action">
+    <div class="split-copy">
+      <span class="eyebrow">It's just a GitHub Action</span>
+      <h2>One step in the workflow you already have.</h2>
+      <p class="lede">Add cdlock to any job. It checks your deploy workflows, writes each refusal onto the pull request as an annotation at the exact line, and fails the check. Point it at <code>.github/workflows</code> with <code>profile: github</code> to lint the deploy workflows you run today.</p>
+      <ul class="ticks">
+        <li>Signs an attestation of every check by default</li>
+        <li>Sends it to the TestifySec platform, or set <code>attest: "false"</code></li>
+        <li>Pinning the action commit pins the binary by sha256</li>
+        <li>No network calls from the checker itself</li>
+      </ul>
+      <p class="hero-note">Preview: pin to the first release commit once it is published.</p>
+    </div>
+    <div class="action-stack">
+      <div class="sample-terminal code-card reveal" role="region" aria-label="Adding cdlock to a GitHub workflow">
+        <div class="terminal-top"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span>.github/workflows/cdlock.yml</span><span class="sample-tag">yaml</span></div>
+<pre><code><span class="k">on</span>: [pull_request]
+<span class="k">permissions</span>: { <span class="k">contents</span>: read }
+<span class="k">jobs</span>:
+  <span class="k">cdlock</span>:
+    <span class="k">runs-on</span>: ubuntu-latest
+    <span class="k">permissions</span>: { <span class="k">contents</span>: read, <span class="k">id-token</span>: write }
+    <span class="k">steps</span>:
+      - <span class="k">uses</span>: actions/checkout@11bd719…
+        <span class="k">with</span>: { <span class="k">persist-credentials</span>: "false" }
+      - <span class="k">uses</span>: aflock-ai/cdlock@&lt;commit&gt;
+        <span class="k">with</span>:
+          <span class="k">paths</span>: .github/workflows
+          <span class="k">profile</span>: github   <span class="c"># or cdlock</span></code></pre>
+      </div>
+      <div class="annotations reveal" role="region" aria-label="Example pull request annotations from cdlock">
+        <div class="ann-head"><span class="ann-x" aria-hidden="true">✕</span><b>cdlock</b><span>3 errors</span></div>
+        <div class="ann"><span class="ann-file">deploy.yml#L16</span><span class="ann-code">uses-unpinned</span><span class="ann-msg">actions/checkout@v4 is not pinned to a full commit SHA; tags and branches move</span></div>
+        <div class="ann"><span class="ann-file">deploy.yml#L8</span><span class="ann-code">permissions-broad</span><span class="ann-msg">permission id-token:write is broader than the whole workflow</span></div>
+        <div class="ann"><span class="ann-file">deploy.yml#L31</span><span class="ann-code">run-interpolation</span><span class="ann-msg">${{ }} in run: is expanded before the shell parses it</span></div>
+      </div>
     </div>
   </div>
 </section>
 
-<section class="band">
+<section id="why" class="section">
+  <div class="wrap">
+    <span class="eyebrow">Why cdlock</span>
+    <h2>Every CI credential theft ends the same way.</h2>
+    <p class="lede wide">Attacker code runs in a process that holds a deploy credential. The way in changes: a pull request title, a moved tag, a poisoned cache, a stolen token that pushes a new workflow. Masking secrets did not stop it, because payloads read them from runner memory. Signed provenance did not stop it, because the attacker was inside the real publish job.</p>
+
+    <div class="loops">
+      <div class="loop loop-old reveal">
+        <h3>What happened</h3>
+        <p>Five incidents, one exit.</p>
+        <ol class="timeline">
+          <li><span class="when">2024-12</span><span><b>Ultralytics</b>branch-name injection, a poisoned cache, malware shipped with valid provenance</span></li>
+          <li><span class="when">2025-03</span><span><b>tj-actions</b>every tag moved to a commit that read secrets from runner memory; 23,000 repositories referenced it</span></li>
+          <li><span class="when">2025-08</span><span><b>Nx</b>a pull request title injected into bash, then the npm token stolen</span></li>
+          <li><span class="when">2025-09</span><span><b>GhostAction</b>stolen tokens pushed workflows that posted every secret</span></li>
+          <li><span class="when">2026-05</span><span><b>mistralai</b>cache poisoning stole the OIDC token from a trusted publisher</span></li>
+        </ol>
+      </div>
+      <div class="loop loop-new reveal">
+        <h3>What cdlock does instead</h3>
+        <p>Stop making a job that holds a secret safe.</p>
+        <ol class="timeline">
+          <li><span class="when">check</span><span><b>Refuse the way in</b>attacker text in shell, privileged pull request triggers, moved tags and deploy-file caches never parse</span></li>
+          <li><span class="when">deploy</span><span><b>No secret, no foreign code</b>a deploy job runs only built-in verbs; it never runs code from the repository or its dependencies</span></li>
+          <li><span class="when">refine</span><span><b>People sign the policy</b>a workflow change that grants more than they signed is refused, with the diff</span></li>
+          <li><span class="when">admit</span><span><b>The cluster checks</b>every image digest must satisfy the namespace's signed policy before it runs</span></li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="how-it-works" class="section band">
+  <div class="wrap">
+    <span class="eyebrow">How it works</span>
+    <h2>One workflow, four checks.</h2>
+    <div class="cards">
+      <article class="card reveal"><span class="icon icon-orange" aria-hidden="true">01</span><h3>Check</h3><p>GitHub Actions with the dangerous parts removed. <code>pull_request_target</code>, <code>secrets.*</code>, <code>${{ }}</code> in shell and tags that move are refused with a stable code and a line number.</p></article>
+      <article class="card reveal"><span class="icon icon-blue" aria-hidden="true">02</span><h3>Transpose</h3><p>The workflow becomes a cilock policy. Each step's exact command, action commit or verb inputs are pinned in Rego, and each runner class is bound to an identity. It transposes back without loss.</p></article>
+      <article class="card reveal"><span class="icon icon-purple" aria-hidden="true">03</span><h3>Refine</h3><p>A change that widens the signed policy is refused, and the reviewer reads what widened instead of four hundred lines of YAML.</p></article>
+      <article class="card reveal" id="in-cluster"><span class="icon icon-green" aria-hidden="true">04</span><h3>Verify in-cluster</h3><p><code>cdlock-verifier</code> admits a workload only when every image is pinned by digest and the digest satisfies the namespace's signed policy. Use it as an admission webhook or behind Kyverno.</p></article>
+    </div>
+  </div>
+</section>
+
+<section class="section">
   <div class="wrap split">
-    <div class="code" role="region" aria-label="A cdlock deploy workflow">
+    <div class="split-copy">
+      <span class="eyebrow">The language</span>
+      <h2>Familiar syntax. Fewer ways in.</h2>
+      <p class="lede">A job with an <code>environment</code> is a deploy job. It runs only cdlock verbs, reaches only the broker, and must verify and approve before it changes anything. Credentials are never in the workflow: they belong to the environment, which the signed policy defines.</p>
+      <ul class="ticks">
+        <li>Actions pinned by full commit SHA</li>
+        <li>Inputs typed as digest, semver or choice</li>
+        <li>Egress declared per job</li>
+        <li>Artifacts handed over by digest, never by cache</li>
+      </ul>
+    </div>
+    <div class="sample-terminal code-card reveal" role="region" aria-label="A cdlock deploy workflow">
+      <div class="terminal-top"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span>.cdlock/workflows/deploy.yml</span><span class="sample-tag">yaml</span></div>
 <pre><code><span class="k">jobs</span>:
   <span class="k">build</span>:
     <span class="k">runs-on</span>: cdlock/hermetic
     <span class="k">egress</span>: [proxy.golang.org]
     <span class="k">artifacts</span>: { <span class="k">produces</span>: [image] }
     <span class="k">steps</span>:
-      - { <span class="k">id</span>: image, <span class="k">run</span>: make image OUT=out/image.tar }
-      - <span class="k">id</span>: publish
-        <span class="k">uses</span>: cdlock/oci-publish
-        <span class="k">with</span>: { <span class="k">artifact</span>: image, <span class="k">path</span>: out/image.tar }
+      - { <span class="k">id</span>: image, <span class="k">run</span>: make image }
+      - { <span class="k">id</span>: publish, <span class="k">uses</span>: cdlock/oci-publish }
   <span class="k">deploy</span>:
     <span class="k">needs</span>: [build]
     <span class="k">runs-on</span>: cdlock/deploy
-    <span class="k">environment</span>: production   <span class="c"># credentials live here</span>
+    <span class="k">environment</span>: production  <span class="c"># credentials live here</span>
     <span class="k">steps</span>:
       - { <span class="k">id</span>: verify,  <span class="k">uses</span>: cdlock/verify }
       - { <span class="k">id</span>: approve, <span class="k">uses</span>: cdlock/approve }
       - { <span class="k">id</span>: ship,    <span class="k">uses</span>: cdlock/aws-deploy }</code></pre>
     </div>
-    <div class="code diff" role="region" aria-label="cdlock refine output">
-<pre><code><span class="b">policy-widening: deploy.yml</span>
-  <span class="r">+ build.test: script "go test ./... &amp;&amp; make upload-env",
-               signed "go test ./..."</span>
-  <span class="r">+ deploy.promote: with.target "prod-eu-west-1/api",
-               signed "prod-us-east-1/api"</span>
-  <span class="r">+ job build: egress webhook.site</span>
-Re-sign required: the signed policy must grant
-these before this workflow runs.</code></pre>
+  </div>
+</section>
+
+<section class="section band">
+  <div class="wrap">
+    <span class="eyebrow">Today, honestly</span>
+    <h2>What v0.1 enforces.</h2>
+    <div class="table-wrap reveal">
+      <table class="compare-table">
+        <thead><tr><th scope="col">Attack</th><th scope="col">Secret masking</th><th scope="col">Signed provenance</th><th scope="col" class="is-cdlock">cdlock v0.1</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Attacker text expanded into shell</th><td class="c-no">no</td><td class="c-no">no</td><td class="c-yes is-cdlock">refused at check</td></tr>
+          <tr><th scope="row">Action tag moved to malicious code</th><td class="c-no">no</td><td class="c-no">no</td><td class="c-yes is-cdlock">refused unless pinned</td></tr>
+          <tr><th scope="row">Release restores a poisoned cache</th><td class="c-no">no</td><td class="c-no">no</td><td class="c-yes is-cdlock">refused in deploy files</td></tr>
+          <tr><th scope="row">Workflow pushed with a stolen token</th><td class="c-no">no</td><td class="c-no">no</td><td class="c-yes is-cdlock">refused as a widening</td></tr>
+          <tr><th scope="row">Unapproved image reaches the cluster</th><td class="c-no">no</td><td class="c-mid">if checked</td><td class="c-yes is-cdlock">refused at admission</td></tr>
+          <tr><th scope="row">Secret read from deploy job memory</th><td class="c-no">no</td><td class="c-no">no</td><td class="c-mid is-cdlock">designed: broker, not built</td></tr>
+          <tr><th scope="row">Malicious commit by a trusted maintainer</th><td class="c-no">no</td><td class="c-no">no</td><td class="c-no is-cdlock">no</td></tr>
+        </tbody>
+      </table>
     </div>
   </div>
 </section>
 
-<section>
+<section class="section">
   <div class="wrap">
-    <h2>Deploys to what you already run</h2>
+    <span class="eyebrow">Targets</span>
+    <h2>Deploys to what you already run.</h2>
     <ul class="targets">
       <li>Kubernetes</li><li>Helm</li><li>Amazon ECS</li><li>AWS Lambda</li><li>Amazon S3</li><li>Cloud Run</li><li>Azure Container Apps</li><li>Cloudflare Workers</li><li>Terraform</li><li>VMs with systemd</li>
     </ul>
-    <p class="measure">Each example sits next to the GitHub Actions workflow teams write today, with the refusals cdlock gives it. Already on plain GitHub Actions? The <code>github</code> profile lints the deploy workflows you have now with the same rules.</p>
+    <p class="lede wide">Each example sits next to the GitHub Actions workflow teams write today, with the refusals cdlock gives it. Already on plain GitHub Actions? The <code>github</code> profile lints the deploy workflows you have now with the same rules.</p>
   </div>
 </section>
 
-<section class="band status">
-  <div class="wrap">
-    <h2>Status</h2>
-    <p class="measure">v0.1 preview, December 2026. The checker, transposition, refine, the GitHub Action and the in-cluster verifier are built and tested against a replay corpus of real incidents. The cdlock runner and the credential broker that execute deploy verbs are designed and not yet built. Nothing here stops a malicious commit from a trusted maintainer; cdlock deploys exactly what was approved.</p>
-    <div class="ctas"><a class="btn" href="/docs">Read the docs</a></div>
+<section class="section cta-band">
+  <div class="wrap cta-row">
+    <div>
+      <h2>Lock the last mile.</h2>
+      <p class="lede">v0.1 preview. The cdlock runner and credential broker are designed and not yet built, and nothing here stops a malicious commit from a trusted maintainer. cdlock deploys exactly what was approved.</p>
+    </div>
+    <a class="button" href="/docs">Read the docs</a>
   </div>
 </section>
 </main>
 
-<footer>
-  <div class="wrap bar">
+<footer class="site-footer">
+  <div class="wrap footer-row">
     <span>cdlock is a TestifySec project.</span>
-    <nav><a href="https://cilock.dev">cilock</a><a href="https://pushgate.dev">Pushgate</a><a href="/docs">Docs</a></nav>
+    <nav aria-label="Family"><a href="https://cilock.dev">cilock</a><a href="https://pushgate.dev">Pushgate</a><a href="/docs">Docs</a></nav>
   </div>
 </footer>
 </body>
