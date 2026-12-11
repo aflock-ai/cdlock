@@ -743,3 +743,30 @@ html.dark .film .k { fill: #9aaeff; }
 .exf .t119 { animation-delay: 11.9s; }
 .exf .t120 { animation-delay: 12.0s; }
 @media (prefers-reduced-motion: reduce) { .exf-a { animation: none; opacity: 1; } }
+
+/* pricing */
+.pricing-hero { padding-bottom: 8px; }
+.pricing-h1 { font-size: clamp(48px, 7vw, 88px); }
+.pricing-section { padding-top: 48px; }
+.plans { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
+.plan { position: relative; display: flex; flex-direction: column; padding: 28px 24px 24px; border-radius: 18px; background: var(--panel); border: 1px solid var(--line); min-width: 0; }
+.plan-featured { border-color: color-mix(in srgb, var(--accent) 70%, var(--line)); box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent), 0 30px 80px -40px var(--accent); background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 7%, var(--panel)), var(--panel)); }
+.plan-badge { position: absolute; top: -12px; left: 24px; font: 600 11px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--paper); background: var(--accent); border-radius: 999px; padding: 3px 10px; }
+.plan-name { font-size: 20px; letter-spacing: -.02em; margin: 0 0 14px; }
+.plan-price { margin: 0 0 12px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 8px; }
+.plan-price b { font-size: 40px; letter-spacing: -.04em; line-height: 1; }
+.plan-price span { color: var(--muted); font-size: 14px; }
+.plan-price .from { width: 100%; font: 12px var(--mono); text-transform: uppercase; letter-spacing: .08em; }
+.plan-for { margin: 0 0 18px; color: var(--muted); font-size: 15px; line-height: 1.5; }
+.plan-list { list-style: none; padding: 0; margin: 0 0 24px; display: grid; gap: 10px; flex: 1; }
+.plan-list li { position: relative; padding-left: 24px; font-size: 15px; line-height: 1.5; }
+.plan-list li::before { content: ''; position: absolute; left: 2px; top: 7px; width: 10px; height: 6px; border: solid var(--green); border-width: 0 0 2px 2px; transform: rotate(-45deg); }
+.plan-cta { justify-content: center; }
+.plan-note { margin: 22px 0 0; color: var(--muted); font-size: 14.5px; }
+.plan-note a { color: var(--accent); }
+.faq dl { margin: 28px 0 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 40px; }
+.faq dt { font-weight: 700; font-size: 17px; margin-bottom: 6px; }
+.faq dd { margin: 0; color: var(--muted); line-height: 1.6; }
+.site-header nav a[aria-current="page"] { color: var(--ink); }
+@media (max-width: 1100px) { .plans { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .plans, .faq dl { grid-template-columns: minmax(0, 1fr); } .plan-badge { left: 18px; } }

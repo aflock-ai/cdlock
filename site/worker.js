@@ -1,9 +1,9 @@
-// cdlock.dev: one explainer page. /docs and every other path forward to the
+// cdlock.dev: the explainer page and /pricing. /docs and every other path forward to the
 // TestifySec docs. No cookies, no analytics, no third-party requests.
 const DOCS_HOME = "https://www.testifysec.com/docs/";
 const DOCS_CDLOCK = "https://www.testifysec.com/docs/cdlock/";
 
-const ASSETS = new Set(["/", "/index.html", "/style.css", "/app.js", "/favicon.svg",
+const ASSETS = new Set(["/", "/index.html", "/pricing", "/pricing/", "/pricing.html", "/style.css", "/app.js", "/favicon.svg",
   "/fonts/dm-sans-latin-wght-normal.woff2", "/fonts/dm-mono-latin-400-normal.woff2", "/fonts/dm-mono-latin-500-normal.woff2"]);
 
 const SECURITY_HEADERS = {
@@ -23,7 +23,7 @@ export default {
       return new Response("method not allowed", { status: 405, headers: { allow: "GET, HEAD" } });
     }
     if (ASSETS.has(url.pathname)) {
-      const res = await env.ASSETS.fetch(request);
+      const res = await env.ASSETS.fetch(request); // /pricing serves pricing.html; .html and trailing-slash forms redirect to it
       const out = new Response(res.body, res);
       for (const [k, v] of Object.entries(SECURITY_HEADERS)) out.headers.set(k, v);
       if (url.pathname.startsWith("/fonts/")) out.headers.set("cache-control", "public, max-age=31536000, immutable");
