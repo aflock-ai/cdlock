@@ -27,6 +27,7 @@
     <nav aria-label="Main navigation">
       <a href="#action">GitHub Action</a>
       <a href="#how-it-works">How it works</a>
+      <a href="#trust">Trust policy</a>
       <a href="#examples">Examples</a>
       <a href="#in-cluster">In-cluster</a>
       <a href="#language">What's next</a>
@@ -166,7 +167,7 @@
       <ul class="ticks">
         <li>Signs an attestation of every check by default; <code>attest: "false"</code> opts out</li>
         <li>Verify mode reads evidence from the TestifySec platform</li>
-        <li><code>cdlock trust</code> refuses cloud roles a stolen build token could assume</li>
+        <li><code>cdlock trust generate</code> writes the role's trust policy, and trust mode re-checks it live</li>
         <li>Pinning the action commit pins the binary by sha256</li>
       </ul>
       <p class="hero-note">Pin to the first release commit once it is published.</p>
@@ -188,13 +189,17 @@
       - <span class="k">uses</span>: aws-actions/configure-aws-credentials@dc15517…
         <span class="k">with</span>: { <span class="k">role-to-assume</span>: …/deploy-api-production,
                 <span class="k">role-duration-seconds</span>: "900" }
+      - <span class="k">uses</span>: aflock-ai/cdlock@&lt;commit&gt;   <span class="c"># live trust self-check</span>
+        <span class="k">with</span>: { <span class="k">mode</span>: trust, <span class="k">role-arn</span>: …/deploy-api-production,
+                <span class="k">environment</span>: production }
       - <span class="k">run</span>: aws lambda update-function-code … --image-uri "…@$DIGEST"</code></pre>
       </div>
       <div class="annotations reveal" role="region" aria-label="Example pull request annotations from cdlock">
-        <div class="ann-head"><span class="ann-x" aria-hidden="true">✕</span><b>cdlock</b><span>3 errors</span></div>
-        <div class="ann"><span class="ann-file">deploy.yml#L16</span><span class="ann-code">uses-unpinned</span><span class="ann-msg">actions/checkout@v4 is not pinned to a full commit SHA; tags and branches move</span></div>
-        <div class="ann"><span class="ann-file">deploy.yml#L8</span><span class="ann-code">permissions-broad</span><span class="ann-msg">permission id-token:write is broader than the whole workflow</span></div>
-        <div class="ann"><span class="ann-file">deploy.yml#L31</span><span class="ann-code">run-interpolation</span><span class="ann-msg">${{ }} in run: is expanded before the shell parses it</span></div>
+        <div class="ann-head"><span class="ann-x" aria-hidden="true">✕</span><b>cdlock</b><span>6 errors</span></div>
+        <div class="ann"><span class="ann-file">deploy.yml#L15</span><span class="ann-code">deploy-checkout</span><span class="ann-msg">a deploy job takes a built artifact, not the repository: checked-out code would run beside the credential</span></div>
+        <div class="ann"><span class="ann-file">deploy.yml#L15</span><span class="ann-code">uses-unpinned</span><span class="ann-msg">actions/checkout@v4 is not pinned to a full commit SHA; tags and branches move</span></div>
+        <div class="ann"><span class="ann-file">deploy.yml#L16</span><span class="ann-code">static-cloud-key</span><span class="ann-msg">with.aws-secret-access-key passes a long-lived cloud key; use OIDC so a stolen value expires in minutes</span></div>
+        <div class="ann"><span class="ann-file">deploy.yml#L21</span><span class="ann-code">run-interpolation</span><span class="ann-msg">${{ }} in run: is expanded before the shell parses it; pass the value through env: and read "$NAME"</span></div>
       </div>
     </div>
   </div>
@@ -247,6 +252,50 @@
 </section>
 
 
+
+<section id="trust" class="section">
+  <div class="wrap split split-action">
+    <div class="split-copy">
+      <span class="eyebrow">Trust policy</span>
+      <h2>The role trusts one environment. The deploy checks it still does.</h2>
+      <p class="lede">An OIDC role is only as narrow as its trust policy. One wildcard in the subject and any branch, pull request or other repository in the org can assume it, so a stolen build token becomes a production credential. cdlock writes the policy, lints it in CI, and re-reads the live one before every deploy.</p>
+      <ul class="ticks">
+        <li><code>cdlock trust generate</code> emits JSON, Terraform or CloudFormation pinned to <code>repo:OWNER/NAME:environment:ENV</code></li>
+        <li><code>mode: trust</code> with <code>paths</code> refuses a loosened policy in the pull request</li>
+        <li><code>mode: trust</code> with <code>role-arn</code> reads the live role and stops the deploy if someone widened it in the console</li>
+      </ul>
+      <p class="hero-note">AWS today. GCP workload identity and Azure federated credentials next.</p>
+    </div>
+    <div class="action-stack">
+      <div class="sample-terminal code-card reveal" role="region" aria-label="cdlock trust generate writing a Terraform trust policy">
+        <div class="terminal-top"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span>generate once, commit with the role</span><span class="sample-tag">trust</span></div>
+        <div class="terminal-body wrap-lines">
+          <p class="t-line"><span class="prompt">$</span> cdlock trust generate -repo acme/api \</p>
+          <p class="t-line">    -environment production -account 123456789012 -format terraform</p>
+          <p class="t-line t-muted"># Only acme/api jobs in the GitHub environment "production" can assume this role.</p>
+          <p class="t-line">    condition {</p>
+          <p class="t-line">      test     = "StringEquals"</p>
+          <p class="t-line">      variable = "token.actions.githubusercontent.com:sub"</p>
+          <p class="t-line t-green">      values   = ["repo:acme/api:environment:production"]</p>
+          <p class="t-line">    }</p>
+        </div>
+      </div>
+      <div class="sample-terminal code-card reveal" role="region" aria-label="cdlock trust refusing a loosened trust policy">
+        <div class="terminal-top"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span>someone loosened the role in the console</span><span class="sample-tag">deploy</span></div>
+        <div class="terminal-body wrap-lines">
+          <p class="t-line"><span class="prompt">$</span> cdlock trust -environment production role.json</p>
+          <p class="t-line t-red">trust-aud-missing</p>
+          <p class="t-line t-muted">  require token.actions.githubusercontent.com:aud to equal sts.amazonaws.com</p>
+          <p class="t-line t-red">trust-sub-environment</p>
+          <p class="t-line t-muted">  the subject must pin environment production, so only a reviewed deploy job can assume it</p>
+          <p class="t-line t-red">trust-sub-wildcard</p>
+          <p class="t-line t-muted">  a wildcard subject lets other repositories, branches or pull requests assume this role</p>
+          <p class="t-line t-wait">1 polic(ies), 3 refusal(s) · deploy stopped</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
 
 <!-- examples:start (generated by site/build_examples.py; do not edit by hand) -->
 <section id="examples" class="section ex-section">
@@ -435,7 +484,8 @@
           <tr><th scope="row">Attacker text expanded into shell</th><td class="c-no">no</td><td class="c-no">no</td><td class="c-yes is-cdlock">refused at check</td></tr>
           <tr><th scope="row">Action tag moved to malicious code</th><td class="c-no">no</td><td class="c-no">no</td><td class="c-yes is-cdlock">refused unless pinned</td></tr>
           <tr><th scope="row">Release restores a poisoned cache</th><td class="c-no">no</td><td class="c-no">no</td><td class="c-yes is-cdlock">refused in deploy files</td></tr>
-          <tr><th scope="row">Cloud role any repository can assume</th><td class="c-no">no</td><td class="c-no">no</td><td class="c-yes is-cdlock">refused by cdlock trust</td></tr>
+          <tr><th scope="row">Cloud role any repository can assume</th><td class="c-no">no</td><td class="c-no">no</td><td class="c-yes is-cdlock">refused by cdlock trust in CI</td></tr>
+          <tr><th scope="row">Trust policy loosened after review</th><td class="c-no">no</td><td class="c-no">no</td><td class="c-yes is-cdlock">refused at deploy by trust mode</td></tr>
           <tr><th scope="row">Long-lived cloud keys in the deploy job</th><td class="c-no">no</td><td class="c-no">no</td><td class="c-yes is-cdlock">refused at check</td></tr>
           <tr><th scope="row">Deploying an artifact with no build evidence</th><td class="c-no">no</td><td class="c-mid">if checked</td><td class="c-yes is-cdlock">refused by verify, and at admission</td></tr>
           <tr><th scope="row">Secret read from deploy job memory</th><td class="c-no">no</td><td class="c-no">no</td><td class="c-mid is-cdlock">shrunk: no checkout or builds, 15 min credential; the broker removes it next</td></tr>
