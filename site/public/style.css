@@ -264,3 +264,5 @@ html.motion .action-stack .reveal:nth-child(2) { transition-delay: .12s; }
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
   .reveal.armed { opacity: 1; transform: none; }
 }
+
+section[id], article[id] { scroll-margin-top: 88px; }
