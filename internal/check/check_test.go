@@ -141,3 +141,37 @@ func TestHardenedGitHubExample(t *testing.T) {
 		t.Fatalf("hardened example refused: %v", fs)
 	}
 }
+
+// A job that deploys is held to the deploy rules even without environment:,
+// and is refused for having none.
+func TestDeployWithoutEnvironment(t *testing.T) {
+	pipe := "curl -fsSL https://example.com/install.sh " + "| sh"
+	src := []byte("on:\n  push:\n    branches: [main]\npermissions:\n  contents: read\njobs:\n  ship:\n    runs-on: ubuntu-latest\n    steps:\n      - run: |\n          " + pipe + "\n          kubectl apply -f deploy.yaml\n")
+	got := diag.Codes(run("x.yml", src, GitHub))
+	want := []string{"deploy-build", "deploy-no-environment"}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("codes = %v, want %v", got, want)
+	}
+	withEnv := []byte(strings.Replace(string(src), "    runs-on: ubuntu-latest\n", "    runs-on: ubuntu-latest\n    environment: production\n", 1))
+	if got := diag.Codes(run("x.yml", withEnv, GitHub)); !reflect.DeepEqual(got, []string{"deploy-build"}) {
+		t.Fatalf("with environment: codes = %v, want [deploy-build]", got)
+	}
+	plain := []byte("on:\n  push:\n    branches: [main]\npermissions:\n  contents: read\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - run: make test\n")
+	if fs := run("x.yml", plain, GitHub); len(fs) != 0 {
+		t.Fatalf("a job that deploys nothing was refused: %v", fs)
+	}
+}
+
+// Long-lived AWS keys under the snake_case input names some deploy actions use.
+func TestStaticKeySnakeCase(t *testing.T) {
+	src := []byte("on:\n  push:\n    branches: [main]\npermissions:\n  contents: read\njobs:\n  deploy:\n    runs-on: ubuntu-latest\n    environment: production\n    steps:\n      - uses: einaregilsson/beanstalk-deploy@0123456789012345678901234567890123456789\n        with:\n          aws_access_key: ${{ secrets.AWS_ACCESS_KEY_ID }}\n          aws_secret_key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}\n")
+	n := 0
+	for _, f := range run("x.yml", src, GitHub) {
+		if f.Code == "static-cloud-key" {
+			n++
+		}
+	}
+	if n != 2 {
+		t.Fatalf("static-cloud-key findings = %d, want 2", n)
+	}
+}

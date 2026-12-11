@@ -1,5 +1,5 @@
 name: "cdlock"
-description: "Secure-by-default deploy workflows in GitHub Actions syntax: check, transpose to a signed policy, refuse widenings"
+description: "Lock the last mile: refuse unsafe deploy workflows, verify signed build evidence before deploying, and check cloud role trust"
 author: "Aflock AI"
 branding:
   icon: "lock"
@@ -49,13 +49,13 @@ inputs:
     description: >-
       Workflow files or directories to check, separated by spaces. Directories
       contribute the .yml and .yaml files directly inside them.
-    default: ".cdlock/workflows"
+    default: ".github/workflows"
   profile:
     description: >-
-      Rule set. `cdlock` is the full subset run by cdlock runners. `github`
-      lints ordinary GitHub Actions deploy workflows with the same injection,
-      trigger, pinning, cache and credential rules.
-    default: "cdlock"
+      Rule set. `github` (the default) lints GitHub Actions workflows: injection,
+      triggers, pinning, caches, credentials and what a deploy job holds.
+      `cdlock` is the stricter subset that `transpose` turns into a signed policy.
+    default: "github"
   policy:
     description: >-
       Path to the signed policy (DSSE envelope). In verify mode, required.

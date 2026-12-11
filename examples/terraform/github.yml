@@ -1,6 +1,6 @@
 # Static keys in job env reach every step, including third-party actions.
 # profile: github
-# expect: checkout-persist-credentials, deploy-checkout, deploy-concurrency-cancel, secrets-reference, terraform-lockfile, terraform-version-unpinned, uses-unpinned
+# expect: checkout-persist-credentials, deploy-checkout, deploy-concurrency-cancel, static-cloud-key, terraform-lockfile, terraform-version-unpinned, uses-unpinned
 name: apply infrastructure with terraform
 on:
   push:

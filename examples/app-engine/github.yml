@@ -1,6 +1,6 @@
 # The google-github-actions/deploy-appengine README: OIDC, actions by tag, and App Engine builds the checked-out source.
 # profile: github
-# expect: checkout-persist-credentials, permissions-missing, uses-unpinned
+# expect: checkout-persist-credentials, deploy-checkout, deploy-no-environment, permissions-missing, uses-unpinned
 name: deploy app to app engine
 on:
   push:

@@ -54,7 +54,7 @@ if [ "${CDLOCK_MODE:-check}" != check ]; then
 fi
 
 status=0
-"$bin" check -profile "${CDLOCK_PROFILE:-cdlock}" -format github -report "$CDLOCK_REPORT" "${paths[@]}" || status=$?
+"$bin" check -profile "${CDLOCK_PROFILE:-github}" -format github -report "$CDLOCK_REPORT" "${paths[@]}" || status=$?
 
 if [ "$status" -eq 0 ] && [ -n "${CDLOCK_POLICY:-}" ]; then
   for p in "${paths[@]}"; do

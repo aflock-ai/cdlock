@@ -1,6 +1,6 @@
 # The akhileshns/heroku-deploy README (Heroku publishes no deploy action): the account API key in a repository secret, CLI piped from curl, Heroku builds the pushed source.
 # profile: github
-# expect: checkout-persist-credentials, permissions-missing, secrets-reference, uses-unpinned
+# expect: checkout-persist-credentials, deploy-build, deploy-checkout, deploy-no-environment, permissions-missing, secrets-reference, uses-unpinned
 name: Deploy
 on:
   push:

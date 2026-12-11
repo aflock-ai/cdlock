@@ -46,6 +46,12 @@ func runGate(args []string) int {
 	if *release == "" && *ciPolicy == "" {
 		return fail(2, "gate needs -pushgate-release, -ci-policy, or both")
 	}
+	if *release != "" {
+		p := gate.Pushgate{Commit: *commit, Repository: *repo, RepositoryID: *repoID, Release: *release, PolicyDigest: *digest, Tenant: *tenant}
+		if err := p.Validate(); err != nil {
+			return fail(2, "%v", err)
+		}
+	}
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
 	defer cancel()
 	trust, err := gate.Discover(ctx, &http.Client{Timeout: 15 * time.Second}, *platform)
@@ -59,7 +65,8 @@ func runGate(args []string) int {
 	if tok := strings.TrimSpace(os.Getenv("CDLOCK_ARCHIVISTA_TOKEN")); tok != "" {
 		opts = append(opts, archivista.WithAuthTokenSource(func() (string, error) { return tok, nil }))
 	}
-	src := source.NewArchivistaSource(archivista.New(trust.Archivista, opts...))
+	client := archivista.New(trust.Archivista, opts...)
+	src := func() source.Sourcer { return source.NewArchivistaSource(client) }
 
 	if *release != "" {
 		p := gate.Pushgate{Commit: *commit, Repository: *repo, RepositoryID: *repoID, Release: *release, PolicyDigest: *digest, Tenant: *tenant}

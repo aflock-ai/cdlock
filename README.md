@@ -37,7 +37,7 @@ Check your own deploy workflows locally. The CLI makes no network calls.
 
 ```sh
 go install github.com/aflock-ai/cdlock/cmd/cdlock@latest     # Go 1.27.4 or later
-cdlock check -profile github .github/workflows/*.yml
+cdlock check .github/workflows/*.yml
 ```
 
 What it says about [the ECS pipeline from AWS's docs](examples/aws-ecs/github.yml) (real output, first lines):
@@ -101,8 +101,7 @@ jobs:
           persist-credentials: "false"
       - uses: aflock-ai/cdlock@<commit>
         with:
-          profile: github
-          paths: .github/workflows/deploy.yml   # your deploy workflows, not this one
+          paths: .github/workflows/deploy.yml   # your deploy workflows (default: all of .github/workflows)
 ```
 
 **Verify** as the deploy job's first step, before it takes a cloud credential. The deploy job checks out nothing and builds nothing.
@@ -197,7 +196,7 @@ Every refusal has a stable code and lands on the line that has it. [`testdata/at
 | `trust-*` | cloud role trust policies (see Trust) |
 
 ```text
-cdlock check [-profile github] [-format text|json|github] PATH...
+cdlock check [-profile github|cdlock] [-format text|json|github] PATH...
 cdlock trust [-environment NAME] [-repo OWNER/NAME] ROLE.json...
 cdlock trust generate -repo OWNER/NAME -environment NAME -account ID [-format json|terraform|cloudformation]
 cdlock digest image.tar
