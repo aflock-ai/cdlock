@@ -1,0 +1,19 @@
+# ArtiPACKED, 2024-08: checkout persisted the token in .git/config and the
+# workspace was uploaded as a public artifact.
+# profile: github
+# expect: checkout-persist-credentials
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - id: checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - id: upload
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          path: .

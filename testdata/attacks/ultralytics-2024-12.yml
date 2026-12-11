@@ -1,0 +1,28 @@
+# Ultralytics, 2024-12: pull_request_target interpolated the branch name into
+# shell, poisoned the pip cache, and the publish job restored it.
+# profile: github
+# expect: cache-in-deploy-file, event-expression, run-interpolation, trigger-forbidden, uses-unpinned
+name: publish
+on:
+  pull_request_target:
+    types: [opened]
+permissions:
+  contents: read
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - id: branch
+        run: echo "${{ github.head_ref }}"
+  publish:
+    needs: format
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - id: py
+        uses: actions/setup-python@v5
+        with:
+          cache: pip

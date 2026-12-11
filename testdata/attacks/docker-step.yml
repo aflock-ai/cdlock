@@ -1,0 +1,14 @@
+# docker:// steps and job containers cannot run hardened.
+# profile: slipway
+# expect: container-forbidden
+on:
+  push:
+    branches: [main]
+permissions: {}
+jobs:
+  build:
+    runs-on: slipway/hermetic
+    container: node:22
+    steps:
+      - id: lint
+        uses: docker://alpine:3.20

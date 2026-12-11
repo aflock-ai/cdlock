@@ -1,0 +1,72 @@
+package check
+
+import (
+	"os"
+	"path/filepath"
+	"reflect"
+	"strings"
+	"testing"
+
+	"github.com/aflock-ai/slipway/internal/diag"
+	"github.com/aflock-ai/slipway/internal/workflow"
+)
+
+// header reads "# profile: x" and "# expect: a, b" from a fixture.
+func header(t *testing.T, data []byte) (Profile, []string) {
+	t.Helper()
+	var prof Profile
+	var want []string
+	expectSeen := false
+	for _, ln := range strings.Split(string(data), "\n") {
+		if v, ok := strings.CutPrefix(ln, "# profile: "); ok {
+			prof = Profile(strings.TrimSpace(v))
+		}
+		if v, ok := strings.CutPrefix(ln, "# expect:"); ok {
+			expectSeen = true
+			for _, c := range strings.Split(v, ",") {
+				if c = strings.TrimSpace(c); c != "" {
+					want = append(want, c)
+				}
+			}
+		}
+	}
+	if prof == "" || !expectSeen {
+		t.Fatal("fixture needs # profile: and # expect: lines")
+	}
+	return prof, want
+}
+
+// Run parses and checks one file.
+func run(path string, data []byte, prof Profile) []diag.Finding {
+	w, fs := workflow.Parse(path, data)
+	if w != nil {
+		fs = append(fs, Workflow(w, prof)...)
+	}
+	diag.Sort(fs)
+	return fs
+}
+
+// TestAttackCorpus replays each incident fixture and requires exactly the
+// expected refusal codes: a missing code is a hole, an extra one is noise.
+func TestAttackCorpus(t *testing.T) {
+	files, _ := filepath.Glob("../../testdata/attacks/*.yml")
+	if len(files) == 0 {
+		t.Fatal("no fixtures")
+	}
+	for _, f := range files {
+		t.Run(filepath.Base(f), func(t *testing.T) {
+			data, err := os.ReadFile(f)
+			if err != nil {
+				t.Fatal(err)
+			}
+			prof, want := header(t, data)
+			fs := run(f, data, prof)
+			if got := diag.Codes(fs); !reflect.DeepEqual(got, want) {
+				for _, x := range fs {
+					t.Log(x)
+				}
+				t.Fatalf("codes = %v, want %v", got, want)
+			}
+		})
+	}
+}

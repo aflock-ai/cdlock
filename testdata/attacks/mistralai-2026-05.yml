@@ -1,0 +1,23 @@
+# mistralai, 2026-05: fork code ran under pull_request_target and poisoned a
+# cache; the publish job restored it and its code stole the OIDC token.
+# profile: github
+# expect: cache-in-deploy-file, checkout-persist-credentials, trigger-forbidden
+on:
+  pull_request_target:
+permissions:
+  contents: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - id: checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - id: restore
+        uses: actions/cache@1bd1e32a3bdc45362d1e726936510720a7c30a57
+        with:
+          path: ~/.cache/pip
+          key: deps

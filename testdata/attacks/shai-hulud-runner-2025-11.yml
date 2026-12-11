@@ -1,0 +1,19 @@
+# Shai-Hulud v2, 2025-11: infected hosts registered as self-hosted runners.
+# A slipway deploy job never runs on a host label and never runs repo code.
+# profile: slipway
+# expect: deploy-no-artifact, deploy-step-forbidden, runs-on-class, secrets-reference, uses-unpinned
+on:
+  push:
+    branches: [main]
+permissions: {}
+jobs:
+  deploy:
+    runs-on: self-hosted
+    environment: production
+    steps:
+      - id: creds
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE }}
+      - id: apply
+        run: kubectl apply -f k8s/
