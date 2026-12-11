@@ -14,7 +14,7 @@ It is the CD half of [cilock](https://cilock.dev). cilock attests what CI did. c
    cluster ◀── cdlock-verifier (webhook or Kyverno) ───┘  admits image digests whose evidence satisfies it
 ```
 
-Status: v0.1, pre-release. The checker, transposition, refine, digest and verifier are built and tested. The cdlock runner that executes `cdlock/*` verbs and the credential broker are designed (`docs/DESIGN.md`, `docs/broker.md`) but not built, so a cdlock workflow can be checked, transposed and enforced at admission today, and run by the runner later.
+Status: v0.1, pre-release. The checker, transposition, refine, digest and verifier are built and tested. The cdlock runner that executes `cdlock/*` verbs and the credential broker are designed (`docs/DESIGN.md`; the broker, a closed-source TestifySec product with an open specification, in `docs/broker.md`) but not built, so a cdlock workflow can be checked, transposed and enforced at admission today, and run by the runner later.
 
 ## Use it in GitHub Actions
 

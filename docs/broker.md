@@ -2,6 +2,8 @@
 
 Status: design, 2026-12-10. Not built. This expands DESIGN.md section 4.3.
 
+The broker executor is a closed-source, paid TestifySec product. What it must check is not: the work-order format and the verification rules in this document are the open specification, so customers and auditors can hold any implementation to them, and a customer can write their own executor.
+
 ## Why it exists
 
 In every CI credential theft studied for cdlock, the deploy credential sat in the same VM as code an attacker could influence. GitHub's OIDC token does not change that: in the mistralai incident (2026-05) cache-poisoned code read the token out of runner memory. So in cdlock the deploy job never holds a credential. It asks the broker, and the broker decides and acts.
@@ -56,7 +58,7 @@ For customers who want no infrastructure, TestifySec runs the executor in a conf
 - **AWS:** the executor's token-signing key is generated inside a Nitro Enclave and never leaves it. KMS key policies can require `kms:RecipientAttestation:ImageSha384` to equal the published measurement, and the customer's OIDC trust pins the issuer key only that enclave holds.
 - **Azure:** confidential containers with secure key release gated on the attestation policy.
 
-This is only meaningful if the customer can check which code runs: the executor is open source and builds reproducibly, every measurement is published to a transparency log, and the customer pins a specific measurement, so an upgrade needs the customer to pin again. Operators get no shell, no memory access, and no way to change the code without changing the measurement. Design A's customer-held policy and approval roots apply inside the enclave too.
+The customer checks which code runs by measurement: the executor builds reproducibly, every released measurement is published to a transparency log, and the customer pins a specific measurement, so an upgrade needs the customer to pin again. Because the executor is closed source, what the measured code does rests on an independent audit, and source review under NDA or escrow for federal and enterprise customers; the pin makes any unreviewed change visible. Operators get no shell, no memory access, and no way to change the code without changing the measurement. Design A's customer-held policy and approval roots apply inside the enclave too.
 
 ### In both designs
 
@@ -75,3 +77,12 @@ This is only meaningful if the customer can check which code runs: the executor 
 Exists in TestifySec's platform: the federation-token issuer, the Cloudflare broker with exact-SPIFFE rules, cilockd node identity, signed policy distribution through Pushgate, and `rookeryverify` in this repository.
 
 New: the broker service, the verb adapters, the intent format and single-use ledger, and the runner that calls them. A reasonable first cut is AWS only, self-hosted, reusing `rookeryverify`.
+
+## Where the executor runs: Pushgate compute
+
+Pushgate compute (judge `docs/design/planned/pushgate-compute.md`, #25365) is the substrate, so the executor is a workspace role, not a new runtime:
+
+- **Design A is compute phase 1.** NitroTPM workspaces launched in the customer's own AWS account through a CloudFormation role with an ExternalId, from a stack-pinned launch template (no sshd, no SSM agent, user data ignored). The pinned template is what keeps the platform from changing what the executor runs.
+- **Design B is compute phase 2**, in TestifySec's account, and waits on the workspace attestation in that design's section 4.8. Today compute identifies a workspace (NitroTPM EK) but does not attest its measurement.
+- **Runner classes map onto cilockd backends** (`cilockd-runner-backends.md`): `cdlock/hermetic` is the `compute` backend (Nix closure, ALPS 2, node-signed), `cdlock/deploy` is a separate workspace pool, and the deploy-node identity the executor authenticates is the workspace node identity compute enrolls.
+- **Open question for the compute owner:** compute runs committed flake steps and takes no argv, while cdlock `run:` steps carry a script. Either the cdlock runner compiles `run:` into flake steps, or compute accepts a pinned argv step.
