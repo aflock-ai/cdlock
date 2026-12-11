@@ -1,20 +1,20 @@
 # cdlock
 
-cdlock locks down continuous deployment. You write deploy workflows in the GitHub Actions syntax you already know, and cdlock refuses the parts attackers have used to steal deploy credentials: pull-request triggers with secrets, `${{ }}` in shell, tags that can move, caches a release restores, secrets in job memory.
+cdlock locks down continuous deployment. It is a GitHub Action and an in-cluster verifier that put four checks between a pull request and production:
 
-It is the CD half of [cilock](https://cilock.dev). cilock attests what CI did. cdlock decides what may reach production, and its in-cluster verifier checks that every running image was built and approved the way the signed policy says.
+1. **Check**: on every pull request, refuse the workflow patterns attackers used to steal deploy credentials: pull-request triggers with secrets, `${{ }}` in shell, tags that can move, caches a release restores, long-lived cloud keys, checkouts and builds beside the credential.
+2. **Verify**: the deploy job's first step proves the image digest's build evidence against your signed policy, before the job takes a cloud credential.
+3. **Trust**: the cloud role trusts one repository and environment; cdlock writes that trust policy, lints it in CI and re-reads the live one before every deploy.
+4. **Admit**: in the cluster, `cdlock-verifier` admits an image only by digest and only if its evidence satisfies the namespace's signed policy.
+
+It is the CD half of [cilock](https://cilock.dev): cilock signs what CI did, cdlock decides what may reach production.
 
 ```
-.cdlock/workflows/deploy.yml ──check──▶ refusals with line numbers
-            │
-            └──transpose──▶ cilock policy ──sign──▶ signed policy
-                                                       │
-   PR changes the workflow ──refine──▶ "policy-widening: + egress webhook.site"
-                                                       │
-   cluster ◀── cdlock-verifier (webhook or Kyverno) ───┘  admits image digests whose evidence satisfies it
+pull request ──check──▶ refusals on the exact lines
+CI (cilock) ──signs──▶ build · push · sbom · vuln · sast evidence in Archivista
+deploy job ──verify──▶ digest + commit against the signed policy ──▶ 15 min OIDC credential ──trust──▶ deploy
+cluster ◀── cdlock-verifier (admission webhook, or Kyverno ≤ 1.19) admits only verified digests
 ```
-
-Status: v0.1. What ships: the GitHub Action (check, verify, trust and an optional gate), `cdlock trust`, and the in-cluster verifier. The cdlock runner is designed (`docs/DESIGN.md`) and not built. A short-lived credential still exists inside a GitHub deploy job; v0.1 makes that job as small and as checked as it can be.
 
 ## Use it in GitHub Actions
 
@@ -26,7 +26,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      id-token: write   # signs an attestation of the check; drop it with attest: "false"
+      id-token: write   # lets the Action sign an attestation when the repository is enrolled
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -51,18 +51,20 @@ jobs:
           digest: ${{ needs.build.outputs.digest }}
           policy: ${{ vars.CDLOCK_PRODUCTION_POLICY }}   # organization variables: a pull request can't change them
           policy-key: ${{ vars.CDLOCK_POLICY_KEY }}
-          archivista-token: ${{ secrets.CDLOCK_ARCHIVISTA_TOKEN }}   # if your platform's Archivista requires one
+          archivista-token: ${{ secrets.CDLOCK_ARCHIVISTA_TOKEN }}
       - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e
         with: { role-to-assume: arn:aws:iam::123456789012:role/deploy-api-production, role-duration-seconds: "900", aws-region: us-east-1 }
       - env: { DIGEST: "${{ needs.build.outputs.digest }}" }
         run: aws lambda update-function-code --function-name api --image-uri "123456789012.dkr.ecr.us-east-1.amazonaws.com/api@$DIGEST"
 ```
 
+The policy can require any evidence your CI signs. `e2e/supply_chain_policy.py` builds one that requires five steps, each signed by your CI's identity: `build`, `push` (the pushed digest), `sbom` (an SPDX document), `vuln` (no critical or high vulnerabilities) and `sast` (a complete scan with no critical or high findings). `push`, `sbom` and `vuln` must have used exactly the `image.tar` that `build` produced. Steps are linked by the commit they were built from: verify seeds the commit (`commit:`, or found from the image's own push collection) and counts only collections that name it.
+
 **Trust**: every role a GitHub job assumes through OIDC needs a trust policy, and hand-written ones are where most leaks start. cdlock writes it, checks it, and re-checks the live one at deploy time:
 
 - `cdlock trust generate -repo acme/api -environment production -account 123456789012 -format terraform` writes the role's trust policy as JSON, Terraform or CloudFormation: only that repository's jobs in that environment can assume it. Tests lint every generated policy with the same rules.
 - `mode: trust` with `paths:` lints trust policies committed with your infrastructure code. Files with no `Principal` (permission policies) are skipped. The policies must name this repository; an infrastructure repository that holds roles for several repositories sets `repo: any` (or `repo: OWNER/NAME`).
-- `mode: trust` with `role-arn:` in the deploy job reads the role's live trust policy (it needs `iam:GetRole` on that one role) and stops the deploy if someone loosened it in the console, or if it trusts a repository other than the one running the job. `examples/hardened-github` shows it, with the role's permission policy.
+- `mode: trust` with `role-arn:` in the deploy job reads the role's live trust policy (it needs `iam:GetRole` on that one role) and stops the deploy if someone loosened it in the console, or if it trusts a repository other than the one running the job.
 
 The lint refuses a missing or wildcard subject, a missing audience, a subject that names another repository, and a subject that does not pin the deploy environment. Kubernetes deployed by Flux needs none of this: CI holds no cluster credential at all.
 
@@ -80,121 +82,62 @@ The lint refuses a missing or wildcard subject, a missing audience, a subject th
 ```
 
 - The subject is the commit (`gate-commit`, by default the pull request head or `github.sha`), checked by rookery's policy engine with commit binding, so evidence for any other commit cannot satisfy it.
-- `gate-pushgate-release`: a `PASSED` Pushgate verdict (any accepted `pushgate.dev/verification_summary` version) for this commit, signed by the platform's verdict signer under the platform's Fulcio and TSA roots, naming this repository, its GitHub repository id and that release. `gate-pushgate-policy-digest` and `gate-pushgate-tenant` pin further. Signer identity and roots come from the platform's discovery document.
+- `gate-pushgate-release`: a `PASSED` Pushgate verdict (any accepted `pushgate.dev/verification_summary` version) for this commit, signed by the platform's verdict signer under the platform's Fulcio and TSA roots, naming this repository, its GitHub repository id and that release. `gate-pushgate-policy-digest` and `gate-pushgate-tenant` pin further.
 - `gate-ci-policy`: the commit's CI evidence must satisfy the signed policy. It verifies under `gate-ci-policy-key` (PEM) or, for a policy published keyless with `cilock policy publish`, `gate-ci-policy-signer` (the approvers' emails, under the platform roots).
 - The gate runs the verifier binary, so it needs a linux/amd64 runner, and reading evidence needs `archivista-token`.
-- A Pushgate verdict names the commit that was pushed. If your landing process rewrites commits (a rebase or merge on landing), the commit on your default branch has no verdict of its own, and the gate refuses it.
+- A Pushgate verdict names the commit that was pushed. If your landing process rewrites commits (a rebase or merge on landing), gate on the pushed commit.
 
 By default (`attest: auto`) the Action signs an attestation of the result with the platform's keyless signing and stores it in the TestifySec platform when the repository is enrolled there (bound to a product); otherwise it runs the check unsigned and says how to enroll. `attest: "true"` requires signing; `attest: "false"` turns it off. `platform-url` points at a self-hosted platform.
 
-Pin the action to a commit. The commit pins the binary: `shim/release.json` carries the sha256 of every release asset, and the action refuses a download that differs. No release is published yet.
+Pin the action to a commit. The commit pins the binary: `shim/release.json` carries the sha256 of every release asset, and the action refuses a download that differs. Release builds are reproducible, and CI proves a runner rebuilds the pinned sha256s on every change.
+
+## What check refuses
+
+Every refusal has a stable code and lands on the line that has it. `testdata/attacks/` replays real incidents (ArtiPACKED, Ultralytics, tj-actions, Nx s1ngularity, GhostAction, mistralai, HashiCorp HCSEC-2026-64) and the tests require exactly the expected codes for each. Among them:
+
+- `trigger-forbidden`, `event-expression`, `run-interpolation`: attacker-controlled text reaching shell, and privileged pull-request triggers.
+- `uses-unpinned`: actions by tag or branch.
+- `cache-in-deploy-file`, `checkout-persist-credentials`, `deploy-checkout`, `deploy-build`: what a deploy job may hold beside its credential.
+- `static-cloud-key`, `secrets-reference`: long-lived cloud keys, and secrets read outside a deploy job, where any workflow pushed to any branch can read a repository secret.
+- `terraform-lockfile`, `terraform-upgrade`, `terraform-version-unpinned`: Terraform deploy jobs install exactly the providers the committed `.terraform.lock.hcl` names, from an exact Terraform version.
+- `trust-*`: cloud role trust policies (above).
 
 ## The CLI
 
 ```
-cdlock check [-profile cdlock|github] [-format text|json|github] PATH...
-cdlock transpose -to policy -expires 2027-03-01T00:00:00Z -trust trust.json \
-       -approvers production=spiffe://platform.testifysec.com/user/alice,spiffe://platform.testifysec.com/user/bob \
-       .cdlock/workflows/deploy.yml > policy.json
-cdlock transpose -to workflow policy.json
-cdlock refine -policy policy.signed.json .cdlock/workflows/deploy.yml
+cdlock check [-profile github] [-format text|json|github] PATH...
+cdlock trust [-environment NAME] [-repo OWNER/NAME] ROLE.json...
+cdlock trust generate -repo OWNER/NAME -environment NAME -account ID [-format json|terraform|cloudformation]
 cdlock digest image.tar
-cdlock trust -environment production role.json
 ```
 
 The CLI makes no network calls. Its only dependency outside its own packages is `gopkg.in/yaml.v3`.
 
-## The language
-
-A cdlock workflow is GitHub Actions with the dangerous parts removed:
-
-| | |
-|---|---|
-| **Kept** | `on`, `jobs`, `needs`, `steps`, `id`, `uses`, `with`, `run`, `env`, `outputs`, `environment`, `timeout-minutes`, `concurrency`, `workflow_dispatch.inputs` |
-| **Refused** | `pull_request_target`, `workflow_run`, `issue_comment`; `secrets.*`; `github.event.*` and `head_ref` in expressions; `${{ }}` inside `run:`; caches in deploy files; `container:`, `services:`, `docker://`; YAML anchors; unknown keys |
-| **Narrowed** | `uses:` by full commit SHA; `runs-on:` a runner class; `permissions: {}`; dispatch inputs typed `digest`, `semver`, `choice`, `boolean`; deploy files push only literal refs |
-| **Added** | `egress: [hosts]`, `artifacts: {produces, consumes}`, built-in `cdlock/*` verbs |
-
-A job with `environment:` is a deploy job. It runs only `cdlock/*` verbs: no `run:`, no third-party actions, no egress. It must `cdlock/verify` and `cdlock/approve` before any verb that changes a target. Credentials are never in the workflow: they belong to the environment, which the signed policy defines.
-
-```yaml
-jobs:
-  build:
-    runs-on: cdlock/hermetic
-    egress: [proxy.golang.org]
-    artifacts: { produces: [image] }
-    steps:
-      - id: checkout
-        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-      - id: image
-        run: make image OUT=out/image.tar
-      - id: publish
-        uses: cdlock/oci-publish
-        with: { artifact: image, path: out/image.tar, repository: ghcr.io/example/api }
-  deploy:
-    needs: [build]
-    runs-on: cdlock/deploy
-    environment: production
-    artifacts: { consumes: [image] }
-    steps:
-      - { id: verify, uses: cdlock/verify, with: { artifact: image } }
-      - { id: approve, uses: cdlock/approve }
-      - id: ecs
-        uses: cdlock/aws-deploy
-        with: { artifact: image, service: ecs, region: us-east-1, target: prod/api }
-```
-
-Every refusal has a stable code. `testdata/attacks/` replays real incidents (Ultralytics, Nx s1ngularity, tj-actions, GhostAction, mistralai, ArtiPACKED, Shai-Hulud) and the tests require exactly the expected codes for each.
-
 ## Examples
 
-Each directory holds the cdlock workflow and the GitHub Actions workflow teams write today, with the refusals `cdlock check -profile github` gives it listed at the top.
+Each directory holds a deploy workflow the way teams write it today, with the refusals `cdlock check -profile github` gives it listed at the top.
 
-| Target | cdlock verb | What the familiar version gets wrong |
-|---|---|---|
-| [kubernetes](examples/kubernetes) | `k8s-promote` (pull: in-cluster promoter applies) | workflow-wide `id-token: write`, tag pins, checkout token on disk |
-| [helm](examples/helm) | `render` at build, `k8s-promote` | `--set` at deploy time, `${{ }}` in shell, kubeconfig secret |
-| [aws-ecs](examples/aws-ecs) | `aws-deploy service: ecs` | long-lived access keys, no permissions block |
-| [aws-lambda](examples/aws-lambda) | `aws-deploy service: lambda` | pip cache in a deploy file |
-| [aws-s3-static-site](examples/aws-s3-static-site) | `aws-deploy service: s3` | `permissions: write-all`, npm cache |
-| [gcp-cloud-run](examples/gcp-cloud-run) | `gcp-deploy service: cloud-run` | tag pins |
-| [azure-container-apps](examples/azure-container-apps) | `azure-deploy service: container-apps` | tag pins |
-| [cloudflare-workers](examples/cloudflare-workers) | `cf-worker-deploy` | account-wide API token handed to an action pinned by tag |
-| [terraform](examples/terraform) | `terraform-plan`, `approve`, `terraform-apply` | static keys in job env, cancellable apply |
-| [vm-systemd](examples/vm-systemd) | `vm-deploy` | SSH key in secrets, tag glob trigger |
-
-## Workflow ⇄ policy
-
-`cdlock transpose` turns a workflow into a cilock policy and back. Each run step's full argv is pinned in the shape rookery's pinned-argv recogniser reads; each action is pinned by `actionref`; each verb by its inputs; each runner class becomes the functionary's SPIFFE URI; `needs` with artifacts becomes `artifactsFrom`. Names, ordering, egress and env ride in the documentation-only `description` fields, so the round trip is exact. The tests run every generated Rego module through rookery's own engine.
-
-The signed policy is the authority and the workflow is a proposal. `cdlock refine` refuses a workflow that grants more than the signed policy or drops a step it requires, and prints what changed:
-
-```
-policy-widening: deploy.yml
-  + widening   build.test: script "go test ./... && make upload-env", signed "go test ./..."
-  + widening   deploy.promote: with.target: "prod-eu-west-1/api", signed "prod-us-east-1/api"
-  + widening   job build: egress webhook.site
-Re-sign required: the signed policy must grant these before this workflow runs.
-```
-
-Removing capability lands freely. Approver lists and thresholds come only from the signed policy.
+| Target | What the familiar version gets wrong |
+|---|---|
+| [kubernetes](examples/kubernetes) | workflow-wide `id-token: write`, tag pins, checkout token on disk |
+| [helm](examples/helm) | `--set` at deploy time, `${{ }}` in shell, kubeconfig secret |
+| [aws-ecs](examples/aws-ecs) | long-lived access keys, no permissions block |
+| [aws-lambda](examples/aws-lambda) | pip cache in a deploy file |
+| [aws-s3-static-site](examples/aws-s3-static-site) | `permissions: write-all`, npm cache |
+| [gcp-cloud-run](examples/gcp-cloud-run) | tag pins |
+| [azure-container-apps](examples/azure-container-apps) | tag pins |
+| [cloudflare-workers](examples/cloudflare-workers) | account-wide API token handed to an action pinned by tag |
+| [terraform](examples/terraform) | static keys in job env, unlocked providers, cancellable apply |
+| [vm-systemd](examples/vm-systemd) | SSH key in secrets, tag glob trigger |
+| [hardened-github](examples/hardened-github) | nothing: the full verify, credential, trust and deploy job, with its trust and permission policies |
 
 ## In-cluster verifier
 
-`cdlock-verifier` admits a workload only if every container image is pinned by digest and that digest satisfies the signed cdlock policy of the namespace's environment, with evidence read from Archivista. It runs as a ValidatingAdmissionWebhook (`deploy/kubernetes/cdlock-verifier.yaml`) or, on Kyverno 1.19 and earlier, behind Kyverno (`deploy/kyverno/clusterpolicy.yaml`, using Kyverno's service `apiCall`). Kyverno 1.20 no longer runs ClusterPolicy, and its CEL `http.Client(caBundle)` fails in 1.19.2 and 1.20.0, so on 1.20 use the webhook. Label a namespace `cdlock.dev/enforce=true` to enforce it.
+`cdlock-verifier` admits a workload only if every container image is pinned by digest and that digest satisfies the signed cdlock policy of the namespace's environment, with evidence read from Archivista. It runs as a ValidatingAdmissionWebhook (`deploy/kubernetes/cdlock-verifier.yaml`) or, on Kyverno 1.19 and earlier, behind Kyverno (`deploy/kyverno/clusterpolicy.yaml`, using Kyverno's service `apiCall`); on Kyverno 1.20 use the webhook. Label a namespace `cdlock.dev/enforce=true` to enforce it.
 
-The subject is the image digest. A policy whose steps are linked by commit (build, scans, tests) also needs the commit as a search seed, because the policy engine searches only the seeds it is given: the verifier finds it from the image's own push collection (a hardened git attestation beside the registry digest) and binds every collection it counts to that commit. Verify mode takes `commit:` to set it explicitly. `cdlock/oci-publish` computes it from the OCI layout tarball and records it; `cdlock/render` writes `repo@sha256:...` into the manifests; `cdlock digest image.tar` prints it so anyone can check. `docs/attestations.md` lists which step records which subject.
+The subject is the image digest. For a policy whose steps are linked by commit, the verifier finds the commit from the image's own push collection (a hardened git attestation beside the registry digest) and binds every collection it counts to that commit. `cdlock digest image.tar` prints an OCI layout tarball's digest so anyone can check it.
 
-The verifier never calls the Kubernetes API, runs with no service-account token, a read-only root, no capabilities and a static non-root image, refuses to start with an unsigned policy or empty trust roots, and fails closed.
-
-## What this does not do yet
-
-- The cdlock runner is not built, so the `cdlock` profile, transposition and refine describe workflows nothing runs yet; v0.1's deploy protection is the `github` profile, verify mode, `cdlock trust` and the in-cluster verifier. `cdlock-verb/v0.1` and `deploy-intent/v0.1` are new predicate types specified in `docs/attestations.md` and produced by nothing yet, so a policy transposed from a cdlock workflow cannot pass verification until the runner exists. The `github` profile is useful today; the cdlock profile is the target.
-- Verification of a real deployment end to end (signed collections for a real image through Archivista) is not yet tested; the tests cover the refusal paths with rookery's verifier.
-- The verifier checks images, not pod configuration. Env, args and volumes injected at apply time are not yet bound to the rendered-manifest artifact.
-- Old images with valid old evidence still pass. A per-environment version floor is designed, not enforced.
-- Egress lists are recorded and compared by `refine` but not enforced in verification until cilockd's egress attestor ships.
-- Nothing here stops a malicious commit from a trusted maintainer.
+The verifier never calls the Kubernetes API, runs with no service-account token, a read-only root, no capabilities and a static non-root image, refuses to start with an unsigned policy or empty trust roots, and fails closed. `e2e/RESULTS.md` records it admitting and refusing real images in k3s, as a webhook and behind Kyverno.
 
 ## Development
 
