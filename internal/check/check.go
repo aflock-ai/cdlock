@@ -205,6 +205,9 @@ func (c *checker) perms(set, empty bool, grants []string, line int, deployJob, t
 		}
 	}
 	for _, g := range grants {
+		if strings.HasSuffix(g, ":none") {
+			continue // grants nothing
+		}
 		if !allowed[g] {
 			where := "this job"
 			if top {

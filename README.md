@@ -77,7 +77,7 @@ Each directory holds the deploy workflow the way teams write it today (many foll
 | Cloud Run | [github.yml](examples/gcp-cloud-run/github.yml) | [hardened.yml](examples/gcp-cloud-run/hardened.yml) | 5 |
 | App Engine | [github.yml](examples/app-engine/github.yml) | [hardened.yml](examples/app-engine/hardened.yml) | 7 |
 | Azure Container Apps | [github.yml](examples/azure-container-apps/github.yml) | [hardened.yml](examples/azure-container-apps/hardened.yml) | 5 |
-| Azure App Service | [github.yml](examples/azure-app-service/github.yml) | [hardened.yml](examples/azure-app-service/hardened.yml) | 5 |
+| Azure App Service | [github.yml](examples/azure-app-service/github.yml) | [hardened.yml](examples/azure-app-service/hardened.yml) | 4 |
 | Cloudflare Workers | [github.yml](examples/cloudflare-workers/github.yml) | [hardened.yml](examples/cloudflare-workers/hardened.yml) | 4 |
 | Vercel | [github.yml](examples/vercel/github.yml) | [hardened.yml](examples/vercel/hardened.yml) | 12 |
 | Heroku | [github.yml](examples/heroku/github.yml) | [hardened.yml](examples/heroku/hardened.yml) | 8 |

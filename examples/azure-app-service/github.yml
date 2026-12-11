@@ -1,6 +1,6 @@
 # GitHub's App Service container starter workflow (actions/starter-workflows deployments/azure-container-webapp.yml): a publish profile in a secret, deploy action by tag.
 # profile: github
-# expect: checkout-persist-credentials, event-expression, permissions-broad, uses-unpinned
+# expect: checkout-persist-credentials, event-expression, uses-unpinned
 name: Build and deploy a container to an Azure Web App
 env:
   AZURE_WEBAPP_NAME: your-app-name

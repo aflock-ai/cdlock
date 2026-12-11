@@ -7,12 +7,11 @@ url: "https://cdlock.dev/#examples"
 
 Today's workflow: GitHub's App Service container starter workflow (actions/starter-workflows deployments/azure-container-webapp.yml): a publish profile in a secret, deploy action by tag.
 
-`cdlock check -profile github` gives it 5 refusals:
+`cdlock check -profile github` gives it 4 refusals:
 
 - line 15, `checkout-persist-credentials`: actions/checkout writes the token into .git/config; set persist-credentials: false (ArtiPACKED)
 - line 15, `uses-unpinned`: actions/checkout@v4 is not pinned to a full commit SHA; tags and branches move
 - line 18, `event-expression`: github.actor can carry attacker-controlled text
-- line 33, `permissions-broad`: permission contents:none is broader than this job
 - line 43, `uses-unpinned`: azure/webapps-deploy@v2 is not pinned to a full commit SHA; tags and branches move
 
 ## The workflow today

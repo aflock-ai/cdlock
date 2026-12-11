@@ -212,7 +212,7 @@ jobs:
 
 Shai-Hulud v2, 2025-11: infected hosts registered as self-hosted runners. A cdlock deploy job never runs on a host label and never runs repo code.
 
-Source: no public write-up is linked here yet; the fixture records the pattern.
+Source: https://www.wiz.io/blog/shai-hulud-2-0-ongoing-supply-chain-attack
 
 Reproduce it (from a clone of https://github.com/aflock-ai/cdlock):
 

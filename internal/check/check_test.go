@@ -175,3 +175,16 @@ func TestStaticKeySnakeCase(t *testing.T) {
 		t.Fatalf("static-cloud-key findings = %d, want 2", n)
 	}
 }
+
+func TestPermissionNoneIsNotBroad(t *testing.T) {
+	src := []byte("on:\n  push:\n    branches: [main]\npermissions:\n  contents: read\njobs:\n  test:\n    runs-on: ubuntu-latest\n    permissions:\n      contents: none\n      packages: write\n      issues: write\n    steps:\n      - run: make test\n")
+	var got []string
+	for _, f := range run("x.yml", src, GitHub) {
+		if f.Code == "permissions-broad" {
+			got = append(got, f.Message)
+		}
+	}
+	if len(got) != 1 || !strings.Contains(got[0], "issues:write") {
+		t.Fatalf("permissions-broad = %q, want only issues:write", got)
+	}
+}
