@@ -78,6 +78,19 @@ Exists in TestifySec's platform: the federation-token issuer, the Cloudflare bro
 
 New: the broker service, the verb adapters, the intent format and single-use ledger, and the runner that calls them. A reasonable first cut is AWS only, self-hosted, reusing `rookeryverify`.
 
+## Metadata confidentiality
+
+Credentials never reach the control plane, so its database holds metadata: policies, intents (targets, artifact digests), approvals and ledger entries. To keep TestifySec from reading that too:
+
+- **End-to-end encryption under a customer key.** The executor and the customer's browser encrypt intents, approvals and ledger entries to a key the customer holds (in their KMS, or derived from approver passkeys). The control plane stores signed, opaque envelopes and forwards them.
+- **Blind indexes.** Lookups the control plane must serve (by intent, by environment) use HMAC tags under the customer key, so the server matches equal values without learning them.
+- **Plaintext work runs in the customer's account.** Alarms on a credential use with no matching intent, and reconciliation against CloudTrail, run in the executor, which already holds the plaintext. The approvals UI decrypts in the approver's browser.
+- **Billing from signed counters.** The executor signs periodic totals (protected environments, deploys) and TestifySec bills from those, without seeing individual events.
+
+What remains visible to TestifySec: which tenant is active, when, and roughly how much.
+
+**Homomorphic encryption was considered and not used.** The credential cannot be ciphertext, because cloud APIs need it in the clear. The broker's central property is integrity (TestifySec cannot cause a deploy), which customer-held signatures provide and which homomorphic encryption does not: it hides inputs from a server but does not stop a server computing the wrong function. And the control plane mostly stores and forwards signed blobs, which needs ordinary encryption. The few computations it would run are cheaper to move into the executor than to run under a fully homomorphic scheme. Signed counters cover the one aggregate TestifySec needs, billing, without new cryptography.
+
 ## Where the executor runs: Pushgate compute
 
 Pushgate compute (judge `docs/design/planned/pushgate-compute.md`, #25365) is the substrate, so the executor is a workspace role, not a new runtime:
