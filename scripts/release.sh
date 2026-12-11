@@ -20,6 +20,9 @@ set -euo pipefail
 export GOTOOLCHAIN=go1.27.4
 
 root=$(cd "$(dirname "$0")/.." && pwd)
+# go builds from the module: the release workflow runs this from an empty
+# directory (CDLOCK_DIST), so a relative module lookup would fail.
+cd "$root"
 out="${CDLOCK_DIST:-$root/dist}"
 targets="linux/amd64 linux/arm64 darwin/amd64 darwin/arm64"
 
