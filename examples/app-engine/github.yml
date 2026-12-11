@@ -1,0 +1,23 @@
+# The google-github-actions/deploy-appengine README: OIDC, actions by tag, and App Engine builds the checked-out source.
+# profile: github
+# expect: checkout-persist-credentials, deploy-checkout, deploy-no-environment, permissions-missing, uses-unpinned
+name: deploy app to app engine
+on:
+  push:
+    branches: [main]
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - id: checkout
+        uses: actions/checkout@v4
+      - id: auth
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: projects/123456789/locations/global/workloadIdentityPools/my-pool/providers/my-provider
+          service_account: my-service-account@my-project.iam.gserviceaccount.com
+      - id: deploy
+        uses: google-github-actions/deploy-appengine@v3

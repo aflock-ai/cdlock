@@ -1,0 +1,111 @@
+# The cdlock.dev walkthrough, run on GitHub. cdlock is built from this
+# commit (the release the Action installs is not published yet), and each
+# job runs the commands the Action runs: check on the target's deploy
+# workflow, and the deploy gate verifying signed evidence in the TestifySec
+# platform's Archivista. Steps that show a refusal are continue-on-error, so
+# the refusal is visible without failing the job.
+name: cdlock
+on:
+  pull_request:
+    branches: [walkthrough/v3-base]
+permissions:
+  contents: read
+jobs:
+  check:
+    name: cdlock check (${{ matrix.target }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [kubernetes, gke, helm, aws-ecs, aws-lambda, elastic-beanstalk, aws-s3-static-site, gcp-cloud-run, app-engine, azure-container-apps, azure-app-service, cloudflare-workers, vercel, heroku, fly-io, terraform, vm-systemd]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: "false"
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: "false"
+      - name: build cdlock from this commit
+        run: go build -buildvcs=false -o "$RUNNER_TEMP/bin/cdlock" ./cmd/cdlock
+      - name: cdlock check
+        run: '"$RUNNER_TEMP/bin/cdlock" check -profile github -format github examples/${{ matrix.target }}/github.yml'
+
+  gate:
+    name: deploy gate (${{ matrix.target }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {target: kubernetes, kind: image}
+          - {target: helm, kind: image}
+          - {target: aws-ecs, kind: image, aws: true}
+          - {target: aws-lambda, kind: image, aws: true}
+          - {target: aws-s3-static-site, kind: file, file: site.tar, aws: true}
+          - {target: gcp-cloud-run, kind: image}
+          - {target: azure-container-apps, kind: image}
+          - {target: cloudflare-workers, kind: file, file: worker.js}
+          - {target: terraform, kind: file, file: plan.tar, aws: true}
+          - {target: vm-systemd, kind: file, file: agentd}
+          - {target: gke, kind: image}
+          - {target: app-engine, kind: image}
+          - {target: azure-app-service, kind: image}
+          - {target: heroku, kind: image}
+          - {target: fly-io, kind: image}
+          - {target: elastic-beanstalk, kind: file, file: deploy.zip, aws: true}
+          - {target: vercel, kind: file, file: vercel-output.tar}
+    env:
+      CDLOCK_ARCHIVISTA_TOKEN: ${{ secrets.CDLOCK_ARCHIVISTA_TOKEN }}
+      SIGNED_IMAGE: sha256:4377a035022b21645dabf6d13bc14ab83968b0efcd6f07c58b76ad2dffa16582
+      UNSIGNED_IMAGE: sha256:7b3e5170a3de45041a9d15d4af3effe6fa53d12ec5effc5e8c576846188dfcf7
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: "false"
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: "false"
+      - name: build cdlock and cdlock-verifier from this commit
+        run: go build -buildvcs=false -o "$RUNNER_TEMP/bin/" ./cmd/cdlock ./cmd/cdlock-verifier
+      - name: the signed policy for production
+        env:
+          IMAGE_POLICY: ${{ vars.WALKTHROUGH_IMAGE_POLICY }}
+          FILE_POLICY: ${{ vars.WALKTHROUGH_FILE_POLICY }}
+          POLICY_KEY: ${{ vars.WALKTHROUGH_POLICY_KEY }}
+        run: |
+          if [ "${{ matrix.kind }}" = file ]; then printf '%s' "$FILE_POLICY" > policy.signed.json; else printf '%s' "$IMAGE_POLICY" > policy.signed.json; fi
+          printf '%s\n' "$POLICY_KEY" > policy-signer.pem
+      - name: verify the image the build signed
+        if: matrix.kind == 'image'
+        run: '"$RUNNER_TEMP/bin/cdlock-verifier" verify -digest "$SIGNED_IMAGE" -policy policy.signed.json -policy-key policy-signer.pem'
+      - name: an image nobody built through cilock
+        if: matrix.kind == 'image'
+        continue-on-error: true
+        run: '"$RUNNER_TEMP/bin/cdlock-verifier" verify -digest "$UNSIGNED_IMAGE" -policy policy.signed.json -policy-key policy-signer.pem'
+      - name: verify ${{ matrix.file }} before deploying it
+        if: matrix.kind == 'file'
+        working-directory: walkthrough/artifacts
+        run: |
+          D=sha256:$(sha256sum ${{ matrix.file }} | cut -d' ' -f1)
+          "$RUNNER_TEMP/bin/cdlock-verifier" verify -digest "$D" -policy ../../policy.signed.json -policy-key ../../policy-signer.pem
+      - name: one byte added to ${{ matrix.file }}
+        if: matrix.kind == 'file'
+        continue-on-error: true
+        working-directory: walkthrough/artifacts
+        run: |
+          printf x >> ${{ matrix.file }}
+          D=sha256:$(sha256sum ${{ matrix.file }} | cut -d' ' -f1)
+          "$RUNNER_TEMP/bin/cdlock-verifier" verify -digest "$D" -policy ../../policy.signed.json -policy-key ../../policy-signer.pem
+      - name: the deploy role trusts only production
+        if: matrix.aws
+        run: |
+          "$RUNNER_TEMP/bin/cdlock" trust generate -repo acme/api -environment production -account 123456789012 > role.json
+          "$RUNNER_TEMP/bin/cdlock" trust -environment production -repo acme/api role.json
+      - name: a loosened role is refused
+        if: matrix.aws
+        continue-on-error: true
+        run: |
+          sed 's/:environment:production/:*/' role.json > loosened.json
+          "$RUNNER_TEMP/bin/cdlock" trust -environment production -repo acme/api loosened.json
