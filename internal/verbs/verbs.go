@@ -53,12 +53,13 @@ func init() {
 		Inputs: map[string]Input{}})
 	add(Verb{Name: "publish", Lane: Build, Produces: "artifact", Doc: "stores a file or directory as a content-addressed artifact",
 		Inputs: map[string]Input{"artifact": art, "path": {Required: true}}})
-	add(Verb{Name: "oci-publish", Lane: Build, Produces: "artifact", Doc: "pushes an image tarball by digest",
+	add(Verb{Name: "oci-publish", Lane: Build, Produces: "artifact",
+		Doc: "pushes an OCI layout tarball; computes its digest (cdlock digest), records it as the subject and outputs it as steps.<id>.outputs.digest",
 		Inputs: map[string]Input{"artifact": art, "path": {Required: true}, "repository": {Required: true}}})
 	add(Verb{Name: "render", Lane: Build, Produces: "artifact", Doc: "renders deploy manifests so deploy time takes no values or patches",
 		Inputs: map[string]Input{"artifact": art, "path": {Required: true},
 			"tool":   {Required: true, Enum: []string{"helm", "kustomize", "plain"}},
-			"values": {Doc: "values file, read at build time only"}, "image": {Artifact: true, Doc: "image artifact pinned into the manifests"}}})
+			"values": {Doc: "values file, read at build time only"}, "image": {Artifact: true, Doc: "image artifact; render rewrites the manifests' image references to repo@sha256:<its digest>"}}})
 	add(Verb{Name: "oci-promote", Lane: Deploy, Deploys: true, Doc: "copies an image by digest to a release repository",
 		Inputs: map[string]Input{"artifact": art, "to": {Required: true}}})
 	add(Verb{Name: "k8s-promote", Lane: Deploy, Deploys: true, Doc: "writes a signed promotion record; the in-cluster promoter applies it",

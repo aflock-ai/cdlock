@@ -1,0 +1,37 @@
+# EXPERIMENTAL. Kyverno 1.18's CEL ValidatingPolicy form. Kyverno's docs do not
+# yet show how to give http.Post a CA bundle, and cdlock will not accept a
+# plain-HTTP allow/deny channel inside the cluster, so this is not the
+# supported integration until that is confirmed on a real 1.18 cluster. Use
+# clusterpolicy.yaml.
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: cdlock-verify-images
+spec:
+  validationActions: [Deny]
+  autogen:
+    podControllers:
+      controllers: [deployments, statefulsets, daemonsets, jobs, cronjobs]
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+    namespaceSelector:
+      matchLabels:
+        cdlock.dev/enforce: "true"
+  variables:
+    - name: images
+      expression: >-
+        object.spec.containers.map(c, c.image) +
+        object.spec.?initContainers.orValue([]).map(c, c.image) +
+        object.spec.?ephemeralContainers.orValue([]).map(c, c.image)
+    - name: verdict
+      expression: >-
+        http.Post("https://cdlock-verifier.cdlock-system.svc/v1/verify",
+          {"namespace": namespaceObject.metadata.name, "images": variables.images},
+          {"Content-Type": "application/json"})
+  validations:
+    - expression: "variables.verdict.allowed == true"
+      messageExpression: "'cdlock refused: ' + variables.verdict.images.filter(i, !i.allowed).map(i, i.image + ': ' + i.code).join(', ')"

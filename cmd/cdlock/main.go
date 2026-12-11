@@ -20,6 +20,7 @@ import (
 
 	"github.com/aflock-ai/cdlock/internal/check"
 	"github.com/aflock-ai/cdlock/internal/diag"
+	"github.com/aflock-ai/cdlock/internal/ocidigest"
 	"github.com/aflock-ai/cdlock/internal/refine"
 	"github.com/aflock-ai/cdlock/internal/transpose"
 	"github.com/aflock-ai/cdlock/internal/workflow"
@@ -33,6 +34,7 @@ const usage = `cdlock: secure-by-default deploy workflows in GitHub Actions synt
   cdlock transpose -to policy -expires RFC3339 [-trust-domain TD] [-approvers ENV=URI,URI]... [-threshold N] [-trust FILE] WORKFLOW
   cdlock transpose -to workflow POLICY
   cdlock refine -policy SIGNED [-format text|json] WORKFLOW
+  cdlock digest IMAGE.tar
   cdlock version
 
 Exit status: 0 clean, 1 refused, 2 usage or I/O error.
@@ -58,6 +60,8 @@ func run(args []string, stdout, stderr io.Writer) exit {
 		code, err = cmdTranspose(args[1:], stdout)
 	case "refine":
 		code, err = cmdRefine(args[1:], stdout, stderr)
+	case "digest":
+		code, err = cmdDigest(args[1:], stdout)
 	case "version":
 		fmt.Fprintln(stdout, version)
 	case "-h", "--help", "help":
@@ -246,6 +250,9 @@ func cmdTranspose(args []string, stdout io.Writer) (exit, error) {
 		if err != nil {
 			return 2, err
 		}
+		if *trust == "" {
+			fmt.Fprintln(os.Stderr, "cdlock: no -trust file: the policy's root and TSA certificates are empty placeholders; fill them before signing, or nothing will verify")
+		}
 		b, _ := json.MarshalIndent(p, "", "  ")
 		fmt.Fprintln(stdout, string(b))
 	case "workflow":
@@ -339,5 +346,24 @@ func cmdRefine(args []string, stdout, stderr io.Writer) (exit, error) {
 	if refine.Refused(cs) {
 		return 1, nil
 	}
+	return 0, nil
+}
+
+// cmdDigest prints the registry digest of an OCI layout tarball: the value
+// that ends up in repo@sha256:... and that the in-cluster verifier checks.
+func cmdDigest(args []string, stdout io.Writer) (exit, error) {
+	if len(args) != 1 {
+		return 2, errors.New("digest takes one OCI layout tarball")
+	}
+	f, err := os.Open(args[0])
+	if err != nil {
+		return 2, err
+	}
+	defer f.Close()
+	d, err := ocidigest.FromTar(f)
+	if err != nil {
+		return 1, fmt.Errorf("%s: %w", args[0], err)
+	}
+	fmt.Fprintln(stdout, d)
 	return 0, nil
 }

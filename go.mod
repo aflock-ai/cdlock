@@ -4,6 +4,7 @@ go 1.27.4
 
 require (
 	github.com/aflock-ai/rookery/attestation v0.0.0-20261210061142-a0d46be4acda
+	github.com/aflock-ai/rookery/plugins/attestors/policyverify v0.0.0-20261210061142-a0d46be4acda
 	github.com/invopop/jsonschema v0.13.0
 	gopkg.in/yaml.v3 v3.0.1
 )
