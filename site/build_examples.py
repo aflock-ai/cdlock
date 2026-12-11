@@ -81,7 +81,7 @@ def main():
     <ol class="ex-refusals">{items}</ol>
   </div>
   <div class="ex-col">
-    <div class="ex-head"><span>With cdlock · <code>.cdlock/workflows/deploy.yml</code></span><span class="pill pill-ok">0 refusals</span></div>
+    <div class="ex-head"><span>Next, as a cdlock workflow · <code>.cdlock/workflows/deploy.yml</code></span><span class="pill pill-ok">preview</span></div>
     <pre class="ex-code"><code>{cd_html}</code></pre>
   </div>
 </div>''')
@@ -89,8 +89,8 @@ def main():
 <section id="examples" class="section ex-section">
   <div class="wrap">
     <span class="eyebrow">Examples</span>
-    <h2>The workflow you have, and the one cdlock runs.</h2>
-    <p class="lede wide">Pick a target. On the left is the deploy workflow teams write today, with every line cdlock refuses marked and the refusal it reports. On the right is the same deploy as a cdlock workflow, which checks clean. Both come straight from the repository's examples and the checker's real output.</p>
+    <h2>What the Action finds in the deploys you have.</h2>
+    <p class="lede wide">Pick a target. On the left is the deploy workflow teams write today, with every line the GitHub Action refuses marked and the refusal it reports. On the right is the same deploy as a cdlock workflow, a preview of the runner that comes next. Both come straight from the repository's examples and the checker's real output.</p>
     <div class="examples tabs-on">
       <div class="ex-tabs" role="tablist" aria-label="Deploy targets">
         {"".join(tabs)}

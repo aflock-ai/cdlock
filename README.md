@@ -14,9 +14,11 @@ It is the CD half of [cilock](https://cilock.dev). cilock attests what CI did. c
    cluster ◀── cdlock-verifier (webhook or Kyverno) ───┘  admits image digests whose evidence satisfies it
 ```
 
-Status: v0.1, pre-release. The checker, transposition, refine, digest and verifier are built and tested. The cdlock runner that executes `cdlock/*` verbs and the credential broker are designed (`docs/DESIGN.md`; the broker, a closed-source TestifySec product with an open specification, in `docs/broker.md`) but not built, so a cdlock workflow can be checked, transposed and enforced at admission today, and run by the runner later.
+Status: v0.1. What ships: the GitHub Action (check and verify), `cdlock trust`, and the in-cluster verifier. The cdlock runner and the credential broker are designed (`docs/DESIGN.md`; the broker, a closed-source TestifySec product with an open specification and a Lean model, in `docs/broker.md`) and not yet built. Until the broker ships, a short-lived credential still exists inside a GitHub deploy job; v0.1 makes that job as small and as checked as it can be.
 
 ## Use it in GitHub Actions
+
+**Check** deploy workflows on every pull request:
 
 ```yaml
 jobs:
@@ -24,29 +26,42 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      id-token: write   # attestation signing; drop it with attest: false
+      id-token: write   # signs an attestation of the check; drop it with attest: "false"
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: "false"
       - uses: aflock-ai/cdlock@<commit>
         with:
-          paths: .cdlock/workflows
-          # policy: policy/production.signed.json   # refuse widenings of the signed policy
-```
-
-By default the check runs under cilock, signs an attestation of the result with the platform's keyless signing, and stores it in the TestifySec platform, so every gate decision is evidence. `attest: "false"` turns that off: nothing is signed and nothing leaves the runner. `platform-url` points at a self-hosted platform.
-
-Already on plain GitHub Actions? `profile: github` lints the deploy workflows you have today with the same injection, trigger, pinning, cache and credential rules:
-
-```yaml
-      - uses: aflock-ai/cdlock@<commit>
-        with:
           paths: .github/workflows/deploy.yml   # your deploy workflows, not the one running cdlock
           profile: github
 ```
 
-Pin the action to a commit. The commit pins the binary: `shim/release.json` carries the sha256 of every release asset, and the action refuses a download that differs.
+**Verify** in the deploy job, before any credential exists. The deploy job checks out nothing and builds nothing; its first step checks the artifact's build evidence against your signed policy, then it takes a short OIDC credential for one role and makes one call. `examples/hardened-github/deploy.yml` is the full workflow, and tests keep it clean.
+
+```yaml
+  deploy:
+    needs: [build]
+    environment: production            # required reviewers
+    permissions: { contents: read, id-token: write }
+    steps:
+      - uses: aflock-ai/cdlock@<commit>
+        with:
+          mode: verify
+          digest: ${{ needs.build.outputs.digest }}
+          policy: ${{ vars.CDLOCK_PRODUCTION_POLICY }}   # organization variables: a pull request can't change them
+          policy-key: ${{ vars.CDLOCK_POLICY_KEY }}
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e
+        with: { role-to-assume: arn:aws:iam::123456789012:role/deploy-api-production, role-duration-seconds: "900", aws-region: us-east-1 }
+      - env: { DIGEST: "${{ needs.build.outputs.digest }}" }
+        run: aws lambda update-function-code --function-name api --image-uri "123456789012.dkr.ecr.us-east-1.amazonaws.com/api@$DIGEST"
+```
+
+**Trust**: lint the role's trust policy so a stolen build token can assume nothing. `cdlock trust -environment production role.json` refuses a missing or wildcard subject, a missing audience, and a subject that does not pin the deploy environment. It reads a policy document or `aws iam get-role` output.
+
+By default the Action runs under cilock, signs an attestation of the result with the platform's keyless signing, and stores it in the TestifySec platform. `attest: "false"` turns that off. `platform-url` points at a self-hosted platform.
+
+Pin the action to a commit. The commit pins the binary: `shim/release.json` carries the sha256 of every release asset, and the action refuses a download that differs. No release is published yet.
 
 ## The CLI
 
@@ -58,6 +73,7 @@ cdlock transpose -to policy -expires 2027-03-01T00:00:00Z -trust trust.json \
 cdlock transpose -to workflow policy.json
 cdlock refine -policy policy.signed.json .cdlock/workflows/deploy.yml
 cdlock digest image.tar
+cdlock trust -environment production role.json
 ```
 
 The CLI makes no network calls. Its only dependency outside its own packages is `gopkg.in/yaml.v3`.
@@ -147,7 +163,7 @@ The verifier never calls the Kubernetes API, runs with no service-account token,
 
 ## What this does not do yet
 
-- The cdlock runner and credential broker are not built. `cdlock-verb/v0.1` and `deploy-intent/v0.1` are new predicate types specified in `docs/attestations.md` and produced by nothing yet, so a policy transposed from a cdlock workflow cannot pass verification until the runner exists. The `github` profile is useful today; the cdlock profile is the target.
+- The cdlock runner and credential broker are not built, so the `cdlock` profile, transposition and refine describe workflows nothing runs yet; v0.1's deploy protection is the `github` profile, verify mode, `cdlock trust` and the in-cluster verifier. `cdlock-verb/v0.1` and `deploy-intent/v0.1` are new predicate types specified in `docs/attestations.md` and produced by nothing yet, so a policy transposed from a cdlock workflow cannot pass verification until the runner exists. The `github` profile is useful today; the cdlock profile is the target.
 - Verification of a real deployment end to end (signed collections for a real image through Archivista) is not yet tested; the tests cover the refusal paths with rookery's verifier.
 - The verifier checks images, not pod configuration. Env, args and volumes injected at apply time are not yet bound to the rendered-manifest artifact.
 - Old images with valid old evidence still pass. A per-environment version floor is designed, not enforced.

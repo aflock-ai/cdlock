@@ -4,8 +4,8 @@
 #   scripts/release.sh pin VERSION     build every target, write shim/release.json
 #   scripts/release.sh verify          rebuild and refuse unless every sha256
 #                                      matches shim/release.json
-#   scripts/release.sh upload          verify, then upload the assets to the
-#                                      GitHub release named in release.json
+#   (The release workflow uploads in a separate job that holds the write
+#    token and builds nothing; see .github/workflows/release.yml.)
 #
 # Pinning before tagging means the tagged commit already carries the hashes
 # its action will check, and CI's rebuild has to reproduce them byte for byte.
@@ -47,7 +47,7 @@ case "${1:-}" in
     } > "$root/shim/release.json"
     cat "$root/shim/release.json"
     ;;
-  verify | upload)
+  verify)
     version=$(jq -r .version "$root/shim/release.json")
     [ -n "$version" ] || { echo "shim/release.json pins no version"; exit 1; }
     build "$version"
@@ -61,9 +61,6 @@ case "${1:-}" in
     if [ "$want" != "$got" ]; then echo "cdlock-verifier: built $got, pinned $want"; bad=1; fi
     [ $bad -eq 0 ] || { echo "release build is not reproducible against shim/release.json"; exit 1; }
     echo "reproduced $version"
-    if [ "$1" = upload ]; then
-      gh release create "$version" --verify-tag --title "cdlock $version" --notes "Assets reproduce the sha256 pinned in shim/release.json at this tag." "$out"/cdlock_* "$out/cdlock-verifier_linux_amd64"
-    fi
     ;;
   *)
     sed -n '2,10p' "$0"; exit 2 ;;

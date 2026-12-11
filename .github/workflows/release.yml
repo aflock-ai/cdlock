@@ -5,15 +5,15 @@ on:
 permissions:
   contents: read
 jobs:
-  release:
+  build:
+    # Holds no credential: rebuilds from the tag, and refuses any binary whose
+    # sha256 differs from what shim/release.json pinned before tagging.
     runs-on: ubuntu-latest
-    environment: release
     permissions:
-      contents: write
+      contents: read
       id-token: write
-    concurrency:
-      group: release
-      cancel-in-progress: false
+    outputs:
+      sums: ${{ steps.sums.outputs.sums }}
     steps:
       - id: checkout
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -24,14 +24,46 @@ jobs:
         with:
           go-version-file: go.mod
           cache: "false"
-      - id: publish
-        name: rebuild, check against the pinned sha256, attest and upload
+      - id: rebuild
+        name: rebuild, refuse any sha256 that differs from the pin, attest
         uses: aflock-ai/cilock-action@833376bce2d638e8b3b3379d2937158953b27cae
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          step: release
+          step: release-build
           argv: |
             scripts/release.sh
-            upload
+            verify
           product-include-glob: "dist/*"
+      - id: sums
+        run: echo "sums=$(cd dist && sha256sum -- * | base64 -w0)" >> "$GITHUB_OUTPUT"
+      - id: upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+  publish:
+    # Holds contents: write, and checks out nothing and builds nothing.
+    needs: [build]
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: write
+    concurrency:
+      group: release
+      cancel-in-progress: false
+    steps:
+      - id: download
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: dist
+          path: dist
+      - id: publish
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SUMS: ${{ needs.build.outputs.sums }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          cd dist
+          printf '%s' "$SUMS" | base64 -d | sha256sum -c -
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --title "cdlock $TAG" \
+            --notes "Assets reproduce the sha256 pinned in shim/release.json at this tag." -- *
