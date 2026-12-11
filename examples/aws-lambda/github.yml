@@ -1,5 +1,5 @@
 # profile: github
-# expect: cache-in-deploy-file, checkout-persist-credentials, uses-unpinned
+# expect: cache-in-deploy-file, checkout-persist-credentials, deploy-build, deploy-checkout, uses-unpinned
 name: deploy function to lambda
 on:
   push:

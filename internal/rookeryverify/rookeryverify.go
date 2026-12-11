@@ -78,7 +78,11 @@ func New(cfg admit.Config, src source.Sourcer) (*Verifier, error) {
 			return nil, fmt.Errorf("no archivista URL to read evidence from")
 		}
 		var opts []archivista.Option
-		if cfg.ArchivistaTokenFile != "" {
+		if name := cfg.ArchivistaTokenEnv; name != "" && os.Getenv(name) != "" {
+			opts = append(opts, archivista.WithAuthTokenSource(func() (string, error) {
+				return strings.TrimSpace(os.Getenv(name)), nil
+			}))
+		} else if cfg.ArchivistaTokenFile != "" {
 			f := cfg.ArchivistaTokenFile
 			opts = append(opts, archivista.WithAuthTokenSource(func() (string, error) {
 				b, err := os.ReadFile(f)

@@ -25,6 +25,9 @@ import (
 var version = "dev"
 
 func main() {
+	if len(os.Args) > 1 && os.Args[1] == "verify" {
+		os.Exit(runVerify(os.Args[2:]))
+	}
 	if err := run(); err != nil {
 		log.Fatalf("cdlock-verifier: %v", err)
 	}

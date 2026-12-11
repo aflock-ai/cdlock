@@ -1,6 +1,6 @@
 # An SSH private key in secrets, handed to third-party actions by tag.
 # profile: github
-# expect: checkout-persist-credentials, push-glob, uses-unpinned
+# expect: checkout-persist-credentials, deploy-build, deploy-checkout, push-glob, uses-unpinned
 name: deploy daemon to vms
 on:
   push:

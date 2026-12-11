@@ -1,6 +1,6 @@
 # An account-wide API token in secrets, handed to an action pinned by tag.
 # profile: github
-# expect: checkout-persist-credentials, uses-unpinned
+# expect: checkout-persist-credentials, deploy-checkout, uses-unpinned
 name: deploy worker to cloudflare
 on:
   push:

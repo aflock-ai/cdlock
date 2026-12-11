@@ -41,6 +41,9 @@ type Config struct {
 	Archivista string `json:"archivista"`
 	// ArchivistaTokenFile, when set, holds a bearer token for Archivista.
 	ArchivistaTokenFile string `json:"archivistaTokenFile,omitempty"`
+	// ArchivistaTokenEnv, when set, names an environment variable holding the
+	// token (the GitHub Action's verify mode; nothing is written to disk).
+	ArchivistaTokenEnv string `json:"-"`
 	// CacheSeconds bounds how long a decision is reused. Default 60.
 	CacheSeconds int `json:"cacheSeconds,omitempty"`
 	// Exempt images (exact digest references) skip verification, e.g. the

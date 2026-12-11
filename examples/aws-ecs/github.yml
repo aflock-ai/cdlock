@@ -1,6 +1,6 @@
 # The AWS-documented ECS pipeline: long-lived keys in secrets, actions by tag.
 # profile: github
-# expect: checkout-persist-credentials, permissions-missing, uses-unpinned
+# expect: checkout-persist-credentials, deploy-build, deploy-checkout, permissions-missing, static-cloud-key, uses-unpinned
 name: deploy api to ecs
 on:
   push:

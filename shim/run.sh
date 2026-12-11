@@ -5,6 +5,28 @@ set -euo pipefail
 
 bin="${CDLOCK_BIN:?install.sh did not run}"
 cd "${GITHUB_WORKSPACE:-.}"
+
+if [ "${CDLOCK_MODE:-check}" = verify ]; then
+  # policy and policy-key are a path, or the content itself (from an
+  # organization variable, which a pull request cannot change). Neither is
+  # secret. The Archivista token, if any, stays in the environment.
+  policy=${CDLOCK_POLICY:?verify mode needs policy}
+  key=${CDLOCK_POLICY_KEY:?verify mode needs policy-key}
+  case "$policy" in
+    "{"*) printf '%s' "$policy" > "$RUNNER_TEMP/cdlock-policy.json"; policy="$RUNNER_TEMP/cdlock-policy.json" ;;
+  esac
+  case "$key" in
+    "-----BEGIN"*) printf '%s\n' "$key" > "$RUNNER_TEMP/cdlock-policy-key.pem"; key="$RUNNER_TEMP/cdlock-policy-key.pem" ;;
+  esac
+  exec "$bin" verify -policy "$policy" \
+    -policy-key "$key" \
+    -digest "${CDLOCK_DIGEST:?verify mode needs digest}" \
+    -platform-url "${CDLOCK_PLATFORM_URL:-https://platform.testifysec.com}"
+fi
+if [ "${CDLOCK_MODE:-check}" != check ]; then
+  echo "::error title=cdlock::mode must be check or verify"
+  exit 2
+fi
 read -r -a paths <<< "${CDLOCK_PATHS:-.cdlock/workflows}"
 
 status=0

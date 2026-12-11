@@ -30,6 +30,12 @@ var (
 	digestRe = regexp.MustCompile(`^sha256:[0-9a-f]{64}$`)
 	hostRe   = regexp.MustCompile(`^(\*\.)?([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,63}(:[0-9]{1,5})?$`)
 	globRe   = regexp.MustCompile(`[*?\[\]!]`)
+	// A deploy job that builds or installs runs code from outside the
+	// signed artifact while it holds the credential.
+	buildRe = regexp.MustCompile(`(?m)(^|[\s;&|(])(npm|npx|yarn|pnpm|pip3?|pipx|poetry|gem|bundle|cargo|mvn|gradle|make|apt-get|apt|apk|yum|dnf|brew|docker\s+build|docker\s+buildx|go\s+(build|install|get|run|generate))(\s|$)`)
+	// Inputs and variable names that carry long-lived cloud keys.
+	staticKeyWith = map[string]bool{"aws-access-key-id": true, "aws-secret-access-key": true, "credentials_json": true, "creds": true, "client-secret": true}
+	staticKeyEnv  = regexp.MustCompile(`(?i)(ACCESS_KEY_ID|SECRET_ACCESS_KEY|SERVICE_ACCOUNT_KEY|GOOGLE_CREDENTIALS|CLIENT_SECRET|AZURE_CREDENTIALS)`)
 )
 
 var buildClasses = map[string]bool{"cdlock/hermetic": true, "cdlock/build": true}
@@ -120,8 +126,11 @@ func (c *checker) perms(set, empty bool, grants []string, line int, deployJob, t
 	allowed := map[string]bool{"contents:read": true, "packages:read": true, "actions:read": true}
 	if !top {
 		allowed["packages:write"] = true
+		// Any job may mint an OIDC token (signing a build needs one). A cloud
+		// role is only safe if its trust policy pins the deploy environment,
+		// which `cdlock trust` checks; a build job never carries one.
+		allowed["id-token:write"] = true
 		if deployJob {
-			allowed["id-token:write"] = true
 			allowed["deployments:write"] = true
 			allowed["contents:write"] = true // publishing a release is a deploy
 		}
@@ -320,6 +329,21 @@ func (c *checker) step(j *workflow.Job, s *workflow.Step, i int, earlier map[str
 		c.refuse(s.Line, "deploy-continue-on-error", "a deploy step never continues past an error")
 	}
 
+	if c.profile == GitHub && j.IsDeploy() {
+		for k, v := range s.With {
+			if staticKeyWith[k] && strings.Contains(v, "secrets.") {
+				c.refuse(s.Line, "static-cloud-key", "with.%s passes a long-lived cloud key; use OIDC so a stolen value expires in minutes", k)
+			}
+		}
+		for k, v := range s.Env {
+			if staticKeyEnv.MatchString(k) && strings.Contains(v, "secrets.") {
+				c.refuse(s.Line, "static-cloud-key", "env %s passes a long-lived cloud key; use OIDC so a stolen value expires in minutes", k)
+			}
+		}
+		if s.Run != "" && buildRe.MatchString(s.Run) {
+			c.refuse(s.Line, "deploy-build", "a deploy job builds or installs nothing while it holds the credential; build in another job and hand over the artifact")
+		}
+	}
 	if s.Run != "" {
 		if c.profile == Cdlock && s.Shell != "" && s.Shell != "bash" && s.Shell != "sh" {
 			c.refuse(s.Line, "shell-unsupported", "shell %q cannot be pinned; use bash or sh", s.Shell)
@@ -372,6 +396,9 @@ func (c *checker) uses(j *workflow.Job, s *workflow.Step, deployFile bool) {
 		if c.profile == Cdlock {
 			c.refuse(s.Line, "artifact-action", "use artifacts: and cdlock/publish; artifacts are content-addressed and verified")
 		}
+	}
+	if lname == "actions/checkout" && c.profile == GitHub && j.IsDeploy() {
+		c.refuse(s.Line, "deploy-checkout", "a deploy job takes a built artifact, not the repository: checked-out code would run beside the credential")
 	}
 	if lname == "actions/checkout" && c.profile == GitHub && s.With["persist-credentials"] != "false" {
 		c.refuse(s.Line, "checkout-persist-credentials", "actions/checkout writes the token into .git/config; set persist-credentials: false (ArtiPACKED)")

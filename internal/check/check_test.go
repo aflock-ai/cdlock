@@ -120,3 +120,16 @@ func TestStepIDOnlyRequiredByCdlockProfile(t *testing.T) {
 		t.Fatalf("cdlock profile codes = %v, want [step-id-missing]", got)
 	}
 }
+
+// The hardened GitHub example is what launch documentation leads with; it
+// must check clean under the github profile.
+func TestHardenedGitHubExample(t *testing.T) {
+	p := "../../examples/hardened-github/deploy.yml"
+	data, err := os.ReadFile(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if fs := run(p, data, GitHub); len(fs) > 0 {
+		t.Fatalf("hardened example refused: %v", fs)
+	}
+}

@@ -22,6 +22,7 @@ import (
 	policy "github.com/aflock-ai/cdlock/internal/policyjson"
 	"github.com/aflock-ai/cdlock/internal/refine"
 	"github.com/aflock-ai/cdlock/internal/transpose"
+	"github.com/aflock-ai/cdlock/internal/trust"
 	"github.com/aflock-ai/cdlock/internal/workflow"
 )
 
@@ -34,6 +35,7 @@ const usage = `cdlock: secure-by-default deploy workflows in GitHub Actions synt
   cdlock transpose -to workflow POLICY
   cdlock refine -policy SIGNED [-format text|json] WORKFLOW
   cdlock digest IMAGE.tar
+  cdlock trust [-environment NAME] [-format text|json] ROLE.json...   (AWS role trust policy or get-role output)
   cdlock version
 
 Exit status: 0 clean, 1 refused, 2 usage or I/O error.
@@ -61,6 +63,8 @@ func run(args []string, stdout, stderr io.Writer) exit {
 		code, err = cmdRefine(args[1:], stdout, stderr)
 	case "digest":
 		code, err = cmdDigest(args[1:], stdout)
+	case "trust":
+		code, err = cmdTrust(args[1:], stdout)
 	case "version":
 		fmt.Fprintln(stdout, version)
 	case "-h", "--help", "help":
@@ -375,5 +379,43 @@ func cmdDigest(args []string, stdout io.Writer) (exit, error) {
 		return 1, fmt.Errorf("%s: %w", args[0], err)
 	}
 	fmt.Fprintln(stdout, d)
+	return 0, nil
+}
+
+// cmdTrust lints AWS role trust policies that GitHub Actions assume with OIDC.
+func cmdTrust(args []string, stdout io.Writer) (exit, error) {
+	fl := flag.NewFlagSet("trust", flag.ContinueOnError)
+	env := fl.String("environment", "", "the GitHub environment the role is for")
+	format := fl.String("format", "text", "text or json")
+	if err := fl.Parse(args); err != nil {
+		return 2, err
+	}
+	if fl.NArg() == 0 {
+		return 2, errors.New("trust needs at least one trust policy file")
+	}
+	var all []diag.Finding
+	for _, p := range fl.Args() {
+		b, err := os.ReadFile(p)
+		if err != nil {
+			return 2, err
+		}
+		fs, err := trust.CheckAWS(p, b, trust.Options{Environment: *env})
+		if err != nil {
+			return 2, err
+		}
+		all = append(all, fs...)
+	}
+	if *format == "json" {
+		b, _ := json.MarshalIndent(map[string]any{"findings": all, "refused": len(all) > 0}, "", "  ")
+		fmt.Fprintln(stdout, string(b))
+	} else {
+		for _, f := range all {
+			fmt.Fprintln(stdout, f)
+		}
+		fmt.Fprintf(stdout, "%d polic(ies), %d refusal(s)\n", fl.NArg(), len(all))
+	}
+	if len(all) > 0 {
+		return 1, nil
+	}
 	return 0, nil
 }

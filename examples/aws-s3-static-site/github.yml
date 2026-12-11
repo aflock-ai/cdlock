@@ -1,5 +1,5 @@
 # profile: github
-# expect: cache-in-deploy-file, checkout-persist-credentials, permissions-broad, uses-unpinned
+# expect: cache-in-deploy-file, checkout-persist-credentials, deploy-build, deploy-checkout, permissions-broad, uses-unpinned
 name: deploy docs site to s3
 on:
   push:

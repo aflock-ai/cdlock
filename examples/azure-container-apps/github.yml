@@ -1,5 +1,5 @@
 # profile: github
-# expect: checkout-persist-credentials, uses-unpinned
+# expect: checkout-persist-credentials, deploy-checkout, uses-unpinned
 name: deploy app to azure container apps
 on:
   push:

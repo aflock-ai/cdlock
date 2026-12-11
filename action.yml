@@ -6,6 +6,21 @@ branding:
   color: "blue"
 
 inputs:
+  mode:
+    description: >-
+      `check` (default) lints workflows. `verify` is the first step of a
+      deploy job: it checks that `digest` was built and approved the way the
+      signed `policy` requires, and fails the job if not.
+    default: "check"
+  digest:
+    description: "verify mode: the artifact to deploy, as sha256:<hex> or repo@sha256:<hex>."
+    default: ""
+  policy-key:
+    description: "verify mode: PEM public key the signed policy must verify under: the PEM itself (for example from an organization variable) or a path."
+    default: ""
+  archivista-token:
+    description: "verify mode: token for reading evidence from the platform's Archivista, if it requires one. Pass it from a secret."
+    default: ""
   paths:
     description: >-
       Workflow files or directories to check, separated by spaces. Directories
@@ -19,7 +34,8 @@ inputs:
     default: "cdlock"
   policy:
     description: >-
-      Path to the signed policy (JSON or DSSE envelope). When set, each
+      Path to the signed policy (DSSE envelope). In verify mode, required.
+      In check mode, when set, each
       workflow is transposed and compared with it, and any widening or missing
       step fails the run. cdlock does not verify the envelope signature; check
       it with cilock first, and read it from a ref the change under test
@@ -55,6 +71,7 @@ runs:
       shell: bash
       env:
         ACTION_PATH: ${{ github.action_path }}
+        CDLOCK_MODE: ${{ inputs.mode }}
       run: bash "$ACTION_PATH/shim/install.sh"
 
     - id: attested
@@ -67,8 +84,13 @@ runs:
         CDLOCK_PROFILE: ${{ inputs.profile }}
         CDLOCK_POLICY: ${{ inputs.policy }}
         CDLOCK_REPORT: ${{ steps.paths.outputs.report }}
+        CDLOCK_MODE: ${{ inputs.mode }}
+        CDLOCK_DIGEST: ${{ inputs.digest }}
+        CDLOCK_POLICY_KEY: ${{ inputs.policy-key }}
+        CDLOCK_PLATFORM_URL: ${{ inputs.platform-url }}
+        CDLOCK_ARCHIVISTA_TOKEN: ${{ inputs.archivista-token }}
       with:
-        step: cdlock-check
+        step: cdlock-${{ inputs.mode }}
         argv: |
           bash
           ${{ github.action_path }}/shim/run.sh
@@ -87,4 +109,9 @@ runs:
         CDLOCK_PROFILE: ${{ inputs.profile }}
         CDLOCK_POLICY: ${{ inputs.policy }}
         CDLOCK_REPORT: ${{ steps.paths.outputs.report }}
+        CDLOCK_MODE: ${{ inputs.mode }}
+        CDLOCK_DIGEST: ${{ inputs.digest }}
+        CDLOCK_POLICY_KEY: ${{ inputs.policy-key }}
+        CDLOCK_PLATFORM_URL: ${{ inputs.platform-url }}
+        CDLOCK_ARCHIVISTA_TOKEN: ${{ inputs.archivista-token }}
       run: bash "$ACTION_PATH/shim/run.sh"

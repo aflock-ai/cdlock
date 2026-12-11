@@ -1,6 +1,6 @@
 # The same deploy as most teams write it today.
 # profile: github
-# expect: checkout-persist-credentials, permissions-broad, uses-unpinned
+# expect: checkout-persist-credentials, deploy-checkout, permissions-broad, uses-unpinned
 name: deploy api to kubernetes
 on:
   push:

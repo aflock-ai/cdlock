@@ -1,7 +1,7 @@
 # Helm with values set at deploy time: the rendered release never existed as
 # an artifact anyone reviewed or signed.
 # profile: github
-# expect: checkout-persist-credentials, run-interpolation, uses-unpinned
+# expect: checkout-persist-credentials, deploy-checkout, run-interpolation, uses-unpinned
 name: deploy web with helm
 on:
   push:

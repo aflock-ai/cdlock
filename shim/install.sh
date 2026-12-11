@@ -22,8 +22,18 @@ case "$(uname -m)" in
   *) echo "::error title=cdlock::unsupported runner architecture $(uname -m)"; exit 1 ;;
 esac
 
-asset="cdlock_${os}_${arch}"
-want=$(jq -r --arg a "$asset" '.sha256[$a] // ""' "$release")
+if [ "${CDLOCK_MODE:-check}" = verify ]; then
+  # verify mode runs the verifier binary, which carries the policy engine.
+  if [ "$os/$arch" != linux/amd64 ]; then
+    echo "::error title=cdlock::verify mode runs on linux/amd64 runners only"
+    exit 1
+  fi
+  asset="cdlock-verifier_linux_amd64"
+  want=$(jq -r '.verifier // ""' "$release")
+else
+  asset="cdlock_${os}_${arch}"
+  want=$(jq -r --arg a "$asset" '.sha256[$a] // ""' "$release")
+fi
 if [ -z "$want" ]; then
   echo "::error title=cdlock::release $version has no pinned sha256 for $asset"
   exit 1
