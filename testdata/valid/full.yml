@@ -1,0 +1,80 @@
+name: full coverage
+on:
+  push:
+    branches: [main]
+    paths: [src/**]
+  workflow_dispatch:
+    inputs:
+      rollback_to:
+        description: image digest to roll back to
+        type: digest
+      tier:
+        type: choice
+        options: [canary, full]
+        required: true
+  schedule:
+    - cron: "0 6 * * 1"
+permissions: {}
+jobs:
+  build:
+    name: Build
+    runs-on: slipway/hermetic
+    egress: [proxy.golang.org, sum.golang.org]
+    artifacts:
+      produces: [image, manifests]
+    timeout-minutes: 20
+    env:
+      CGO_ENABLED: "0"
+    outputs:
+      digest: ${{ steps.publish.outputs.digest }}
+    steps:
+      - id: checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: "false"
+      - id: test
+        name: Unit tests
+        run: |
+          go test ./...
+          go vet ./...
+      - id: image
+        shell: sh
+        run: make image OUT=out/image.tar
+        env:
+          TIER: ${{ inputs.tier }}
+      - id: publish
+        uses: slipway/oci-publish
+        with:
+          artifact: image
+          path: out/image.tar
+          repository: 123456789012.dkr.ecr.us-east-1.amazonaws.com/api
+      - id: render
+        uses: slipway/render
+        with:
+          artifact: manifests
+          tool: helm
+          path: deploy/chart
+          values: deploy/values-prod.yaml
+          image: image
+  deploy:
+    needs: [build]
+    runs-on: slipway/deploy
+    environment: production
+    if: ${{ needs.build.result == 'success' }}
+    artifacts:
+      consumes: [image, manifests]
+    concurrency:
+      group: prod-api
+      cancel-in-progress: false
+    steps:
+      - id: verify
+        uses: slipway/verify
+        with:
+          artifact: image
+      - id: approve
+        uses: slipway/approve
+      - id: promote
+        uses: slipway/k8s-promote
+        with:
+          manifests: manifests
+          target: prod-us-east-1/api

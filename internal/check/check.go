@@ -152,8 +152,13 @@ func (c *checker) job(j *workflow.Job) {
 	for k, v := range j.Env {
 		c.text(v, w.Lines.At(path+".env."+k), j, nil)
 	}
+	// Outputs are evaluated after the last step, so they may read any step.
+	all := map[string]bool{}
+	for _, s := range j.Steps {
+		all[s.ID] = true
+	}
 	for k, v := range j.Outputs {
-		c.text(v, w.Lines.At(path+".outputs."+k), j, nil)
+		c.text(v, w.Lines.At(path+".outputs."+k), j, all)
 	}
 	if j.Concurrency != nil {
 		c.text(j.Concurrency.Group, w.Lines.At(path+".concurrency"), j, nil)
@@ -308,6 +313,9 @@ func (c *checker) step(j *workflow.Job, s *workflow.Step, i int, earlier map[str
 	}
 
 	if s.Run != "" {
+		if c.profile == Slipway && s.Shell != "" && s.Shell != "bash" && s.Shell != "sh" {
+			c.refuse(s.Line, "shell-unsupported", "shell %q cannot be pinned; use bash or sh", s.Shell)
+		}
 		if strings.Contains(s.Run, "${{") {
 			c.refuse(s.Line, "run-interpolation", "${{ }} in run: is expanded before the shell parses it; pass the value through env: and read \"$NAME\"")
 			// Still name what is being interpolated: event text and secrets are
