@@ -27,7 +27,7 @@ jobs:
           echo "b53093d99260c48821fb841ffac2506db9048b5ae2e32d692e3e89ff42016d94  /tmp/cilock.tgz" | sha256sum -c -
           mkdir -p /tmp/cilock && tar -xzf /tmp/cilock.tgz -C /tmp/cilock
           sudo install -m 0755 "$(find /tmp/cilock -type f -name cilock | head -1)" /usr/local/bin/cilock
-          cilock version | head -1
+          cilock version >/tmp/cv.txt 2>&1 || true; sed -n 1p /tmp/cv.txt
           openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -out /tmp/k.pem 2>/dev/null
           go mod download
       - id: env
