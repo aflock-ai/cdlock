@@ -1,4 +1,4 @@
-// Package expr validates the closed ${{ }} expression grammar slipway accepts.
+// Package expr validates the closed ${{ }} expression grammar pullgate accepts.
 //
 // The grammar is deliberately small: context paths that cannot carry attacker
 // text, comparison and boolean operators, literals, and success(). Anything

@@ -6,7 +6,7 @@ on:
 permissions: {}
 jobs:
   package:
-    runs-on: slipway/hermetic
+    runs-on: pullgate/hermetic
     artifacts:
       produces: [infra]
     steps:
@@ -19,13 +19,13 @@ jobs:
           terraform -chdir=infra init -backend=false -lockfile=readonly
           terraform -chdir=infra validate
       - id: publish
-        uses: slipway/publish
+        uses: pullgate/publish
         with:
           artifact: infra
           path: infra/
   apply:
     needs: [package]
-    runs-on: slipway/deploy
+    runs-on: pullgate/deploy
     environment: production
     artifacts:
       consumes: [infra]
@@ -34,18 +34,18 @@ jobs:
       cancel-in-progress: false
     steps:
       - id: verify
-        uses: slipway/verify
+        uses: pullgate/verify
         with:
           artifact: infra
       - id: plan
-        uses: slipway/terraform-plan
+        uses: pullgate/terraform-plan
         with:
           artifact: infra
           target: prod
       - id: approve
-        uses: slipway/approve
+        uses: pullgate/approve
       - id: apply
-        uses: slipway/terraform-apply
+        uses: pullgate/terraform-apply
         with:
           plan: plan
           target: prod

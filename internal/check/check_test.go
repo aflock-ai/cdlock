@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/aflock-ai/slipway/internal/diag"
-	"github.com/aflock-ai/slipway/internal/workflow"
+	"github.com/aflock-ai/pullgate/internal/diag"
+	"github.com/aflock-ai/pullgate/internal/workflow"
 )
 
 // header reads "# profile: x" and "# expect: a, b" from a fixture.
@@ -71,14 +71,14 @@ func TestAttackCorpus(t *testing.T) {
 	}
 }
 
-// TestExamples: each examples/<infra>/slipway.yml passes the slipway profile
+// TestExamples: each examples/<infra>/pullgate.yml passes the pullgate profile
 // with no refusals, and its github.yml (the workflow teams write today)
 // produces exactly the refusals its header lists.
 func TestExamples(t *testing.T) {
 	dirs, _ := filepath.Glob("../../examples/*")
 	n := 0
 	for _, d := range dirs {
-		sw := filepath.Join(d, "slipway.yml")
+		sw := filepath.Join(d, "pullgate.yml")
 		gh := filepath.Join(d, "github.yml")
 		if _, err := os.Stat(sw); err != nil {
 			continue
@@ -86,8 +86,8 @@ func TestExamples(t *testing.T) {
 		n++
 		t.Run(filepath.Base(d), func(t *testing.T) {
 			data, _ := os.ReadFile(sw)
-			if fs := run(sw, data, Slipway); len(fs) > 0 {
-				t.Fatalf("slipway.yml refused: %v", fs)
+			if fs := run(sw, data, Pullgate); len(fs) > 0 {
+				t.Fatalf("pullgate.yml refused: %v", fs)
 			}
 			data, err := os.ReadFile(gh)
 			if err != nil {

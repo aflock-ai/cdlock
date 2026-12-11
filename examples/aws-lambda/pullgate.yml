@@ -5,7 +5,7 @@ on:
 permissions: {}
 jobs:
   build:
-    runs-on: slipway/hermetic
+    runs-on: pullgate/hermetic
     egress: [pypi.org, files.pythonhosted.org]
     artifacts:
       produces: [bundle]
@@ -20,25 +20,25 @@ jobs:
           cp -r src/* build/
           cd build && zip -r ../function.zip .
       - id: publish
-        uses: slipway/publish
+        uses: pullgate/publish
         with:
           artifact: bundle
           path: function.zip
   deploy:
     needs: [build]
-    runs-on: slipway/deploy
+    runs-on: pullgate/deploy
     environment: production
     artifacts:
       consumes: [bundle]
     steps:
       - id: verify
-        uses: slipway/verify
+        uses: pullgate/verify
         with:
           artifact: bundle
       - id: approve
-        uses: slipway/approve
+        uses: pullgate/approve
       - id: lambda
-        uses: slipway/aws-deploy
+        uses: pullgate/aws-deploy
         with:
           artifact: bundle
           service: lambda

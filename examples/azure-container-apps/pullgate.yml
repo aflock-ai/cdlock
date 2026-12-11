@@ -5,7 +5,7 @@ on:
 permissions: {}
 jobs:
   build:
-    runs-on: slipway/hermetic
+    runs-on: pullgate/hermetic
     egress: [api.nuget.org]
     artifacts:
       produces: [image]
@@ -17,26 +17,26 @@ jobs:
       - id: image
         run: make image OUT=out/app.tar
       - id: publish
-        uses: slipway/oci-publish
+        uses: pullgate/oci-publish
         with:
           artifact: image
           path: out/app.tar
           repository: exampleprod.azurecr.io/app
   deploy:
     needs: [build]
-    runs-on: slipway/deploy
+    runs-on: pullgate/deploy
     environment: production
     artifacts:
       consumes: [image]
     steps:
       - id: verify
-        uses: slipway/verify
+        uses: pullgate/verify
         with:
           artifact: image
       - id: approve
-        uses: slipway/approve
+        uses: pullgate/approve
       - id: aca
-        uses: slipway/azure-deploy
+        uses: pullgate/azure-deploy
         with:
           artifact: image
           service: container-apps

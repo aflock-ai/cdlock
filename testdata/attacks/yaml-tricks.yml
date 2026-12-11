@@ -1,17 +1,17 @@
 # Anchors, merge keys and duplicate keys hide what runs.
-# profile: slipway
+# profile: pullgate
 # expect: unknown-key, yaml-alias, yaml-duplicate-key
 on:
   push:
     branches: [main]
 permissions: {}
 x-common: &common
-  runs-on: slipway/hermetic
+  runs-on: pullgate/hermetic
 jobs:
   build:
     <<: *common
-    runs-on: slipway/hermetic
-    runs-on: slipway/build
+    runs-on: pullgate/hermetic
+    runs-on: pullgate/build
     steps:
       - id: b
         run: make

@@ -1,5 +1,5 @@
-// Package verbs is the closed catalog of slipway/* built-in steps. A verb is
-// implemented by the slipway runner, never fetched, and is the only kind of
+// Package verbs is the closed catalog of pullgate/* built-in steps. A verb is
+// implemented by the pullgate runner, never fetched, and is the only kind of
 // step a deploy job may contain.
 package verbs
 
@@ -36,6 +36,9 @@ type Verb struct {
 	Deploys bool
 	Doc     string
 }
+
+// Prefix is the uses: namespace of built-in verbs.
+const Prefix = "pullgate/"
 
 var catalog = map[string]Verb{}
 
@@ -79,19 +82,18 @@ func init() {
 		Inputs: map[string]Input{"artifact": art, "target": target, "unit": {Required: true}}})
 }
 
-// Lookup returns the verb for a uses: value of the form slipway/<name>.
+// Lookup returns the verb for a uses: value of the form pullgate/<name>.
 func Lookup(uses string) (Verb, bool) {
-	const prefix = "slipway/"
-	if len(uses) <= len(prefix) || uses[:len(prefix)] != prefix {
+	if !IsVerbRef(uses) {
 		return Verb{}, false
 	}
-	v, ok := catalog[uses[len(prefix):]]
+	v, ok := catalog[uses[len(Prefix):]]
 	return v, ok
 }
 
-// IsVerbRef reports whether uses names the slipway/ namespace at all.
+// IsVerbRef reports whether uses names the pullgate/ namespace at all.
 func IsVerbRef(uses string) bool {
-	return len(uses) > 8 && uses[:8] == "slipway/"
+	return len(uses) > len(Prefix) && uses[:len(Prefix)] == Prefix
 }
 
 // Names lists the catalog, sorted.

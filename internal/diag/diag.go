@@ -1,4 +1,4 @@
-// Package diag holds the refusals slipway reports. A refusal code is a stable
+// Package diag holds the refusals pullgate reports. A refusal code is a stable
 // identifier: tooling, docs and the attack corpus all key on it.
 package diag
 

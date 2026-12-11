@@ -1,5 +1,5 @@
 # docker:// steps and job containers cannot run hardened.
-# profile: slipway
+# profile: pullgate
 # expect: container-forbidden
 on:
   push:
@@ -7,7 +7,7 @@ on:
 permissions: {}
 jobs:
   build:
-    runs-on: slipway/hermetic
+    runs-on: pullgate/hermetic
     container: node:22
     steps:
       - id: lint

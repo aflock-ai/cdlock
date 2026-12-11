@@ -5,7 +5,7 @@ on:
 permissions: {}
 jobs:
   build:
-    runs-on: slipway/hermetic
+    runs-on: pullgate/hermetic
     egress: [proxy.golang.org]
     artifacts:
       produces: [image]
@@ -17,26 +17,26 @@ jobs:
       - id: image
         run: make image OUT=out/api.tar
       - id: publish
-        uses: slipway/oci-publish
+        uses: pullgate/oci-publish
         with:
           artifact: image
           path: out/api.tar
           repository: 123456789012.dkr.ecr.us-east-1.amazonaws.com/api
   deploy:
     needs: [build]
-    runs-on: slipway/deploy
+    runs-on: pullgate/deploy
     environment: production
     artifacts:
       consumes: [image]
     steps:
       - id: verify
-        uses: slipway/verify
+        uses: pullgate/verify
         with:
           artifact: image
       - id: approve
-        uses: slipway/approve
+        uses: pullgate/approve
       - id: ecs
-        uses: slipway/aws-deploy
+        uses: pullgate/aws-deploy
         with:
           artifact: image
           service: ecs

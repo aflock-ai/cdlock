@@ -5,7 +5,7 @@ on:
 permissions: {}
 jobs:
   build:
-    runs-on: slipway/hermetic
+    runs-on: pullgate/hermetic
     egress: [registry.npmjs.org]
     artifacts:
       produces: [site]
@@ -19,25 +19,25 @@ jobs:
           npm ci --ignore-scripts
           npm run build
       - id: publish
-        uses: slipway/publish
+        uses: pullgate/publish
         with:
           artifact: site
           path: dist/
   deploy:
     needs: [build]
-    runs-on: slipway/deploy
+    runs-on: pullgate/deploy
     environment: docs
     artifacts:
       consumes: [site]
     steps:
       - id: verify
-        uses: slipway/verify
+        uses: pullgate/verify
         with:
           artifact: site
       - id: approve
-        uses: slipway/approve
+        uses: pullgate/approve
       - id: sync
-        uses: slipway/aws-deploy
+        uses: pullgate/aws-deploy
         with:
           artifact: site
           service: s3

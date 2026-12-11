@@ -7,7 +7,7 @@ import (
 
 	"gopkg.in/yaml.v3"
 
-	"github.com/aflock-ai/slipway/internal/diag"
+	"github.com/aflock-ai/pullgate/internal/diag"
 )
 
 // Keys GitHub Actions knows but the subset does not take. Each maps to the
@@ -129,7 +129,7 @@ func (p *parser) pairs(n *yaml.Node, path string, allowed map[string]bool, known
 				if code == "" {
 					code = "key-not-in-subset"
 				}
-				p.refuse(k, code, "%s is not in the slipway subset", join(path, k.Value))
+				p.refuse(k, code, "%s is not in the pullgate subset", join(path, k.Value))
 			} else {
 				p.refuse(k, "unknown-key", "unknown key %s", join(path, k.Value))
 			}

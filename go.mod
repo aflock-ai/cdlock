@@ -1,4 +1,4 @@
-module github.com/aflock-ai/slipway
+module github.com/aflock-ai/pullgate
 
 go 1.27.4
 

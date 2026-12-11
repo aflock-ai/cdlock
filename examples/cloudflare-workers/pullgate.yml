@@ -5,7 +5,7 @@ on:
 permissions: {}
 jobs:
   build:
-    runs-on: slipway/hermetic
+    runs-on: pullgate/hermetic
     egress: [registry.npmjs.org]
     artifacts:
       produces: [bundle]
@@ -19,25 +19,25 @@ jobs:
           npm ci --ignore-scripts
           npx wrangler deploy --dry-run --outdir dist
       - id: publish
-        uses: slipway/publish
+        uses: pullgate/publish
         with:
           artifact: bundle
           path: dist/
   deploy:
     needs: [build]
-    runs-on: slipway/deploy
+    runs-on: pullgate/deploy
     environment: production
     artifacts:
       consumes: [bundle]
     steps:
       - id: verify
-        uses: slipway/verify
+        uses: pullgate/verify
         with:
           artifact: bundle
       - id: approve
-        uses: slipway/approve
+        uses: pullgate/approve
       - id: worker
-        uses: slipway/cf-worker-deploy
+        uses: pullgate/cf-worker-deploy
         with:
           artifact: bundle
           target: example-account/edge-api

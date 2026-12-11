@@ -12,17 +12,17 @@ import (
 	"github.com/aflock-ai/rookery/attestation/policy"
 	"github.com/invopop/jsonschema"
 
-	"github.com/aflock-ai/slipway/internal/check"
-	"github.com/aflock-ai/slipway/internal/workflow"
+	"github.com/aflock-ai/pullgate/internal/check"
+	"github.com/aflock-ai/pullgate/internal/workflow"
 )
 
 var opts = Options{Expires: time.Date(2027, 6, 1, 0, 0, 0, 0, time.UTC)}
 
-// corpus is every workflow that must pass the slipway profile cleanly.
+// corpus is every workflow that must pass the pullgate profile cleanly.
 func corpus(t *testing.T) []string {
 	t.Helper()
 	a, _ := filepath.Glob("../../testdata/valid/*.yml")
-	b, _ := filepath.Glob("../../examples/*/slipway.yml")
+	b, _ := filepath.Glob("../../examples/*/pullgate.yml")
 	if len(a) == 0 {
 		t.Fatal("no valid fixtures")
 	}
@@ -37,7 +37,7 @@ func load(t *testing.T, path string) *workflow.Workflow {
 	}
 	w, fs := workflow.Parse(path, data)
 	if w != nil {
-		fs = append(fs, check.Workflow(w, check.Slipway)...)
+		fs = append(fs, check.Workflow(w, check.Pullgate)...)
 	}
 	if len(fs) > 0 {
 		t.Fatalf("%s is not clean: %v", path, fs)

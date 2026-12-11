@@ -1,12 +1,12 @@
-name: deploy web with helm
+name: deploy api to kubernetes
 on:
   push:
     branches: [main]
 permissions: {}
 jobs:
   build:
-    runs-on: slipway/hermetic
-    egress: [registry.npmjs.org]
+    runs-on: pullgate/hermetic
+    egress: [proxy.golang.org, sum.golang.org]
     artifacts:
       produces: [image, manifests]
     steps:
@@ -14,37 +14,41 @@ jobs:
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: "false"
+      - id: test
+        run: go test ./...
       - id: image
-        run: make image OUT=out/web.tar
+        run: make image OUT=out/image.tar
       - id: publish-image
-        uses: slipway/oci-publish
+        uses: pullgate/oci-publish
         with:
           artifact: image
-          path: out/web.tar
-          repository: ghcr.io/example/web
+          path: out/image.tar
+          repository: 123456789012.dkr.ecr.us-east-1.amazonaws.com/api
       - id: render
-        uses: slipway/render
+        uses: pullgate/render
         with:
           artifact: manifests
-          tool: helm
-          path: charts/web
-          values: charts/web/values-prod.yaml
+          tool: kustomize
+          path: deploy/overlays/prod
           image: image
   deploy:
     needs: [build]
-    runs-on: slipway/deploy
+    runs-on: pullgate/deploy
     environment: production
     artifacts:
       consumes: [image, manifests]
+    concurrency:
+      group: prod-api
+      cancel-in-progress: false
     steps:
       - id: verify
-        uses: slipway/verify
+        uses: pullgate/verify
         with:
           artifact: image
       - id: approve
-        uses: slipway/approve
+        uses: pullgate/approve
       - id: promote
-        uses: slipway/k8s-promote
+        uses: pullgate/k8s-promote
         with:
           manifests: manifests
-          target: prod-eu-west-1/web
+          target: prod-us-east-1/api
