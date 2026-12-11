@@ -1,12 +1,12 @@
-name: deploy app to azure container apps
+name: deploy service to cloud run
 on:
   push:
     branches: [main]
 permissions: {}
 jobs:
   build:
-    runs-on: pullgate/hermetic
-    egress: [api.nuget.org]
+    runs-on: cdlock/hermetic
+    egress: [proxy.golang.org]
     artifacts:
       produces: [image]
     steps:
@@ -15,29 +15,30 @@ jobs:
         with:
           persist-credentials: "false"
       - id: image
-        run: make image OUT=out/app.tar
+        run: make image OUT=out/svc.tar
       - id: publish
-        uses: pullgate/oci-publish
+        uses: cdlock/oci-publish
         with:
           artifact: image
-          path: out/app.tar
-          repository: exampleprod.azurecr.io/app
+          path: out/svc.tar
+          repository: us-docker.pkg.dev/example-prod/apps/svc
   deploy:
     needs: [build]
-    runs-on: pullgate/deploy
+    runs-on: cdlock/deploy
     environment: production
     artifacts:
       consumes: [image]
     steps:
       - id: verify
-        uses: pullgate/verify
+        uses: cdlock/verify
         with:
           artifact: image
       - id: approve
-        uses: pullgate/approve
-      - id: aca
-        uses: pullgate/azure-deploy
+        uses: cdlock/approve
+      - id: run
+        uses: cdlock/gcp-deploy
         with:
           artifact: image
-          service: container-apps
-          target: rg-prod/app
+          service: cloud-run
+          region: us-central1
+          target: example-prod/svc

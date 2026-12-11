@@ -1,4 +1,4 @@
-module github.com/aflock-ai/pullgate
+module github.com/aflock-ai/cdlock
 
 go 1.27.4
 

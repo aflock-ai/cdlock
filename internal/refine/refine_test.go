@@ -8,8 +8,8 @@ import (
 
 	"github.com/aflock-ai/rookery/attestation/policy"
 
-	"github.com/aflock-ai/pullgate/internal/transpose"
-	"github.com/aflock-ai/pullgate/internal/workflow"
+	"github.com/aflock-ai/cdlock/internal/transpose"
+	"github.com/aflock-ai/cdlock/internal/workflow"
 )
 
 var opts = transpose.Options{Expires: time.Date(2027, 6, 1, 0, 0, 0, 0, time.UTC)}
@@ -64,14 +64,14 @@ func TestCompare(t *testing.T) {
 			"widening build.test", true},
 		{"verify dropped",
 			func(s string) string {
-				return strings.Replace(s, "      - id: verify\n        uses: pullgate/verify\n        with:\n          artifact: image\n", "", 1)
+				return strings.Replace(s, "      - id: verify\n        uses: cdlock/verify\n        with:\n          artifact: image\n", "", 1)
 			},
 			"missing deploy.verify", true},
 		{"target changed",
 			func(s string) string { return strings.Replace(s, "target: prod-us-east-1/api", "target: prod-eu-west-1/api", 1) },
 			"widening deploy.promote", true},
 		{"weaker runner",
-			func(s string) string { return strings.Replace(s, "runs-on: pullgate/hermetic", "runs-on: pullgate/build", 1) },
+			func(s string) string { return strings.Replace(s, "runs-on: cdlock/hermetic", "runs-on: cdlock/build", 1) },
 			"widening build.checkout; widening build.image; widening build.publish; widening build.render; widening build.test", true},
 	}
 	for _, c := range cases {

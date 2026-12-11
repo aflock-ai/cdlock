@@ -1,4 +1,4 @@
-// Package workflow parses the GitHub Actions subset pullgate accepts into a
+// Package workflow parses the GitHub Actions subset cdlock accepts into a
 // typed model. Parsing refuses anything it does not understand: unknown keys,
 // YAML aliases and merge keys, duplicate keys, and shapes it cannot read.
 package workflow
@@ -9,7 +9,7 @@ type Workflow struct {
 	Name     string    `json:"name,omitempty"`
 	On       Triggers  `json:"on"`
 	PermsSet bool      `json:"-"` // permissions key present
-	PermsOK  bool      `json:"-"` // permissions is {} (the only accepted value in the pullgate profile)
+	PermsOK  bool      `json:"-"` // permissions is {} (the only accepted value in the cdlock profile)
 	Perms    []string  `json:"-"` // scope:level pairs, for the github profile
 	Jobs     []*Job    `json:"jobs"`
 	Lines    LineIndex `json:"-"`

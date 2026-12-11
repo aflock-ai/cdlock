@@ -1,11 +1,11 @@
-name: deploy service to cloud run
+name: deploy api to ecs
 on:
   push:
     branches: [main]
 permissions: {}
 jobs:
   build:
-    runs-on: pullgate/hermetic
+    runs-on: cdlock/hermetic
     egress: [proxy.golang.org]
     artifacts:
       produces: [image]
@@ -15,30 +15,30 @@ jobs:
         with:
           persist-credentials: "false"
       - id: image
-        run: make image OUT=out/svc.tar
+        run: make image OUT=out/api.tar
       - id: publish
-        uses: pullgate/oci-publish
+        uses: cdlock/oci-publish
         with:
           artifact: image
-          path: out/svc.tar
-          repository: us-docker.pkg.dev/example-prod/apps/svc
+          path: out/api.tar
+          repository: 123456789012.dkr.ecr.us-east-1.amazonaws.com/api
   deploy:
     needs: [build]
-    runs-on: pullgate/deploy
+    runs-on: cdlock/deploy
     environment: production
     artifacts:
       consumes: [image]
     steps:
       - id: verify
-        uses: pullgate/verify
+        uses: cdlock/verify
         with:
           artifact: image
       - id: approve
-        uses: pullgate/approve
-      - id: run
-        uses: pullgate/gcp-deploy
+        uses: cdlock/approve
+      - id: ecs
+        uses: cdlock/aws-deploy
         with:
           artifact: image
-          service: cloud-run
-          region: us-central1
-          target: example-prod/svc
+          service: ecs
+          region: us-east-1
+          target: prod-cluster/api

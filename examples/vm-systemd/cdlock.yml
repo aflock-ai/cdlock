@@ -5,7 +5,7 @@ on:
 permissions: {}
 jobs:
   build:
-    runs-on: pullgate/hermetic
+    runs-on: cdlock/hermetic
     egress: [proxy.golang.org]
     artifacts:
       produces: [binary]
@@ -17,25 +17,25 @@ jobs:
       - id: compile
         run: CGO_ENABLED=0 go build -trimpath -o out/agentd ./cmd/agentd
       - id: publish
-        uses: pullgate/publish
+        uses: cdlock/publish
         with:
           artifact: binary
           path: out/agentd
   deploy:
     needs: [build]
-    runs-on: pullgate/deploy
+    runs-on: cdlock/deploy
     environment: fleet
     artifacts:
       consumes: [binary]
     steps:
       - id: verify
-        uses: pullgate/verify
+        uses: cdlock/verify
         with:
           artifact: binary
       - id: approve
-        uses: pullgate/approve
+        uses: cdlock/approve
       - id: install
-        uses: pullgate/vm-deploy
+        uses: cdlock/vm-deploy
         with:
           artifact: binary
           target: fleet/edge-nodes

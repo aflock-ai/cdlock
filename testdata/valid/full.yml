@@ -18,7 +18,7 @@ permissions: {}
 jobs:
   build:
     name: Build
-    runs-on: pullgate/hermetic
+    runs-on: cdlock/hermetic
     egress: [proxy.golang.org, sum.golang.org]
     artifacts:
       produces: [image, manifests]
@@ -43,13 +43,13 @@ jobs:
         env:
           TIER: ${{ inputs.tier }}
       - id: publish
-        uses: pullgate/oci-publish
+        uses: cdlock/oci-publish
         with:
           artifact: image
           path: out/image.tar
           repository: 123456789012.dkr.ecr.us-east-1.amazonaws.com/api
       - id: render
-        uses: pullgate/render
+        uses: cdlock/render
         with:
           artifact: manifests
           tool: helm
@@ -58,7 +58,7 @@ jobs:
           image: image
   deploy:
     needs: [build]
-    runs-on: pullgate/deploy
+    runs-on: cdlock/deploy
     environment: production
     if: ${{ needs.build.result == 'success' }}
     artifacts:
@@ -68,13 +68,13 @@ jobs:
       cancel-in-progress: false
     steps:
       - id: verify
-        uses: pullgate/verify
+        uses: cdlock/verify
         with:
           artifact: image
       - id: approve
-        uses: pullgate/approve
+        uses: cdlock/approve
       - id: promote
-        uses: pullgate/k8s-promote
+        uses: cdlock/k8s-promote
         with:
           manifests: manifests
           target: prod-us-east-1/api

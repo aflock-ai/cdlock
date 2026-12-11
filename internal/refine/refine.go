@@ -16,8 +16,8 @@ import (
 
 	"github.com/aflock-ai/rookery/attestation/policy"
 
-	"github.com/aflock-ai/pullgate/internal/transpose"
-	"github.com/aflock-ai/pullgate/internal/workflow"
+	"github.com/aflock-ai/cdlock/internal/transpose"
+	"github.com/aflock-ai/cdlock/internal/workflow"
 )
 
 // Kind of change.
@@ -78,7 +78,7 @@ func view(p *policy.Policy) (map[string]stepView, map[string]jobView) {
 				v.pin = string(m[1])
 			}
 		}
-		if v.module != "pullgate-approve" && len(ps.Functionaries) == 1 && len(ps.Functionaries[0].CertConstraint.URIs) == 1 {
+		if v.module != "cdlock-approve" && len(ps.Functionaries) == 1 && len(ps.Functionaries[0].CertConstraint.URIs) == 1 {
 			if m := classRe.FindStringSubmatch(ps.Functionaries[0].CertConstraint.URIs[0]); m != nil {
 				v.class = m[1]
 			}
@@ -118,7 +118,7 @@ func Compare(proposed, signed *policy.Policy) []Change {
 			add(Widening, name, "step kind %s, signed %s", p.module, s.module)
 			continue
 		}
-		if p.module != "pullgate-approve" && p.pin != s.pin {
+		if p.module != "cdlock-approve" && p.pin != s.pin {
 			for _, d := range pinDiff(p.module, s.pin, p.pin) {
 				add(Widening, name, "%s", d)
 			}
@@ -190,17 +190,17 @@ func contains(xs []string, x string) bool {
 // the action ref, or the verb inputs that differ.
 func pinDiff(module, signed, proposed string) []string {
 	switch module {
-	case "pullgate-run":
+	case "cdlock-run":
 		var a, b []string
 		if json.Unmarshal([]byte(signed), &a) == nil && json.Unmarshal([]byte(proposed), &b) == nil && len(a) > 0 && len(b) > 0 {
 			return []string{fmt.Sprintf("script %q, signed %q", b[len(b)-1], a[len(a)-1])}
 		}
-	case "pullgate-action":
+	case "cdlock-action":
 		var a, b string
 		if json.Unmarshal([]byte(signed), &a) == nil && json.Unmarshal([]byte(proposed), &b) == nil {
 			return []string{fmt.Sprintf("action %s, signed %s", b, a)}
 		}
-	case "pullgate-verb":
+	case "cdlock-verb":
 		type spec struct {
 			Verb string            `json:"verb"`
 			With map[string]string `json:"with"`

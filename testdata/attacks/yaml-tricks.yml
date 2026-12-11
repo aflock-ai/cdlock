@@ -1,17 +1,17 @@
 # Anchors, merge keys and duplicate keys hide what runs.
-# profile: pullgate
+# profile: cdlock
 # expect: unknown-key, yaml-alias, yaml-duplicate-key
 on:
   push:
     branches: [main]
 permissions: {}
 x-common: &common
-  runs-on: pullgate/hermetic
+  runs-on: cdlock/hermetic
 jobs:
   build:
     <<: *common
-    runs-on: pullgate/hermetic
-    runs-on: pullgate/build
+    runs-on: cdlock/hermetic
+    runs-on: cdlock/build
     steps:
       - id: b
         run: make

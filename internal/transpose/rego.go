@@ -12,24 +12,24 @@ import (
 const (
 	CommandRunV02   = "https://aflock.ai/attestations/command-run/v0.2"
 	GitHubActionV02 = "https://aflock.ai/attestations/github-action/v0.2"
-	// VerbV01 and IntentV01 are new predicate types the pullgate runner emits;
+	// VerbV01 and IntentV01 are new predicate types the cdlock runner emits;
 	// docs/attestations.md specifies them.
-	VerbV01   = "https://aflock.ai/attestations/pullgate-verb/v0.1"
+	VerbV01   = "https://aflock.ai/attestations/cdlock-verb/v0.1"
 	IntentV01 = "https://aflock.ai/attestations/deploy-intent/v0.1"
 )
 
 // Module names. FromPolicy recognises a step by these.
 const (
-	modRun     = "pullgate-run"
-	modAction  = "pullgate-action"
-	modVerb    = "pullgate-verb"
-	modApprove = "pullgate-approve"
+	modRun     = "cdlock-run"
+	modAction  = "cdlock-action"
+	modVerb    = "cdlock-verb"
+	modApprove = "cdlock-approve"
 )
 
 var pkgRe = regexp.MustCompile(`[^a-z0-9_]`)
 
 func pkgName(step string) string {
-	return "pullgate_" + pkgRe.ReplaceAllString(strings.ToLower(step), "_")
+	return "cdlock_" + pkgRe.ReplaceAllString(strings.ToLower(step), "_")
 }
 
 // lit renders v as a one-line JSON literal, which Rego reads as the same value.
@@ -129,7 +129,7 @@ readable { is_string(input.verb); is_object(input.with) }
 
 deny[msg] {
 	not readable
-	msg := "unreadable evidence: pullgate-verb has no verb or with"
+	msg := "unreadable evidence: cdlock-verb has no verb or with"
 }
 
 deny[msg] {

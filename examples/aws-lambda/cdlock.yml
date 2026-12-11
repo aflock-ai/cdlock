@@ -1,12 +1,12 @@
-name: deploy worker to cloudflare
+name: deploy function to lambda
 on:
   push:
     branches: [main]
 permissions: {}
 jobs:
   build:
-    runs-on: pullgate/hermetic
-    egress: [registry.npmjs.org]
+    runs-on: cdlock/hermetic
+    egress: [pypi.org, files.pythonhosted.org]
     artifacts:
       produces: [bundle]
     steps:
@@ -14,31 +14,33 @@ jobs:
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: "false"
-      - id: bundle
+      - id: package
         run: |
-          npm ci --ignore-scripts
-          npx wrangler deploy --dry-run --outdir dist
+          pip install --require-hashes -r requirements.txt -t build/
+          cp -r src/* build/
+          cd build && zip -r ../function.zip .
       - id: publish
-        uses: pullgate/publish
+        uses: cdlock/publish
         with:
           artifact: bundle
-          path: dist/
+          path: function.zip
   deploy:
     needs: [build]
-    runs-on: pullgate/deploy
+    runs-on: cdlock/deploy
     environment: production
     artifacts:
       consumes: [bundle]
     steps:
       - id: verify
-        uses: pullgate/verify
+        uses: cdlock/verify
         with:
           artifact: bundle
       - id: approve
-        uses: pullgate/approve
-      - id: worker
-        uses: pullgate/cf-worker-deploy
+        uses: cdlock/approve
+      - id: lambda
+        uses: cdlock/aws-deploy
         with:
           artifact: bundle
-          target: example-account/edge-api
-          rollout: 10,50,100
+          service: lambda
+          region: us-east-1
+          target: orders-handler

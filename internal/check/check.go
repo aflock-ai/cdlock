@@ -1,4 +1,4 @@
-// Package check applies pullgate's rules to a parsed workflow.
+// Package check applies cdlock's rules to a parsed workflow.
 package check
 
 import (
@@ -7,18 +7,18 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/aflock-ai/pullgate/internal/diag"
-	"github.com/aflock-ai/pullgate/internal/expr"
-	"github.com/aflock-ai/pullgate/internal/verbs"
-	"github.com/aflock-ai/pullgate/internal/workflow"
+	"github.com/aflock-ai/cdlock/internal/diag"
+	"github.com/aflock-ai/cdlock/internal/expr"
+	"github.com/aflock-ai/cdlock/internal/verbs"
+	"github.com/aflock-ai/cdlock/internal/workflow"
 )
 
 // Profile selects the rule set.
 type Profile string
 
 const (
-	// Pullgate is the full subset run by pullgate runners.
-	Pullgate Profile = "pullgate"
+	// Cdlock is the full subset run by cdlock runners.
+	Cdlock Profile = "cdlock"
 	// GitHub lints ordinary GitHub Actions deploy workflows: runner classes,
 	// verbs and egress do not exist there, everything else still applies.
 	GitHub Profile = "github"
@@ -32,7 +32,7 @@ var (
 	globRe   = regexp.MustCompile(`[*?\[\]!]`)
 )
 
-var buildClasses = map[string]bool{"pullgate/hermetic": true, "pullgate/build": true}
+var buildClasses = map[string]bool{"cdlock/hermetic": true, "cdlock/build": true}
 
 type checker struct {
 	w       *workflow.Workflow
@@ -104,12 +104,12 @@ func keys(m map[string]bool) string {
 	return strings.Join(out, ", ")
 }
 
-// perms enforces permissions. In the pullgate profile only {} is accepted. In
+// perms enforces permissions. In the cdlock profile only {} is accepted. In
 // the github profile the scopes a deploy needs are accepted, and only there.
 func (c *checker) perms(set, empty bool, grants []string, line int, deployJob, top bool) {
-	if c.profile == Pullgate {
+	if c.profile == Cdlock {
 		if set && !empty {
-			c.refuse(line, "permissions-not-empty", "permissions must be {}; pullgate jobs get capabilities from the broker, not a token")
+			c.refuse(line, "permissions-not-empty", "permissions must be {}; cdlock jobs get capabilities from the broker, not a token")
 		}
 		return
 	}
@@ -170,13 +170,13 @@ func (c *checker) job(j *workflow.Job) {
 
 	if c.profile == GitHub {
 		if j.EgressSet {
-			c.refuse(w.Lines.At(path+".egress"), "unknown-key", "egress is a pullgate key; GitHub rejects it")
+			c.refuse(w.Lines.At(path+".egress"), "unknown-key", "egress is a cdlock key; GitHub rejects it")
 		}
 		if j.ArtifactsSet {
-			c.refuse(w.Lines.At(path+".artifacts"), "unknown-key", "artifacts is a pullgate key; GitHub rejects it")
+			c.refuse(w.Lines.At(path+".artifacts"), "unknown-key", "artifacts is a cdlock key; GitHub rejects it")
 		}
 	} else {
-		c.pullgateJob(j, path)
+		c.cdlockJob(j, path)
 	}
 
 	if j.IsDeploy() {
@@ -195,7 +195,7 @@ func (c *checker) job(j *workflow.Job) {
 			ids[s.ID] = true
 		}
 	}
-	if c.profile == Pullgate && j.IsDeploy() {
+	if c.profile == Cdlock && j.IsDeploy() {
 		c.deployOrder(j)
 	}
 }
@@ -214,12 +214,12 @@ func (c *checker) cycle(start, at string, seen map[string]bool) bool {
 	return false
 }
 
-func (c *checker) pullgateJob(j *workflow.Job, path string) {
+func (c *checker) cdlockJob(j *workflow.Job, path string) {
 	w := c.w
 	line := w.Lines.At(path + ".runs-on")
 	if j.IsDeploy() {
-		if j.RunsOn != "pullgate/deploy" {
-			c.refuse(line, "runs-on-class", "deploy job %s runs on pullgate/deploy, not %q", j.ID, j.RunsOn)
+		if j.RunsOn != "cdlock/deploy" {
+			c.refuse(line, "runs-on-class", "deploy job %s runs on cdlock/deploy, not %q", j.ID, j.RunsOn)
 		}
 		if len(j.Egress) > 0 {
 			c.refuse(w.Lines.At(path+".egress"), "deploy-egress", "a deploy job reaches only the broker; it declares no egress")
@@ -231,7 +231,7 @@ func (c *checker) pullgateJob(j *workflow.Job, path string) {
 			c.refuse(w.Lines.At(path+".artifacts"), "deploy-produces", "a deploy job produces nothing; build in a build job")
 		}
 	} else if !buildClasses[j.RunsOn] {
-		c.refuse(line, "runs-on-class", "build job %s runs on pullgate/hermetic or pullgate/build, not %q", j.ID, j.RunsOn)
+		c.refuse(line, "runs-on-class", "build job %s runs on cdlock/hermetic or cdlock/build, not %q", j.ID, j.RunsOn)
 	}
 	for _, h := range j.Egress {
 		if !hostRe.MatchString(h) {
@@ -283,10 +283,10 @@ func (c *checker) deployOrder(j *workflow.Job) {
 		}
 		if v.Deploys {
 			if !verified {
-				c.refuse(s.Line, "deploy-missing-verify", "%s runs before pullgate/verify", s.Uses)
+				c.refuse(s.Line, "deploy-missing-verify", "%s runs before cdlock/verify", s.Uses)
 			}
 			if !approved {
-				c.refuse(s.Line, "deploy-missing-approve", "%s runs before pullgate/approve", s.Uses)
+				c.refuse(s.Line, "deploy-missing-approve", "%s runs before cdlock/approve", s.Uses)
 			}
 			return
 		}
@@ -317,7 +317,7 @@ func (c *checker) step(j *workflow.Job, s *workflow.Step, i int, earlier map[str
 	}
 
 	if s.Run != "" {
-		if c.profile == Pullgate && s.Shell != "" && s.Shell != "bash" && s.Shell != "sh" {
+		if c.profile == Cdlock && s.Shell != "" && s.Shell != "bash" && s.Shell != "sh" {
 			c.refuse(s.Line, "shell-unsupported", "shell %q cannot be pinned; use bash or sh", s.Shell)
 		}
 		if strings.Contains(s.Run, "${{") {
@@ -326,8 +326,8 @@ func (c *checker) step(j *workflow.Job, s *workflow.Step, i int, earlier map[str
 			// the difference between a style problem and a breach.
 			c.text(s.Run, s.Line, j, earlier)
 		}
-		if c.profile == Pullgate && j.IsDeploy() {
-			c.refuse(s.Line, "deploy-step-forbidden", "a deploy job runs only pullgate/* verbs; run: belongs in a build job")
+		if c.profile == Cdlock && j.IsDeploy() {
+			c.refuse(s.Line, "deploy-step-forbidden", "a deploy job runs only cdlock/* verbs; run: belongs in a build job")
 		}
 		return
 	}
@@ -339,7 +339,7 @@ func (c *checker) uses(j *workflow.Job, s *workflow.Step, deployFile bool) {
 	switch {
 	case verbs.IsVerbRef(u):
 		if c.profile == GitHub {
-			c.refuse(s.Line, "verb-unavailable", "%s runs only on pullgate runners", u)
+			c.refuse(s.Line, "verb-unavailable", "%s runs only on cdlock runners", u)
 			return
 		}
 		c.verb(j, s)
@@ -348,8 +348,8 @@ func (c *checker) uses(j *workflow.Job, s *workflow.Step, deployFile bool) {
 		c.refuse(s.Line, "container-forbidden", "docker:// steps cannot run hardened")
 		return
 	case strings.HasPrefix(u, "./"):
-		if c.profile == Pullgate && j.IsDeploy() {
-			c.refuse(s.Line, "deploy-step-forbidden", "a deploy job runs only pullgate/* verbs; %s is repository code", u)
+		if c.profile == Cdlock && j.IsDeploy() {
+			c.refuse(s.Line, "deploy-step-forbidden", "a deploy job runs only cdlock/* verbs; %s is repository code", u)
 		}
 		return
 	}
@@ -357,16 +357,16 @@ func (c *checker) uses(j *workflow.Job, s *workflow.Step, deployFile bool) {
 	if !ok || !(sha40Re.MatchString(ref) || digestRe.MatchString(ref)) {
 		c.refuse(s.Line, "uses-unpinned", "%s is not pinned to a full commit SHA; tags and branches move", u)
 	}
-	if c.profile == Pullgate && j.IsDeploy() {
-		c.refuse(s.Line, "deploy-step-forbidden", "a deploy job runs only pullgate/* verbs, not %s", name)
+	if c.profile == Cdlock && j.IsDeploy() {
+		c.refuse(s.Line, "deploy-step-forbidden", "a deploy job runs only cdlock/* verbs, not %s", name)
 	}
 	lname := strings.ToLower(name)
 	if deployFile && (lname == "actions/cache" || strings.HasPrefix(lname, "actions/cache/") || s.With["cache"] != "" && s.With["cache"] != "false") {
 		c.refuse(s.Line, "cache-in-deploy-file", "caches in a deploy file let a lower-trust run plant code a release restores (Ultralytics, mistralai)")
 	}
 	if lname == "actions/upload-artifact" || lname == "actions/download-artifact" {
-		if c.profile == Pullgate {
-			c.refuse(s.Line, "artifact-action", "use artifacts: and pullgate/publish; artifacts are content-addressed and verified")
+		if c.profile == Cdlock {
+			c.refuse(s.Line, "artifact-action", "use artifacts: and cdlock/publish; artifacts are content-addressed and verified")
 		}
 	}
 	if lname == "actions/checkout" && c.profile == GitHub && s.With["persist-credentials"] != "false" {
@@ -377,7 +377,7 @@ func (c *checker) uses(j *workflow.Job, s *workflow.Step, deployFile bool) {
 func (c *checker) verb(j *workflow.Job, s *workflow.Step) {
 	v, ok := verbs.Lookup(s.Uses)
 	if !ok {
-		c.refuse(s.Line, "verb-unknown", "%s is not a pullgate verb; known: %s", s.Uses, strings.Join(verbs.Names(), ", "))
+		c.refuse(s.Line, "verb-unknown", "%s is not a cdlock verb; known: %s", s.Uses, strings.Join(verbs.Names(), ", "))
 		return
 	}
 	lane := verbs.Build
@@ -389,29 +389,29 @@ func (c *checker) verb(j *workflow.Job, s *workflow.Step) {
 		if j.IsDeploy() {
 			where = "deploy"
 		}
-		c.refuse(s.Line, "verb-lane", "pullgate/%s cannot run in a %s job", v.Name, where)
+		c.refuse(s.Line, "verb-lane", "cdlock/%s cannot run in a %s job", v.Name, where)
 	}
 	for k := range s.With {
 		if _, ok := v.Inputs[k]; !ok {
-			c.refuse(s.Line, "verb-input-unknown", "pullgate/%s takes no input %s", v.Name, k)
+			c.refuse(s.Line, "verb-input-unknown", "cdlock/%s takes no input %s", v.Name, k)
 		}
 	}
 	for k, in := range v.Inputs {
 		val, set := s.With[k]
 		if in.Required && !set {
-			c.refuse(s.Line, "verb-input-missing", "pullgate/%s needs with.%s", v.Name, k)
+			c.refuse(s.Line, "verb-input-missing", "cdlock/%s needs with.%s", v.Name, k)
 			continue
 		}
 		if set && len(in.Enum) > 0 && !contains(in.Enum, val) {
-			c.refuse(s.Line, "verb-input-invalid", "pullgate/%s with.%s is %q; accepted: %s", v.Name, k, val, strings.Join(in.Enum, ", "))
+			c.refuse(s.Line, "verb-input-invalid", "cdlock/%s with.%s is %q; accepted: %s", v.Name, k, val, strings.Join(in.Enum, ", "))
 		}
 		if set && in.Artifact && !contains(j.Produces, val) && !contains(j.Consumes, val) {
-			c.refuse(s.Line, "artifact-undeclared", "pullgate/%s names artifact %s, which job %s neither produces nor consumes", v.Name, val, j.ID)
+			c.refuse(s.Line, "artifact-undeclared", "cdlock/%s names artifact %s, which job %s neither produces nor consumes", v.Name, val, j.ID)
 		}
 	}
 	if v.Name == "terraform-apply" {
 		if !c.earlierVerb(j, s, s.With["plan"], "terraform-plan") {
-			c.refuse(s.Line, "verb-input-invalid", "with.plan must name an earlier pullgate/terraform-plan step")
+			c.refuse(s.Line, "verb-input-invalid", "with.plan must name an earlier cdlock/terraform-plan step")
 		}
 	}
 }

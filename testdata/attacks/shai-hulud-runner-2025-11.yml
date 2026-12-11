@@ -1,6 +1,6 @@
 # Shai-Hulud v2, 2025-11: infected hosts registered as self-hosted runners.
-# A pullgate deploy job never runs on a host label and never runs repo code.
-# profile: pullgate
+# A cdlock deploy job never runs on a host label and never runs repo code.
+# profile: cdlock
 # expect: deploy-no-artifact, deploy-step-forbidden, runs-on-class, secrets-reference, uses-unpinned
 on:
   push:

@@ -1,4 +1,4 @@
-// Package expr validates the closed ${{ }} expression grammar pullgate accepts.
+// Package expr validates the closed ${{ }} expression grammar cdlock accepts.
 //
 // The grammar is deliberately small: context paths that cannot carry attacker
 // text, comparison and boolean operators, literals, and success(). Anything

@@ -1,12 +1,12 @@
-name: deploy web with helm
+name: deploy api to kubernetes
 on:
   push:
     branches: [main]
 permissions: {}
 jobs:
   build:
-    runs-on: pullgate/hermetic
-    egress: [registry.npmjs.org]
+    runs-on: cdlock/hermetic
+    egress: [proxy.golang.org, sum.golang.org]
     artifacts:
       produces: [image, manifests]
     steps:
@@ -14,37 +14,41 @@ jobs:
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: "false"
+      - id: test
+        run: go test ./...
       - id: image
-        run: make image OUT=out/web.tar
+        run: make image OUT=out/image.tar
       - id: publish-image
-        uses: pullgate/oci-publish
+        uses: cdlock/oci-publish
         with:
           artifact: image
-          path: out/web.tar
-          repository: ghcr.io/example/web
+          path: out/image.tar
+          repository: 123456789012.dkr.ecr.us-east-1.amazonaws.com/api
       - id: render
-        uses: pullgate/render
+        uses: cdlock/render
         with:
           artifact: manifests
-          tool: helm
-          path: charts/web
-          values: charts/web/values-prod.yaml
+          tool: kustomize
+          path: deploy/overlays/prod
           image: image
   deploy:
     needs: [build]
-    runs-on: pullgate/deploy
+    runs-on: cdlock/deploy
     environment: production
     artifacts:
       consumes: [image, manifests]
+    concurrency:
+      group: prod-api
+      cancel-in-progress: false
     steps:
       - id: verify
-        uses: pullgate/verify
+        uses: cdlock/verify
         with:
           artifact: image
       - id: approve
-        uses: pullgate/approve
+        uses: cdlock/approve
       - id: promote
-        uses: pullgate/k8s-promote
+        uses: cdlock/k8s-promote
         with:
           manifests: manifests
-          target: prod-eu-west-1/web
+          target: prod-us-east-1/api

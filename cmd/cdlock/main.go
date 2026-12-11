@@ -1,4 +1,4 @@
-// Command pullgate checks deploy workflows against the pullgate subset of
+// Command cdlock checks deploy workflows against the cdlock subset of
 // GitHub Actions, transposes them to rookery policies and back, and refuses
 // changes that widen a signed policy.
 package main
@@ -18,22 +18,22 @@ import (
 
 	"github.com/aflock-ai/rookery/attestation/policy"
 
-	"github.com/aflock-ai/pullgate/internal/check"
-	"github.com/aflock-ai/pullgate/internal/diag"
-	"github.com/aflock-ai/pullgate/internal/refine"
-	"github.com/aflock-ai/pullgate/internal/transpose"
-	"github.com/aflock-ai/pullgate/internal/workflow"
+	"github.com/aflock-ai/cdlock/internal/check"
+	"github.com/aflock-ai/cdlock/internal/diag"
+	"github.com/aflock-ai/cdlock/internal/refine"
+	"github.com/aflock-ai/cdlock/internal/transpose"
+	"github.com/aflock-ai/cdlock/internal/workflow"
 )
 
 var version = "dev"
 
-const usage = `pullgate: secure-by-default deploy workflows in GitHub Actions syntax
+const usage = `cdlock: secure-by-default deploy workflows in GitHub Actions syntax
 
-  pullgate check [-profile pullgate|github] [-format text|json|github] [-report FILE] PATH...
-  pullgate transpose -to policy -expires RFC3339 [-trust-domain TD] [-approvers ENV=URI,URI]... [-threshold N] [-trust FILE] WORKFLOW
-  pullgate transpose -to workflow POLICY
-  pullgate refine -policy SIGNED [-format text|json] WORKFLOW
-  pullgate version
+  cdlock check [-profile cdlock|github] [-format text|json|github] [-report FILE] PATH...
+  cdlock transpose -to policy -expires RFC3339 [-trust-domain TD] [-approvers ENV=URI,URI]... [-threshold N] [-trust FILE] WORKFLOW
+  cdlock transpose -to workflow POLICY
+  cdlock refine -policy SIGNED [-format text|json] WORKFLOW
+  cdlock version
 
 Exit status: 0 clean, 1 refused, 2 usage or I/O error.
 `
@@ -66,7 +66,7 @@ func run(args []string, stdout, stderr io.Writer) exit {
 		err = fmt.Errorf("unknown command %q", args[0])
 	}
 	if err != nil {
-		fmt.Fprintln(stderr, "pullgate:", err)
+		fmt.Fprintln(stderr, "cdlock:", err)
 		return 2
 	}
 	return code
@@ -116,14 +116,14 @@ type report struct {
 
 func cmdCheck(args []string, stdout io.Writer) (exit, error) {
 	fl := flag.NewFlagSet("check", flag.ContinueOnError)
-	profile := fl.String("profile", "pullgate", "rule set: pullgate or github")
+	profile := fl.String("profile", "cdlock", "rule set: cdlock or github")
 	format := fl.String("format", "text", "text, json or github (workflow annotations)")
 	reportPath := fl.String("report", "", "also write the JSON report here")
 	if err := fl.Parse(args); err != nil {
 		return 2, err
 	}
 	prof := check.Profile(*profile)
-	if prof != check.Pullgate && prof != check.GitHub {
+	if prof != check.Cdlock && prof != check.GitHub {
 		return 2, fmt.Errorf("unknown profile %q", *profile)
 	}
 	if fl.NArg() == 0 {
@@ -157,9 +157,9 @@ func cmdCheck(args []string, stdout io.Writer) (exit, error) {
 		fmt.Fprintln(stdout, string(b))
 	case "github":
 		for _, f := range r.Findings {
-			fmt.Fprintf(stdout, "::error file=%s,line=%d,title=%s::%s\n", prop(f.File), f.Line, prop("pullgate "+f.Code), data(f.Message))
+			fmt.Fprintf(stdout, "::error file=%s,line=%d,title=%s::%s\n", prop(f.File), f.Line, prop("cdlock "+f.Code), data(f.Message))
 		}
-		fmt.Fprintf(stdout, "pullgate: %d file(s), %d refusal(s)\n", len(paths), len(r.Findings))
+		fmt.Fprintf(stdout, "cdlock: %d file(s), %d refusal(s)\n", len(paths), len(r.Findings))
 	case "text":
 		for _, f := range r.Findings {
 			fmt.Fprintln(stdout, f)
@@ -210,7 +210,7 @@ func cmdTranspose(args []string, stdout io.Writer) (exit, error) {
 		if err != nil {
 			return 2, fmt.Errorf("-expires: %w", err)
 		}
-		w, fs, err := load(in, check.Pullgate)
+		w, fs, err := load(in, check.Cdlock)
 		if err != nil {
 			return 2, err
 		}
@@ -280,7 +280,7 @@ func loadPolicy(path string, stderr io.Writer) (*policy.Policy, error) {
 		if err != nil {
 			return nil, fmt.Errorf("%s: envelope payload: %w", path, err)
 		}
-		fmt.Fprintf(stderr, "pullgate: read the policy out of a DSSE envelope without checking its signature; verify it with cilock before trusting this result\n")
+		fmt.Fprintf(stderr, "cdlock: read the policy out of a DSSE envelope without checking its signature; verify it with cilock before trusting this result\n")
 		b = dec
 	}
 	var p policy.Policy
@@ -305,7 +305,7 @@ func cmdRefine(args []string, stdout, stderr io.Writer) (exit, error) {
 	if err != nil {
 		return 2, err
 	}
-	w, fs, err := load(fl.Arg(0), check.Pullgate)
+	w, fs, err := load(fl.Arg(0), check.Cdlock)
 	if err != nil {
 		return 2, err
 	}

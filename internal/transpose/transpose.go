@@ -1,4 +1,4 @@
-// Package transpose maps a pullgate workflow to a rookery policy and back.
+// Package transpose maps a cdlock workflow to a rookery policy and back.
 //
 // ToPolicy puts every security-relevant fact in what verification evaluates:
 // the pinned argv, action ref or verb inputs in Rego, and the runner class in
@@ -19,12 +19,12 @@ import (
 	"github.com/aflock-ai/rookery/attestation/policy"
 	metav1 "github.com/aflock-ai/rookery/attestation/policy/metav1"
 
-	"github.com/aflock-ai/pullgate/internal/verbs"
-	"github.com/aflock-ai/pullgate/internal/workflow"
+	"github.com/aflock-ai/cdlock/internal/verbs"
+	"github.com/aflock-ai/cdlock/internal/workflow"
 )
 
-// MetaPrefix marks a description pullgate wrote.
-const MetaPrefix = "pullgate/v0.1 "
+// MetaPrefix marks a description cdlock wrote.
+const MetaPrefix = "cdlock/v0.1 "
 
 // Options shape the generated policy.
 type Options struct {
@@ -59,7 +59,7 @@ func StepName(job, step string) string { return job + "." + step }
 
 // ClassURI is the functionary URI for a runner class.
 func ClassURI(td, runsOn string) string {
-	return "spiffe://" + td + "/node-class/" + strings.TrimPrefix(runsOn, "pullgate/") + "/*"
+	return "spiffe://" + td + "/node-class/" + strings.TrimPrefix(runsOn, "cdlock/") + "/*"
 }
 
 // ApproverPlaceholder is the URI used when an environment has no approvers.
@@ -200,8 +200,8 @@ func toStep(name string, j *workflow.Job, s *workflow.Step, o Options) (policy.S
 	return ps, nil
 }
 
-// FromPolicy rebuilds a workflow. Steps pullgate wrote come back exactly;
-// any other step becomes a pullgate/verify step in a policy-evidence job,
+// FromPolicy rebuilds a workflow. Steps cdlock wrote come back exactly;
+// any other step becomes a cdlock/verify step in a policy-evidence job,
 // because a workflow can check that evidence but cannot produce it.
 func FromPolicy(p *policy.Policy) (*workflow.Workflow, error) {
 	w := &workflow.Workflow{}
@@ -234,7 +234,7 @@ func FromPolicy(p *policy.Policy) (*workflow.Workflow, error) {
 		}
 		var m stepMeta
 		if err := json.Unmarshal([]byte(d), &m); err != nil || m.Job == nil || m.Step == nil {
-			return nil, fmt.Errorf("step %s: unreadable pullgate annotation", n)
+			return nil, fmt.Errorf("step %s: unreadable cdlock annotation", n)
 		}
 		s := m.Step
 		if err := fromStep(ps, s); err != nil {
@@ -274,10 +274,10 @@ func FromPolicy(p *policy.Policy) (*workflow.Workflow, error) {
 		w.Jobs = append(w.Jobs, jobs[i])
 	}
 	if len(foreign) > 0 {
-		j := &workflow.Job{ID: "policy-evidence", RunsOn: "pullgate/deploy", Environment: "policy"}
+		j := &workflow.Job{ID: "policy-evidence", RunsOn: "cdlock/deploy", Environment: "policy"}
 		for i, n := range foreign {
 			j.Steps = append(j.Steps, &workflow.Step{
-				ID: fmt.Sprintf("evidence-%d", i+1), Name: n, Uses: "pullgate/verify",
+				ID: fmt.Sprintf("evidence-%d", i+1), Name: n, Uses: "cdlock/verify",
 				With: map[string]string{"policy-step": n},
 			})
 		}
@@ -288,7 +288,7 @@ func FromPolicy(p *policy.Policy) (*workflow.Workflow, error) {
 
 func fromStep(ps policy.Step, s *workflow.Step) error {
 	if len(ps.Attestations) != 1 || len(ps.Attestations[0].RegoPolicies) != 1 {
-		return fmt.Errorf("not a pullgate-generated step (expected one attestation with one module)")
+		return fmt.Errorf("not a cdlock-generated step (expected one attestation with one module)")
 	}
 	a := ps.Attestations[0]
 	r := a.RegoPolicies[0]
@@ -300,7 +300,7 @@ func fromStep(ps policy.Step, s *workflow.Step) error {
 		}
 		shell, script, ok := scriptOf(argv)
 		if !ok {
-			return fmt.Errorf("pinned argv %q is not a pullgate run step", argv)
+			return fmt.Errorf("pinned argv %q is not a cdlock run step", argv)
 		}
 		s.Shell, s.Run = shell, script
 	case modAction:
@@ -314,14 +314,14 @@ func fromStep(ps policy.Step, s *workflow.Step) error {
 		if err := expectedOf(r.Module, &v); err != nil {
 			return err
 		}
-		s.Uses = "pullgate/" + v.Verb
+		s.Uses = "cdlock/" + v.Verb
 		if len(v.With) > 0 {
 			s.With = v.With
 		}
 	case modApprove:
-		s.Uses = "pullgate/approve"
+		s.Uses = "cdlock/approve"
 	default:
-		return fmt.Errorf("module %s is not one pullgate writes", r.Name)
+		return fmt.Errorf("module %s is not one cdlock writes", r.Name)
 	}
 	return nil
 }

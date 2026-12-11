@@ -1,5 +1,5 @@
-// Package verbs is the closed catalog of pullgate/* built-in steps. A verb is
-// implemented by the pullgate runner, never fetched, and is the only kind of
+// Package verbs is the closed catalog of cdlock/* built-in steps. A verb is
+// implemented by the cdlock runner, never fetched, and is the only kind of
 // step a deploy job may contain.
 package verbs
 
@@ -38,7 +38,7 @@ type Verb struct {
 }
 
 // Prefix is the uses: namespace of built-in verbs.
-const Prefix = "pullgate/"
+const Prefix = "cdlock/"
 
 var catalog = map[string]Verb{}
 
@@ -82,7 +82,7 @@ func init() {
 		Inputs: map[string]Input{"artifact": art, "target": target, "unit": {Required: true}}})
 }
 
-// Lookup returns the verb for a uses: value of the form pullgate/<name>.
+// Lookup returns the verb for a uses: value of the form cdlock/<name>.
 func Lookup(uses string) (Verb, bool) {
 	if !IsVerbRef(uses) {
 		return Verb{}, false
@@ -91,7 +91,7 @@ func Lookup(uses string) (Verb, bool) {
 	return v, ok
 }
 
-// IsVerbRef reports whether uses names the pullgate/ namespace at all.
+// IsVerbRef reports whether uses names the cdlock/ namespace at all.
 func IsVerbRef(uses string) bool {
 	return len(uses) > len(Prefix) && uses[:len(Prefix)] == Prefix
 }

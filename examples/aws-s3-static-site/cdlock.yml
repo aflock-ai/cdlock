@@ -5,7 +5,7 @@ on:
 permissions: {}
 jobs:
   build:
-    runs-on: pullgate/hermetic
+    runs-on: cdlock/hermetic
     egress: [registry.npmjs.org]
     artifacts:
       produces: [site]
@@ -19,25 +19,25 @@ jobs:
           npm ci --ignore-scripts
           npm run build
       - id: publish
-        uses: pullgate/publish
+        uses: cdlock/publish
         with:
           artifact: site
           path: dist/
   deploy:
     needs: [build]
-    runs-on: pullgate/deploy
+    runs-on: cdlock/deploy
     environment: docs
     artifacts:
       consumes: [site]
     steps:
       - id: verify
-        uses: pullgate/verify
+        uses: cdlock/verify
         with:
           artifact: site
       - id: approve
-        uses: pullgate/approve
+        uses: cdlock/approve
       - id: sync
-        uses: pullgate/aws-deploy
+        uses: cdlock/aws-deploy
         with:
           artifact: site
           service: s3

@@ -1,5 +1,5 @@
 # docker:// steps and job containers cannot run hardened.
-# profile: pullgate
+# profile: cdlock
 # expect: container-forbidden
 on:
   push:
@@ -7,7 +7,7 @@ on:
 permissions: {}
 jobs:
   build:
-    runs-on: pullgate/hermetic
+    runs-on: cdlock/hermetic
     container: node:22
     steps:
       - id: lint

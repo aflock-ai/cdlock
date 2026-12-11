@@ -1,12 +1,12 @@
-name: deploy api to ecs
+name: deploy app to azure container apps
 on:
   push:
     branches: [main]
 permissions: {}
 jobs:
   build:
-    runs-on: pullgate/hermetic
-    egress: [proxy.golang.org]
+    runs-on: cdlock/hermetic
+    egress: [api.nuget.org]
     artifacts:
       produces: [image]
     steps:
@@ -15,30 +15,29 @@ jobs:
         with:
           persist-credentials: "false"
       - id: image
-        run: make image OUT=out/api.tar
+        run: make image OUT=out/app.tar
       - id: publish
-        uses: pullgate/oci-publish
+        uses: cdlock/oci-publish
         with:
           artifact: image
-          path: out/api.tar
-          repository: 123456789012.dkr.ecr.us-east-1.amazonaws.com/api
+          path: out/app.tar
+          repository: exampleprod.azurecr.io/app
   deploy:
     needs: [build]
-    runs-on: pullgate/deploy
+    runs-on: cdlock/deploy
     environment: production
     artifacts:
       consumes: [image]
     steps:
       - id: verify
-        uses: pullgate/verify
+        uses: cdlock/verify
         with:
           artifact: image
       - id: approve
-        uses: pullgate/approve
-      - id: ecs
-        uses: pullgate/aws-deploy
+        uses: cdlock/approve
+      - id: aca
+        uses: cdlock/azure-deploy
         with:
           artifact: image
-          service: ecs
-          region: us-east-1
-          target: prod-cluster/api
+          service: container-apps
+          target: rg-prod/app
