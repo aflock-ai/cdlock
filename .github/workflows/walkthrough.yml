@@ -71,8 +71,8 @@ jobs:
         run: go build -buildvcs=false -o "$RUNNER_TEMP/bin/" ./cmd/cdlock ./cmd/cdlock-verifier
       - name: the signed policy for production
         env:
-          IMAGE_POLICY: ${{ vars.WALKTHROUGH_IMAGE_POLICY }}
-          FILE_POLICY: ${{ vars.WALKTHROUGH_FILE_POLICY }}
+          IMAGE_POLICY: ${{ secrets.WALKTHROUGH_IMAGE_POLICY }}
+          FILE_POLICY: ${{ secrets.WALKTHROUGH_FILE_POLICY }}
           POLICY_KEY: ${{ vars.WALKTHROUGH_POLICY_KEY }}
         run: |
           if [ "${{ matrix.kind }}" = file ]; then printf '%s' "$FILE_POLICY" > policy.signed.json; else printf '%s' "$IMAGE_POLICY" > policy.signed.json; fi
