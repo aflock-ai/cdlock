@@ -8,10 +8,21 @@ branding:
 inputs:
   mode:
     description: >-
-      `check` (default) lints workflows. `verify` is the first step of a
+      `check` (default) lints workflows. `trust` lints AWS role trust
+      policies, or the live policy of the role this job assumed. `verify` is the first step of a
       deploy job: it checks that `digest` was built and approved the way the
       signed `policy` requires, and fails the job if not.
     default: "check"
+  role-arn:
+    description: >-
+      trust mode: the role this job assumed. cdlock reads its live trust policy
+      (needs iam:GetRole on that role) and fails the job if it is looser than
+      a deploy role should be. Without it, trust mode lints the JSON files in
+      `paths`.
+    default: ""
+  environment:
+    description: "trust mode: the GitHub environment the role must be pinned to."
+    default: ""
   digest:
     description: "verify mode: the artifact to deploy, as sha256:<hex> or repo@sha256:<hex>."
     default: ""
@@ -74,6 +85,16 @@ runs:
         CDLOCK_MODE: ${{ inputs.mode }}
       run: bash "$ACTION_PATH/shim/install.sh"
 
+    - id: role
+      if: ${{ inputs.mode == 'trust' && inputs.role-arn != '' }}
+      shell: bash
+      env:
+        ROLE_ARN: ${{ inputs.role-arn }}
+      run: |
+        name="${ROLE_ARN##*/}"
+        aws iam get-role --role-name "$name" --output json > "$RUNNER_TEMP/cdlock-role.json"
+        echo "CDLOCK_ROLE_FILE=$RUNNER_TEMP/cdlock-role.json" >> "$GITHUB_ENV"
+
     - id: attested
       if: ${{ inputs.attest == 'true' }}
       # cilock-action v4.12.0. Pinned by commit; first-party, so it is exempt
@@ -89,6 +110,7 @@ runs:
         CDLOCK_POLICY_KEY: ${{ inputs.policy-key }}
         CDLOCK_PLATFORM_URL: ${{ inputs.platform-url }}
         CDLOCK_ARCHIVISTA_TOKEN: ${{ inputs.archivista-token }}
+        CDLOCK_ENVIRONMENT: ${{ inputs.environment }}
       with:
         step: cdlock-${{ inputs.mode }}
         argv: |
@@ -96,7 +118,7 @@ runs:
           ${{ github.action_path }}/shim/run.sh
         platform-url: ${{ inputs.platform-url }}
         product: ${{ inputs.product }}
-        product-include-glob: "cdlock-report.json"
+        product-include-glob: "cdlock-*.json"
         workingdir: ${{ runner.temp }}
         git-allow-subdirectory: "true"
 
@@ -114,4 +136,5 @@ runs:
         CDLOCK_POLICY_KEY: ${{ inputs.policy-key }}
         CDLOCK_PLATFORM_URL: ${{ inputs.platform-url }}
         CDLOCK_ARCHIVISTA_TOKEN: ${{ inputs.archivista-token }}
+        CDLOCK_ENVIRONMENT: ${{ inputs.environment }}
       run: bash "$ACTION_PATH/shim/run.sh"

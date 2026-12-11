@@ -240,7 +240,7 @@
     <div class="cards">
       <article class="card reveal"><span class="icon icon-orange" aria-hidden="true">01</span><h3>Check</h3><p>On every pull request. <code>pull_request_target</code>, <code>${{ }}</code> in shell, tags that move, long-lived cloud keys and deploy jobs that check out or build are refused at the exact line.</p></article>
       <article class="card reveal"><span class="icon icon-blue" aria-hidden="true">02</span><h3>Verify before deploy</h3><p>The deploy job's first step checks the artifact digest's build evidence against your signed policy, with the same verifier the cluster runs. No evidence, no deploy.</p></article>
-      <article class="card reveal"><span class="icon icon-purple" aria-hidden="true">03</span><h3>Trust policies</h3><p><code>cdlock trust</code> refuses cloud roles that any repository, branch or build job could assume: a missing or wildcard subject, a missing audience, no pinned environment.</p></article>
+      <article class="card reveal"><span class="icon icon-purple" aria-hidden="true">03</span><h3>Trust policies, written for you</h3><p><code>cdlock trust generate</code> writes the role's trust policy as Terraform or CloudFormation, pinned to one repository and environment. The deploy job re-reads the live policy and stops if anyone loosened it.</p></article>
       <article class="card reveal" id="in-cluster"><span class="icon icon-green" aria-hidden="true">04</span><h3>Verify in-cluster</h3><p><code>cdlock-verifier</code> admits a workload only when every image is pinned by digest and the digest satisfies the namespace's signed policy. Use it as an admission webhook or behind Kyverno.</p></article>
     </div>
   </div>

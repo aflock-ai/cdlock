@@ -57,7 +57,13 @@ jobs:
         run: aws lambda update-function-code --function-name api --image-uri "123456789012.dkr.ecr.us-east-1.amazonaws.com/api@$DIGEST"
 ```
 
-**Trust**: lint the role's trust policy so a stolen build token can assume nothing. `cdlock trust -environment production role.json` refuses a missing or wildcard subject, a missing audience, and a subject that does not pin the deploy environment. It reads a policy document or `aws iam get-role` output.
+**Trust**: every role a GitHub job assumes through OIDC needs a trust policy, and hand-written ones are where most leaks start. cdlock writes it, checks it, and re-checks the live one at deploy time:
+
+- `cdlock trust generate -repo acme/api -environment production -account 123456789012 -format terraform` writes the role's trust policy as JSON, Terraform or CloudFormation: only that repository's jobs in that environment can assume it. Tests lint every generated policy with the same rules.
+- `mode: trust` with `paths:` lints trust policies committed with your infrastructure code.
+- `mode: trust` with `role-arn:` in the deploy job reads the role's live trust policy (it needs `iam:GetRole` on that one role) and stops the deploy if someone loosened it in the console. `examples/hardened-github` shows it, with the role's permission policy.
+
+The lint refuses a missing or wildcard subject, a missing audience, and a subject that does not pin the deploy environment. Kubernetes deployed by Flux needs none of this: CI holds no cluster credential at all.
 
 By default the Action runs under cilock, signs an attestation of the result with the platform's keyless signing, and stores it in the TestifySec platform. `attest: "false"` turns that off. `platform-url` points at a self-hosted platform.
 

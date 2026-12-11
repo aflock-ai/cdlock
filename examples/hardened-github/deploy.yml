@@ -58,6 +58,13 @@ jobs:
           role-to-assume: arn:aws:iam::123456789012:role/deploy-api-production
           role-duration-seconds: "900"
           aws-region: us-east-1
+      - id: trust
+        name: refuse to deploy if the role's live trust policy was loosened
+        uses: aflock-ai/cdlock@8de7ffa026e88ffcdddc5f3049fa8aaf48f1fcee
+        with:
+          mode: trust
+          role-arn: arn:aws:iam::123456789012:role/deploy-api-production
+          environment: production
       - id: deploy
         env:
           DIGEST: ${{ needs.build.outputs.digest }}

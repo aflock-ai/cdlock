@@ -5,6 +5,7 @@ set -euo pipefail
 
 bin="${CDLOCK_BIN:?install.sh did not run}"
 cd "${GITHUB_WORKSPACE:-.}"
+read -r -a paths <<< "${CDLOCK_PATHS:-.cdlock/workflows}"
 
 if [ "${CDLOCK_MODE:-check}" = verify ]; then
   # policy and policy-key are a path, or the content itself (from an
@@ -23,11 +24,27 @@ if [ "${CDLOCK_MODE:-check}" = verify ]; then
     -digest "${CDLOCK_DIGEST:?verify mode needs digest}" \
     -platform-url "${CDLOCK_PLATFORM_URL:-https://platform.testifysec.com}"
 fi
+if [ "${CDLOCK_MODE:-check}" = trust ]; then
+  envflag=()
+  [ -n "${CDLOCK_ENVIRONMENT:-}" ] && envflag=(-environment "$CDLOCK_ENVIRONMENT")
+  if [ -n "${CDLOCK_ROLE_FILE:-}" ]; then
+    exec "$bin" trust "${envflag[@]}" "$CDLOCK_ROLE_FILE"
+  fi
+  files=()
+  for p in "${paths[@]}"; do
+    if [ -d "$p" ]; then
+      while IFS= read -r -d '' f; do files+=("$f"); done < <(find "$p" -maxdepth 1 -type f -name '*.json' -print0 | sort -z)
+    else
+      files+=("$p")
+    fi
+  done
+  [ ${#files[@]} -gt 0 ] || { echo "::error title=cdlock::trust mode found no trust policy files in paths"; exit 2; }
+  exec "$bin" trust "${envflag[@]}" "${files[@]}"
+fi
 if [ "${CDLOCK_MODE:-check}" != check ]; then
-  echo "::error title=cdlock::mode must be check or verify"
+  echo "::error title=cdlock::mode must be check, trust or verify"
   exit 2
 fi
-read -r -a paths <<< "${CDLOCK_PATHS:-.cdlock/workflows}"
 
 status=0
 "$bin" check -profile "${CDLOCK_PROFILE:-cdlock}" -format github -report "$CDLOCK_REPORT" "${paths[@]}" || status=$?

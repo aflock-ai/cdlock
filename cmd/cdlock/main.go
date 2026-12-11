@@ -36,6 +36,7 @@ const usage = `cdlock: secure-by-default deploy workflows in GitHub Actions synt
   cdlock refine -policy SIGNED [-format text|json] WORKFLOW
   cdlock digest IMAGE.tar
   cdlock trust [-environment NAME] [-format text|json] ROLE.json...   (AWS role trust policy or get-role output)
+  cdlock trust generate -repo OWNER/NAME -environment NAME -account ID [-format json|terraform|cloudformation]
   cdlock version
 
 Exit status: 0 clean, 1 refused, 2 usage or I/O error.
@@ -384,6 +385,9 @@ func cmdDigest(args []string, stdout io.Writer) (exit, error) {
 
 // cmdTrust lints AWS role trust policies that GitHub Actions assume with OIDC.
 func cmdTrust(args []string, stdout io.Writer) (exit, error) {
+	if len(args) > 0 && args[0] == "generate" {
+		return cmdTrustGenerate(args[1:], stdout)
+	}
 	fl := flag.NewFlagSet("trust", flag.ContinueOnError)
 	env := fl.String("environment", "", "the GitHub environment the role is for")
 	format := fl.String("format", "text", "text or json")
@@ -417,5 +421,35 @@ func cmdTrust(args []string, stdout io.Writer) (exit, error) {
 	if len(all) > 0 {
 		return 1, nil
 	}
+	return 0, nil
+}
+
+// cmdTrustGenerate writes the trust policy a deploy role should have.
+func cmdTrustGenerate(args []string, stdout io.Writer) (exit, error) {
+	fl := flag.NewFlagSet("trust generate", flag.ContinueOnError)
+	repo := fl.String("repo", "", "OWNER/NAME of the repository that deploys")
+	env := fl.String("environment", "", "the GitHub environment of the deploy job")
+	account := fl.String("account", "", "12-digit AWS account id holding the GitHub OIDC provider")
+	format := fl.String("format", "json", "json, terraform or cloudformation")
+	if err := fl.Parse(args); err != nil {
+		return 2, err
+	}
+	g := trust.Generate{Repo: *repo, Environment: *env, Account: *account}
+	var out []byte
+	var err error
+	switch *format {
+	case "json":
+		out, err = g.JSON()
+	case "terraform":
+		out, err = g.Terraform()
+	case "cloudformation":
+		out, err = g.CloudFormation()
+	default:
+		return 2, fmt.Errorf("unknown format %q", *format)
+	}
+	if err != nil {
+		return 2, err
+	}
+	stdout.Write(out)
 	return 0, nil
 }
