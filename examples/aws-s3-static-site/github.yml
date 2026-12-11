@@ -1,0 +1,28 @@
+# profile: github
+# expect: cache-in-deploy-file, checkout-persist-credentials, deploy-build, deploy-checkout, permissions-broad, uses-unpinned
+name: deploy docs site to s3
+on:
+  push:
+    branches: [main]
+permissions: write-all
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: docs
+    steps:
+      - id: checkout
+        uses: actions/checkout@v4
+      - id: node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - id: build
+        run: npm ci && npm run build
+      - id: aws
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: arn:aws:iam::123456789012:role/docs-deploy
+          aws-region: us-east-1
+      - id: sync
+        run: aws s3 sync dist/ s3://docs.example.com
