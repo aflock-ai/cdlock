@@ -6,7 +6,7 @@ const DOCS_CDLOCK = "https://www.testifysec.com/docs/cdlock/";
 const ASSETS = new Set(["/", "/index.html", "/pricing", "/pricing/", "/pricing.html", "/style.css", "/app.js", "/favicon.svg",
   "/fonts/dm-sans-latin-wght-normal.woff2", "/fonts/dm-mono-latin-400-normal.woff2", "/fonts/dm-mono-latin-500-normal.woff2"]);
 // The walkthrough films, their recordings and narration (site/walkthrough).
-const MEDIA = /^\/(casts\/[a-z0-9-]+\.cast|narration\/[a-z0-9-]+\.mp3|films\/[a-z0-9-]+\.html)$/;
+const MEDIA = /^\/(casts\/[a-z0-9-]+\.cast|narration\/[a-z0-9-]+\.mp3|films\/[a-z0-9-]+(\.html)?)$/;
 
 const SECURITY_HEADERS = {
   "content-security-policy":
