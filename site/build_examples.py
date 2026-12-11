@@ -817,18 +817,18 @@ def main():
         when = time.strftime("%Y-%m-%d", time.gmtime(header["timestamp"]))
         mm = lambda x: f"{int(x) // 60}:{int(x) % 60:02d}"
         transcript = "".join(f"<p>{html.escape(' '.join(c[2] for c in cues if scenes[k] <= c[0] < (scenes[k + 1] if k + 1 < len(scenes) else 1e9)))}</p>" for k in range(len(scenes)))
-        films[slug] = f'''<div class="player" data-t="{total}" data-cues="{html.escape(json.dumps(cues))}">
-  <div class="player-stage">{d}{m}</div>
-  <p class="player-cap" aria-hidden="true"></p>
-  <div class="player-bar">
-    <button type="button" class="player-play" aria-label="Pause">Pause</button>
-    <input type="range" class="player-scrub" min="0" max="{total}" step="0.05" value="0" aria-label="Seek: {html.escape(label)} walkthrough">
-    <span class="player-time">0:00 / {mm(total)}</span>
-    <button type="button" class="player-cc" aria-pressed="true">CC</button>
-    <button type="button" class="player-voice" aria-pressed="false">Narration</button>
+        films[slug] = f'''<div class="wp" data-t="{total}" data-cues="{html.escape(json.dumps(cues))}">
+  <div class="wp-stage">{d}{m}</div>
+  <p class="wp-cap" aria-hidden="true"></p>
+  <div class="wp-bar">
+    <button type="button" class="wp-play" aria-label="Pause">Pause</button>
+    <input type="range" class="wp-scrub" min="0" max="{total}" step="0.05" value="0" aria-label="Seek: {html.escape(label)} walkthrough">
+    <span class="wp-time">0:00 / {mm(total)}</span>
+    <button type="button" class="wp-cc" aria-pressed="true">CC</button>
+    <button type="button" class="wp-voice" aria-pressed="false">Narration</button>
   </div>
-  <audio class="player-audio" preload="none" src="/narration/{slug}.mp3"></audio>
-  <details class="player-transcript"><summary>Transcript</summary>{transcript}</details>
+  <audio class="wp-audio" preload="none" src="/narration/{slug}.mp3"></audio>
+  <details class="wp-transcript"><summary>Transcript</summary>{transcript}</details>
 </div>
 <p class="exw-src">Captured {when} from a real pull request: cdlock check and the deploy gate ran on GitHub-hosted runners, cdlock built from the pull request's commit. Narration: ElevenLabs.
 <a href="https://github.com/aflock-ai/cdlock/tree/main/examples/{slug}">The example on GitHub</a> · <a href="/casts/{slug}.cast">terminal recording</a> · <a href="https://github.com/aflock-ai/cdlock/tree/main/site/walkthrough">how it was made</a></p>'''

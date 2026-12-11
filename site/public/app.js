@@ -202,7 +202,7 @@
   // player's clock, so pause and scrub are exact and the narration (when on)
   // is the clock. A film plays only while it is on screen in the shown tab.
   function walkthroughs() {
-    var players = Array.prototype.slice.call(document.querySelectorAll('.player'));
+    var players = Array.prototype.slice.call(document.querySelectorAll('.wp'));
     if (!players.length) return;
     function mm(x) { x = Math.max(0, Math.floor(x)); return Math.floor(x / 60) + ':' + ('0' + (x % 60)).slice(-2); }
     var all = players.map(function (el) {
@@ -212,10 +212,10 @@
       var p = {
         el: el, svgs: svgs, total: parseFloat(el.getAttribute('data-t')) || 1,
         cues: JSON.parse(el.getAttribute('data-cues') || '[]'),
-        play: el.querySelector('.player-play'), scrub: el.querySelector('.player-scrub'),
-        time: el.querySelector('.player-time'), cap: el.querySelector('.player-cap'),
-        cc: el.querySelector('.player-cc'), voice: el.querySelector('.player-voice'),
-        audio: el.querySelector('.player-audio'),
+        play: el.querySelector('.wp-play'), scrub: el.querySelector('.wp-scrub'),
+        time: el.querySelector('.wp-time'), cap: el.querySelector('.wp-cap'),
+        cc: el.querySelector('.wp-cc'), voice: el.querySelector('.wp-voice'),
+        audio: el.querySelector('.wp-audio'),
         t: 0, playing: !reduce, userPaused: reduce, onScreen: false, narrate: false, last: 0
       };
       if (reduce) p.t = Math.min(p.total, 8);
