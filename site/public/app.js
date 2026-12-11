@@ -201,7 +201,7 @@
   // on screen in the shown tab; showing a tab starts its film from the top.
   // With reduced motion every film rests on its last frame.
   function walkthroughs() {
-    var films = Array.prototype.slice.call(document.querySelectorAll('svg.exw'));
+    var films = Array.prototype.slice.call(document.querySelectorAll('svg.exw, svg.ghf'));
     if (!films.length || !films[0].pauseAnimations) return;
     var seen = new Set();
     function end(f) { return Math.max(parseFloat(f.getAttribute('data-t')) - 1, 0); }

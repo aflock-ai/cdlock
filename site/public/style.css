@@ -628,6 +628,71 @@ html.dark .film .k { fill: #9aaeff; }
 .exw .exw-bad .exw-mark { fill: var(--red-ink); }
 .exw .exw-sn { font: 600 12px var(--sans); fill: var(--ink); }
 .exw .exw-ss { font-size: 10.5px; fill: var(--muted); }
+/* GitHub-shaped films (site/walkthrough/github.json). Neutral GitHub-like
+   tones, not GitHub's brand: a page, a diff, checks and a job log. */
+:root { --gh-bg: #ffffff; --gh-top: #f6f8fa; --gh-line: #d1d9e0; --gh-ink: #1f2328; --gh-muted: #59636e;
+  --gh-add: #e6ffec; --gh-add-ln: #ccffd8; --gh-ok: #1a7f37; --gh-bad: #cf222e; --gh-pend: #bf8700;
+  --gh-blue: #0969da; --gh-blue-soft: #ddf4ff; --gh-ann: #ffffff; --gh-term: #0d1117; --gh-term-ink: #d1d7e0; }
+.dark { --gh-bg: #0d1117; --gh-top: #151b23; --gh-line: #3d444d; --gh-ink: #f0f6fc; --gh-muted: #9198a1;
+  --gh-add: #12261e; --gh-add-ln: #1b4721; --gh-ok: #3fb950; --gh-bad: #f85149; --gh-pend: #d29922;
+  --gh-blue: #4493f8; --gh-blue-soft: #121d2f; --gh-ann: #151b23; --gh-term: #010409; --gh-term-ink: #d1d7e0; }
+.ghf { display: block; width: 100%; height: auto; }
+.ghf-m { display: none; }
+@media (max-width: 640px) { .ghf-d { display: none; } .ghf-m { display: block; } }
+.ghf text { font-family: var(--sans); font-size: 13px; fill: var(--gh-ink); white-space: pre; }
+.ghf .gh-bg { fill: var(--gh-bg); stroke: var(--gh-line); }
+.ghf .gh-top { fill: var(--gh-top); }
+.ghf .gh-repo, .ghf .gh-repo-m, .ghf .gh-nav { fill: var(--gh-muted); font-size: 14px; }
+.ghf .gh-repo-b { font-weight: 600; font-size: 14px; }
+.ghf .gh-num { fill: var(--gh-muted); font-size: 20px; }
+.ghf .gh-title { font-size: 20px; font-weight: 500; }
+.ghf .gh-draft { fill: var(--gh-muted); }
+.ghf .gh-draft-t { fill: var(--gh-bg); font-size: 12px; font-weight: 600; }
+.ghf .gh-branch { fill: var(--gh-blue-soft); }
+.ghf .gh-branch-t { fill: var(--gh-blue); font-family: var(--mono); font-size: 12px; }
+.ghf .gh-muted { fill: var(--gh-muted); }
+.ghf .gh-tab { fill: var(--gh-muted); font-size: 13.5px; }
+.ghf .gh-tab-on { fill: #fd8c73; }
+.ghf .gh-rule { stroke: var(--gh-line); }
+.ghf .gh-filehead { fill: var(--gh-top); stroke: var(--gh-line); }
+.ghf .gh-path { font-family: var(--mono); font-size: 12.5px; }
+.ghf .gh-add-n { fill: var(--gh-ok); font-weight: 600; }
+.ghf .gh-addbg { fill: var(--gh-add); }
+.ghf .gh-ln { fill: var(--gh-muted); font-family: var(--mono); font-size: 12px; }
+.ghf .gh-plus, .ghf .gh-code { font-family: var(--mono); font-size: 12px; }
+.ghf .gh-ann { fill: var(--gh-ann); stroke: var(--gh-line); }
+.ghf .gh-ann-bar { fill: var(--gh-bad); }
+.ghf .gh-ann-h { fill: var(--gh-muted); font-size: 12.5px; }
+.ghf .gh-ann-hb { font-size: 12.5px; font-weight: 600; }
+.ghf .gh-ann-t { fill: var(--gh-bad); font-size: 15px; font-weight: 600; }
+.ghf .gh-ann-m { font-family: var(--mono); font-size: 12px; }
+.ghf .gh-ann-fb { font-weight: 600; font-size: 12.5px; }
+.ghf .gh-ann-f { font-size: 12.5px; }
+.ghf .gh-side, .ghf .gh-card { fill: var(--gh-bg); stroke: var(--gh-line); }
+.ghf .gh-side-h { font-weight: 600; }
+.ghf .gh-sel { fill: var(--gh-top); }
+.ghf .gh-job, .ghf .gh-step { font-size: 13px; }
+.ghf .gh-jobh { font-size: 15px; font-weight: 600; }
+.ghf .gh-ok-c { fill: var(--gh-ok); }
+.ghf .gh-bad-c { fill: var(--gh-bad); }
+.ghf .gh-pend-c { fill: none; stroke: var(--gh-pend); stroke-width: 2.5; stroke-dasharray: 4 3; }
+.ghf .gh-ic, .ghf .gh-ic-s { fill: #ffffff; font-size: 10px; font-weight: 700; }
+.ghf .gh-ic-s { font-size: 8.5px; }
+.ghf .gh-ok-w { fill: var(--gh-ok); font-size: 12.5px; }
+.ghf .gh-bad-w { fill: var(--gh-bad); font-size: 12.5px; }
+.ghf .gh-sha { fill: var(--gh-muted); font-family: var(--mono); font-size: 12.5px; }
+.ghf .gh-commit { font-weight: 600; }
+.ghf .gh-run { fill: var(--gh-blue); font-family: var(--mono); font-size: 11.5px; font-weight: 600; }
+.ghf .gh-log { font-family: var(--mono); font-size: 11.5px; }
+.ghf .gh-err { fill: var(--gh-bad); font-family: var(--mono); font-size: 11.5px; }
+.ghf .gh-err-b { fill: var(--gh-bad); font-family: var(--mono); font-size: 11.5px; font-weight: 700; }
+.ghf .gh-term { fill: var(--gh-term); }
+.ghf .gh-term-h { fill: #ffffff; font-weight: 600; }
+.ghf .gh-term-m { fill: #9198a1; font-size: 12px; }
+.ghf .gh-t-cmd, .ghf .gh-t-out, .ghf .gh-t-ok, .ghf .gh-t-bad { font-family: var(--mono); font-size: 11.5px; fill: var(--gh-term-ink); }
+.ghf .gh-t-cmd { font-weight: 600; fill: #ffffff; }
+.ghf .gh-t-ok { fill: #3fb950; }
+.ghf .gh-t-bad { fill: #f85149; }
 .exw-src { margin: 0; font-size: 12px; color: var(--muted); }
 .exw-src a { color: inherit; }
 
