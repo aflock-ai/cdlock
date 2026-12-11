@@ -201,11 +201,14 @@
   // drives: the animations stay paused and every frame seeks them to the
   // player's clock, so pause and scrub are exact and the narration (when on)
   // is the clock. A film plays only while it is on screen in the shown tab.
+  // Each film is its own file (/films/<target>.html), fetched when its tab is
+  // first shown or the examples come near the screen, so the page loads light.
   function walkthroughs() {
-    var players = Array.prototype.slice.call(document.querySelectorAll('.wp'));
-    if (!players.length) return;
+    var slots = Array.prototype.slice.call(document.querySelectorAll('.wp-slot'));
+    if (!slots.length) return;
     function mm(x) { x = Math.max(0, Math.floor(x)); return Math.floor(x / 60) + ':' + ('0' + (x % 60)).slice(-2); }
-    var all = players.map(function (el) {
+    var all = [];
+    function add(el) {
       var svgs = Array.prototype.slice.call(el.querySelectorAll('svg.ghf'));
       if (!svgs.length || !svgs[0].pauseAnimations) return null;
       svgs.forEach(function (s) { s.pauseAnimations(); });
@@ -238,8 +241,10 @@
       });
       p.audio.addEventListener('ended', function () { if (p.narrate) { setPlaying(p, false, false); p.t = p.total; draw(p); } });
       draw(p);
+      all.push(p);
+      if (io) io.observe(el); else p.onScreen = true;
       return p;
-    }).filter(Boolean);
+    }
 
     // Start the narration at the film's current time. With preload="none" the
     // audio has no metadata yet, and a seek before metadata is discarded, so
@@ -303,20 +308,58 @@
         else if (p.narrate && p.playing && live(p) && p.audio.paused) startAudio(p);
       });
     }
+    // Fetch a slot's film once; a failed fetch leaves the plain link.
+    var pending = {};
+    function load(slot) {
+      var url = slot.getAttribute('data-film');
+      if (!url || pending[url]) return pending[url];
+      pending[url] = fetch(url, { credentials: 'same-origin' }).then(function (r) {
+        if (!r.ok) throw new Error(r.status);
+        return r.text();
+      }).then(function (text) {
+        slot.innerHTML = text;
+        var el = slot.querySelector('.wp');
+        return el ? add(el) : null;
+      }).catch(function () { delete pending[url]; return null; });
+      return pending[url];
+    }
+    function shownSlot() {
+      return slots.find(function (s) { return s.getClientRects().length > 0; });
+    }
+    function start(p) {
+      if (!p) return;
+      p.t = reduce ? Math.min(p.total, 8) : 0;
+      if (!p.userPaused) setPlaying(p, true, false);
+      draw(p);
+    }
+    var io = null;
     if ('IntersectionObserver' in window) {
-      var io = new IntersectionObserver(function (entries) {
+      io = new IntersectionObserver(function (entries) {
         entries.forEach(function (e) {
           var p = all.find(function (x) { return x.el === e.target; });
           if (p) p.onScreen = e.isIntersecting;
         });
         sync();
       }, { threshold: 0.25 });
-      all.forEach(function (p) { io.observe(p.el); });
+      // Load the shown tab's film when the examples come within reach.
+      var near = new IntersectionObserver(function (entries) {
+        if (entries.some(function (e) { return e.isIntersecting; })) {
+          near.disconnect();
+          var s = shownSlot();
+          if (s) load(s);
+        }
+      }, { rootMargin: '800px 0px' });
+      var section = document.getElementById('examples');
+      if (section) near.observe(section);
     } else {
-      all.forEach(function (p) { p.onScreen = true; });
+      var s0 = shownSlot();
+      if (s0) load(s0);
     }
-    // Showing a tab starts its film from the top (unless the reader paused it).
+    // Showing a tab loads its film and starts it from the top (unless the
+    // reader paused it).
     document.addEventListener('cdlock:tab', function () {
+      var s = shownSlot();
+      if (s && !s.querySelector('.wp')) { var pr = load(s); if (pr) pr.then(start); }
       all.forEach(function (p) {
         if (p.el.getClientRects().length > 0) {
           p.t = reduce ? Math.min(p.total, 8) : 0;

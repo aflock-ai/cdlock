@@ -67,16 +67,16 @@ Each directory holds the deploy workflow the way teams write it today (many foll
 | Helm | [github.yml](examples/helm/github.yml) | [hardened.yml](examples/helm/hardened.yml) | 6 |
 | Amazon ECS | [github.yml](examples/aws-ecs/github.yml) | [hardened.yml](examples/aws-ecs/hardened.yml) | 11 |
 | AWS Lambda | [github.yml](examples/aws-lambda/github.yml) | [hardened.yml](examples/aws-lambda/hardened.yml) | 7 |
-| Elastic Beanstalk | [github.yml](examples/elastic-beanstalk/github.yml) | [hardened.yml](examples/elastic-beanstalk/hardened.yml) | 6 |
+| Elastic Beanstalk | [github.yml](examples/elastic-beanstalk/github.yml) | [hardened.yml](examples/elastic-beanstalk/hardened.yml) | 10 |
 | Amazon S3 static site | [github.yml](examples/aws-s3-static-site/github.yml) | [hardened.yml](examples/aws-s3-static-site/hardened.yml) | 8 |
 | Cloud Run | [github.yml](examples/gcp-cloud-run/github.yml) | [hardened.yml](examples/gcp-cloud-run/hardened.yml) | 5 |
-| App Engine | [github.yml](examples/app-engine/github.yml) | [hardened.yml](examples/app-engine/hardened.yml) | 5 |
+| App Engine | [github.yml](examples/app-engine/github.yml) | [hardened.yml](examples/app-engine/hardened.yml) | 7 |
 | Azure Container Apps | [github.yml](examples/azure-container-apps/github.yml) | [hardened.yml](examples/azure-container-apps/hardened.yml) | 5 |
 | Azure App Service | [github.yml](examples/azure-app-service/github.yml) | [hardened.yml](examples/azure-app-service/hardened.yml) | 5 |
 | Cloudflare Workers | [github.yml](examples/cloudflare-workers/github.yml) | [hardened.yml](examples/cloudflare-workers/hardened.yml) | 4 |
-| Vercel | [github.yml](examples/vercel/github.yml) | [hardened.yml](examples/vercel/hardened.yml) | 9 |
-| Heroku | [github.yml](examples/heroku/github.yml) | [hardened.yml](examples/heroku/hardened.yml) | 5 |
-| Fly.io | [github.yml](examples/fly-io/github.yml) | [hardened.yml](examples/fly-io/hardened.yml) | 5 |
+| Vercel | [github.yml](examples/vercel/github.yml) | [hardened.yml](examples/vercel/hardened.yml) | 12 |
+| Heroku | [github.yml](examples/heroku/github.yml) | [hardened.yml](examples/heroku/hardened.yml) | 8 |
+| Fly.io | [github.yml](examples/fly-io/github.yml) | [hardened.yml](examples/fly-io/hardened.yml) | 7 |
 | Terraform | [github.yml](examples/terraform/github.yml) | [hardened.yml](examples/terraform/hardened.yml) | 9 |
 | VMs (systemd) | [github.yml](examples/vm-systemd/github.yml) | [hardened.yml](examples/vm-systemd/hardened.yml) | 8 |
 

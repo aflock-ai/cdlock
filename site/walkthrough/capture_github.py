@@ -93,6 +93,10 @@ def main():
     pr = gh(f"repos/{repo}/pulls/{num}")
     commits = gh(f"repos/{repo}/pulls/{num}/commits")
     runs = pages(f"repos/{repo}/actions/runs?branch={pr['head']['ref']}&event=pull_request", "workflow_runs")
+    # Commits whose walkthrough run was cancelled or never finished are not
+    # part of the story the films tell.
+    done = {r["head_sha"] for r in runs if r["name"] == "cdlock" and r["conclusion"] in ("success", "failure")}
+    commits = [c for c in commits if c["sha"] in done]
     shas = [c["sha"] for c in commits]
     cap = {
         "repo": repo,
