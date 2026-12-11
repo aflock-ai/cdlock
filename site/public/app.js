@@ -25,6 +25,36 @@
       label();
     });
 
+    // Example tabs (ARIA tabs: click, arrows, Home/End).
+    var ex = document.querySelector('.examples');
+    if (ex) {
+      var tabs = Array.prototype.slice.call(ex.querySelectorAll('[role="tab"]'));
+      ex.classList.add('tabs-on');
+      function select(t, focus) {
+        tabs.forEach(function (o) {
+          var on = o === t;
+          o.setAttribute('aria-selected', on ? 'true' : 'false');
+          o.tabIndex = on ? 0 : -1;
+          o.classList.toggle('active', on);
+          var p = document.getElementById(o.getAttribute('aria-controls'));
+          if (p) p.classList.toggle('active', on);
+        });
+        if (focus) t.focus();
+        t.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      }
+      tabs.forEach(function (t, i) {
+        t.addEventListener('click', function () { select(t, false); });
+        t.addEventListener('keydown', function (e) {
+          var j = null;
+          if (e.key === 'ArrowRight') j = (i + 1) % tabs.length;
+          if (e.key === 'ArrowLeft') j = (i - 1 + tabs.length) % tabs.length;
+          if (e.key === 'Home') j = 0;
+          if (e.key === 'End') j = tabs.length - 1;
+          if (j !== null) { e.preventDefault(); select(tabs[j], true); }
+        });
+      });
+    }
+
     var gate = document.getElementById('gate');
     if (reduce) {
       // Hold the frame where the signed digest is inside the gate.
