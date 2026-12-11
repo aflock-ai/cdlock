@@ -1,0 +1,37 @@
+name: release
+on:
+  push:
+    tags: [v0.1.0]
+permissions:
+  contents: read
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: write
+      id-token: write
+    concurrency:
+      group: release
+      cancel-in-progress: false
+    steps:
+      - id: checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: "false"
+      - id: go
+        uses: actions/setup-go@d35c59abb061a4a6fb18e82ac0862c26744d6ab5
+        with:
+          go-version-file: go.mod
+          cache: "false"
+      - id: publish
+        name: rebuild, check against the pinned sha256, attest and upload
+        uses: aflock-ai/cilock-action@833376bce2d638e8b3b3379d2937158953b27cae
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          step: release
+          argv: |
+            scripts/release.sh
+            upload
+          product-include-glob: "dist/*"

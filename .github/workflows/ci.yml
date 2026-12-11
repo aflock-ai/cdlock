@@ -1,0 +1,36 @@
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - id: checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: "false"
+      - id: go
+        uses: actions/setup-go@d35c59abb061a4a6fb18e82ac0862c26744d6ab5
+        with:
+          go-version-file: go.mod
+          cache: "false"
+      - id: test
+        run: |
+          test -z "$(gofmt -l .)"
+          go vet ./...
+          go test -count=1 ./...
+      - id: dogfood
+        name: cdlock checks its own workflows and examples
+        run: |
+          go run ./cmd/cdlock check -profile github -format github .github/workflows
+          go run ./cmd/cdlock check -format github examples/*/cdlock.yml testdata/valid
+      - id: reproducible
+        name: release builds reproduce
+        run: |
+          scripts/release.sh pin v0.0.0-ci >/dev/null
+          mv dist dist-first
+          scripts/release.sh verify

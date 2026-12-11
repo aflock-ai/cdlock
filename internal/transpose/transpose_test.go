@@ -105,12 +105,12 @@ type fake struct {
 	Body map[string]any
 }
 
-func (f fake) Name() string                              { return "fake" }
-func (f fake) Type() string                              { return f.typ }
-func (f fake) RunType() attestation.RunType              { return attestation.ExecuteRunType }
+func (f fake) Name() string                                 { return "fake" }
+func (f fake) Type() string                                 { return f.typ }
+func (f fake) RunType() attestation.RunType                 { return attestation.ExecuteRunType }
 func (f fake) Attest(*attestation.AttestationContext) error { return nil }
-func (f fake) Schema() *jsonschema.Schema                { return nil }
-func (f fake) MarshalJSON() ([]byte, error)              { return json.Marshal(f.Body) }
+func (f fake) Schema() *jsonschema.Schema                   { return nil }
+func (f fake) MarshalJSON() ([]byte, error)                 { return json.Marshal(f.Body) }
 
 func eval(t *testing.T, ps policy.Step, body map[string]any) error {
 	t.Helper()

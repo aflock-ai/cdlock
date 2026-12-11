@@ -54,7 +54,7 @@ func init() {
 	add(Verb{Name: "publish", Lane: Build, Produces: "artifact", Doc: "stores a file or directory as a content-addressed artifact",
 		Inputs: map[string]Input{"artifact": art, "path": {Required: true}}})
 	add(Verb{Name: "oci-publish", Lane: Build, Produces: "artifact",
-		Doc: "pushes an OCI layout tarball; computes its digest (cdlock digest), records it as the subject and outputs it as steps.<id>.outputs.digest",
+		Doc:    "pushes an OCI layout tarball; computes its digest (cdlock digest), records it as the subject and outputs it as steps.<id>.outputs.digest",
 		Inputs: map[string]Input{"artifact": art, "path": {Required: true}, "repository": {Required: true}}})
 	add(Verb{Name: "render", Lane: Build, Produces: "artifact", Doc: "renders deploy manifests so deploy time takes no values or patches",
 		Inputs: map[string]Input{"artifact": art, "path": {Required: true},

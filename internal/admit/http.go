@@ -20,8 +20,8 @@ type AdmissionReview struct {
 
 // AdmissionRequest is the subset of the request the webhook reads.
 type AdmissionRequest struct {
-	UID       string `json:"uid"`
-	Kind      struct {
+	UID  string `json:"uid"`
+	Kind struct {
 		Kind string `json:"kind"`
 	} `json:"kind"`
 	Namespace string          `json:"namespace"`
