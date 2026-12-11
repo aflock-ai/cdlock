@@ -1,0 +1,84 @@
+name: probe-ebpf
+# Temporary: does cilock's eBPF tracer work on a GitHub-hosted runner, and
+# what does it cost? Removed once measured.
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - id: checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: "false"
+      - id: go
+        uses: actions/setup-go@d35c59abb061a4a6fb18e82ac0862c26744d6ab5
+        with:
+          go-version-file: go.mod
+          cache: "false"
+      - id: install
+        name: install cilock v4.15.0, pinned by sha256
+        run: |
+          set -euo pipefail
+          curl -fsSL -o /tmp/cilock.tgz https://cilock.dev/dl/v4.15.0/cilock-4.15.0-linux-amd64.tar.gz
+          echo "b53093d99260c48821fb841ffac2506db9048b5ae2e32d692e3e89ff42016d94  /tmp/cilock.tgz" | sha256sum -c -
+          mkdir -p /tmp/cilock && tar -xzf /tmp/cilock.tgz -C /tmp/cilock
+          sudo install -m 0755 "$(find /tmp/cilock -type f -name cilock | head -1)" /usr/local/bin/cilock
+          cilock version | head -1
+          openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -out /tmp/k.pem 2>/dev/null
+          go mod download
+      - id: env
+        name: kernel and BPF settings
+        run: |
+          uname -r
+          cat /proc/sys/kernel/unprivileged_bpf_disabled
+          nproc
+          id
+      - id: bench
+        name: bare vs cilock vs eBPF-traced go build -a
+        env:
+          CILOCK_SKIP_VERSION_CHECK: "1"
+        run: |
+          set -uo pipefail
+          t() { local s e; s=$(date +%s.%N); "$@" >/tmp/last.log 2>&1; rc=$?; e=$(date +%s.%N); printf '%.2f(rc=%s)' "$(echo "$e - $s" | bc)" "$rc"; }
+          B="go build -a -trimpath -o /tmp/cdlock-bench ./cmd/cdlock"
+          for i in 1 2 3; do
+            b0=$(t sh -c "$B")
+            b1=$(t cilock run --offline -k /tmp/k.pem -s b -a environment --summary none -o /tmp/b1-$i.json -- sh -c "$B")
+            b2=$(t sudo -E env "PATH=$PATH" "HOME=$HOME" CILOCK_TRACE_MODE=ebpf cilock run --offline -k /tmp/k.pem -s b -a environment --trace --capture-mode trace:ebpf --summary none -o /tmp/b2-$i.json -- sh -c "$B")
+            echo "round $i: bare=$b0 cilock=$b1 ebpf-traced=$b2"
+          done
+          tail -5 /tmp/last.log
+          b3=$(t sudo -E env "PATH=$PATH" "HOME=$HOME" cilock run --offline -k /tmp/k.pem -s b -a environment --trace --capture-mode trace:ptrace --summary none -o /tmp/b3.json -- sh -c "$B")
+          echo "ptrace-traced (1 round, same runner): $b3"
+      - id: net
+        name: what the eBPF trace records about the network
+        env:
+          CILOCK_SKIP_VERSION_CHECK: "1"
+        run: |
+          set -uo pipefail
+          sudo -E env "PATH=$PATH" "HOME=$HOME" CILOCK_TRACE_MODE=ebpf cilock run --offline -k /tmp/k.pem -s n -a environment --trace --capture-mode trace:ebpf --summary none -o /tmp/n.json -- \
+            sh -c 'curl -s -o /dev/null https://proxy.golang.org/; curl -s -o /dev/null https://example.com/; curl -s -m 3 -o /dev/null http://1.1.1.1/ || true'
+          echo "rc=$?"
+          sudo chmod a+r /tmp/n.json /tmp/b2-1.json
+          python3 - <<'EOF'
+          import json, base64
+          for f in ("/tmp/n.json", "/tmp/b2-1.json"):
+              p = json.loads(base64.b64decode(json.load(open(f))["payload"]))
+              for a in p["predicate"]["attestations"]:
+                  if "command-run" not in a["type"]:
+                      continue
+                  cr = a["attestation"]
+                  s = cr.get("summary") or {}
+                  print(f, "captureMode:", s.get("captureMode"), "| detail:", s.get("traceModeDetail"), "| processes listed:", len(cr.get("processes") or []), "| totals:", json.dumps(s.get("totals"))[:160])
+                  for pr in cr.get("processes") or []:
+                      net = pr.get("network") or {}
+                      for c in net.get("connections") or []:
+                          if c.get("family") in ("AF_INET", "AF_INET6"):
+                              print("  conn", c.get("syscall"), c.get("address"), c.get("port"), "hostname=", c.get("hostname"))
+                      for d in net.get("dnsLookups") or []:
+                          print("  dns", json.dumps(d)[:200])
+          EOF
