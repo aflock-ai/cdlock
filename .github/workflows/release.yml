@@ -20,7 +20,7 @@ name: release
 # a v* tag at all.
 on:
   push:
-    tags: [v0.1.1-rc.1, v0.1.1-rc.2, v0.1.1-rc.3, v0.1.1]
+    tags: [v0.1.1-rc.1, v0.1.1-rc.2, v0.1.1-rc.3, v0.1.1-rc.4, v0.1.1]
 permissions:
   contents: read
 env:
@@ -87,14 +87,16 @@ jobs:
             --attestations git,github,github-action \
             -- /bin/true 2>&1 | mask
           # The build writes into an empty directory outside the checkout, so
-          # its products are exactly the release binaries.
+          # its products are exactly the release binaries. The glob matches
+          # paths relative to --workingdir: an absolute "$build/**" matched
+          # nothing and recorded an empty product tree (v0.1.1-rc.3).
           cilock run --step build \
             --workingdir "$build" \
             --platform-url "$PLATFORM_URL" \
             --enable-archivista --archivista-server "$PLATFORM_URL/archivista" \
             --outfile "$att/cdlock-$TAG.build.att.json" \
             --attestations github \
-            --attestor-product-include-glob "$build/**" \
+            --attestor-product-include-glob "*" \
             -- env CDLOCK_DIST="$build" "$GITHUB_WORKSPACE/scripts/release.sh" verify 2>&1 | mask
           mkdir -p dist
           cp "$build"/cdlock* dist/
