@@ -66,6 +66,25 @@ jobs:
 
 The lint refuses a missing or wildcard subject, a missing audience, a subject that names another repository, and a subject that does not pin the deploy environment. Kubernetes deployed by Flux needs none of this: CI holds no cluster credential at all.
 
+**Gate** (optional, any mode): before the Action does anything else, it can require that the commit it runs on passed a Pushgate release, satisfies a signed cilock CI policy, or both. A refusal stops the Action before it checks, reads a role or verifies anything.
+
+```yaml
+      - uses: aflock-ai/cdlock@<commit>
+        with:
+          mode: verify
+          # ...
+          gate-pushgate-release: 6a4e31bc-a182-4cdf-a909-c4419377c802      # Pushgate policy release id
+          gate-ci-policy: ${{ vars.CDLOCK_CI_POLICY }}                    # signed cilock CI policy (DSSE)
+          gate-ci-policy-signer: alice@example.com                         # who approved it with `cilock policy publish`
+          archivista-token: ${{ secrets.CDLOCK_ARCHIVISTA_TOKEN }}
+```
+
+- The subject is the commit (`gate-commit`, by default the pull request head or `github.sha`), checked by rookery's policy engine with commit binding, so evidence for any other commit cannot satisfy it.
+- `gate-pushgate-release`: a `PASSED` Pushgate verdict (any accepted `pushgate.dev/verification_summary` version) for this commit, signed by the platform's verdict signer under the platform's Fulcio and TSA roots, naming this repository, its GitHub repository id and that release. `gate-pushgate-policy-digest` and `gate-pushgate-tenant` pin further. Signer identity and roots come from the platform's discovery document.
+- `gate-ci-policy`: the commit's CI evidence must satisfy the signed policy. It verifies under `gate-ci-policy-key` (PEM) or, for a policy published keyless with `cilock policy publish`, `gate-ci-policy-signer` (the approvers' emails, under the platform roots).
+- The gate runs the verifier binary, so it needs a linux/amd64 runner, and reading evidence needs `archivista-token`.
+- A Pushgate verdict names the commit that was pushed. If your landing process rewrites commits (a rebase or merge on landing), the commit on your default branch has no verdict of its own, and the gate refuses it.
+
 By default the Action runs under cilock, signs an attestation of the result with the platform's keyless signing, and stores it in the TestifySec platform. `attest: "false"` turns that off. `platform-url` points at a self-hosted platform.
 
 Pin the action to a commit. The commit pins the binary: `shim/release.json` carries the sha256 of every release asset, and the action refuses a download that differs. No release is published yet.

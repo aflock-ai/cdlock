@@ -37,7 +37,7 @@ inputs:
     description: "verify mode: PEM public key the signed policy must verify under: the PEM itself (for example from an organization variable) or a path."
     default: ""
   archivista-token:
-    description: "verify mode: token for reading evidence from the platform's Archivista, if it requires one. Pass it from a secret."
+    description: "verify mode and the gate: token for reading evidence from the platform's Archivista, if it requires one. Pass it from a secret."
     default: ""
   paths:
     description: >-
@@ -58,6 +58,40 @@ inputs:
       step fails the run. cdlock does not verify the envelope signature; check
       it with cilock first, and read it from a ref the change under test
       cannot edit.
+    default: ""
+  gate-commit:
+    description: >-
+      Gate: the commit the gate checks. Defaults to the pull request's head
+      commit, or the commit the workflow runs on.
+    default: ${{ github.event.pull_request.head.sha || github.sha }}
+  gate-pushgate-release:
+    description: >-
+      Gate: before anything else, require a PASSED Pushgate verdict for the
+      commit under this Pushgate policy release id. The verdict must be
+      signed by the platform's verdict signer and name this repository and
+      its GitHub repository id. Reading it needs archivista-token.
+    default: ""
+  gate-pushgate-policy-digest:
+    description: "Gate: optional sha256 of the release's policy, to pin one revision of it."
+    default: ""
+  gate-pushgate-tenant:
+    description: "Gate: optional platform tenant id the verdict must come from."
+    default: ""
+  gate-ci-policy:
+    description: >-
+      Gate: before anything else, require the commit's CI evidence to satisfy
+      this signed cilock CI policy (the DSSE envelope itself, for example from
+      an organization variable, or a path). Needs gate-ci-policy-key or
+      gate-ci-policy-signer, and archivista-token.
+    default: ""
+  gate-ci-policy-key:
+    description: "Gate: PEM public key the CI policy is signed with (the PEM itself or a path)."
+    default: ""
+  gate-ci-policy-signer:
+    description: >-
+      Gate: email(s), comma separated, of the people who may have approved the
+      CI policy with `cilock policy publish` (keyless, under the platform's
+      signing roots).
     default: ""
   attest:
     description: >-
@@ -90,7 +124,25 @@ runs:
       env:
         ACTION_PATH: ${{ github.action_path }}
         CDLOCK_MODE: ${{ inputs.mode }}
+        CDLOCK_GATE: ${{ inputs.gate-pushgate-release != '' || inputs.gate-ci-policy != '' }}
       run: bash "$ACTION_PATH/shim/install.sh"
+
+    - id: gate
+      # Runs before the Action does anything else; a refusal stops it here.
+      if: ${{ inputs.gate-pushgate-release != '' || inputs.gate-ci-policy != '' }}
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        CDLOCK_GATE_COMMIT: ${{ inputs.gate-commit }}
+        CDLOCK_GATE_PUSHGATE_RELEASE: ${{ inputs.gate-pushgate-release }}
+        CDLOCK_GATE_PUSHGATE_POLICY_DIGEST: ${{ inputs.gate-pushgate-policy-digest }}
+        CDLOCK_GATE_PUSHGATE_TENANT: ${{ inputs.gate-pushgate-tenant }}
+        CDLOCK_GATE_CI_POLICY: ${{ inputs.gate-ci-policy }}
+        CDLOCK_GATE_CI_POLICY_KEY: ${{ inputs.gate-ci-policy-key }}
+        CDLOCK_GATE_CI_POLICY_SIGNER: ${{ inputs.gate-ci-policy-signer }}
+        CDLOCK_PLATFORM_URL: ${{ inputs.platform-url }}
+        CDLOCK_ARCHIVISTA_TOKEN: ${{ inputs.archivista-token }}
+      run: bash "$ACTION_PATH/shim/gate.sh"
 
     - id: role
       if: ${{ inputs.mode == 'trust' && inputs.role-arn != '' }}
