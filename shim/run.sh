@@ -21,8 +21,10 @@ if [ "${CDLOCK_MODE:-check}" = verify ]; then
   esac
   commitflag=()
   [ -n "${CDLOCK_COMMIT:-}" ] && commitflag=(-commit "$CDLOCK_COMMIT")
+  archflag=()
+  [ -n "${CDLOCK_ARCHIVISTA_URL:-}" ] && archflag=(-archivista "$CDLOCK_ARCHIVISTA_URL")
   exec "$bin" verify -policy "$policy" \
-    -policy-key "$key" "${commitflag[@]}" \
+    -policy-key "$key" ${commitflag[@]+"${commitflag[@]}"} ${archflag[@]+"${archflag[@]}"} \
     -digest "${CDLOCK_DIGEST:?verify mode needs digest}" \
     -platform-url "${CDLOCK_PLATFORM_URL:-https://platform.testifysec.com}"
 fi
@@ -32,7 +34,7 @@ if [ "${CDLOCK_MODE:-check}" = trust ]; then
   if [ -n "${CDLOCK_ROLE_FILE:-}" ]; then
     # The role this job assumed must trust this repository, whatever the
     # repo input says.
-    exec "$bin" trust "${envflag[@]}" -repo "${GITHUB_REPOSITORY:?}" "$CDLOCK_ROLE_FILE"
+    exec "$bin" trust ${envflag[@]+"${envflag[@]}"} -repo "${GITHUB_REPOSITORY:?}" "$CDLOCK_ROLE_FILE"
   fi
   repo="${CDLOCK_REPO:-${GITHUB_REPOSITORY:-}}"
   [ "$repo" = any ] && repo=""
@@ -46,7 +48,7 @@ if [ "${CDLOCK_MODE:-check}" = trust ]; then
     fi
   done
   [ ${#files[@]} -gt 0 ] || { echo "::error title=cdlock::trust mode found no trust policy files in paths"; exit 2; }
-  exec "$bin" trust "${envflag[@]}" -skip-non-trust "${files[@]}"
+  exec "$bin" trust ${envflag[@]+"${envflag[@]}"} -skip-non-trust "${files[@]}"
 fi
 if [ "${CDLOCK_MODE:-check}" != check ]; then
   echo "::error title=cdlock::mode must be check, trust or verify"

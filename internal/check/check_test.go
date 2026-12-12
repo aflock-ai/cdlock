@@ -188,3 +188,51 @@ func TestPermissionNoneIsNotBroad(t *testing.T) {
 		t.Fatalf("permissions-broad = %q, want only issues:write", got)
 	}
 }
+
+func codes(fs []diag.Finding) []string {
+	var out []string
+	for _, f := range fs {
+		out = append(out, f.Code)
+	}
+	return out
+}
+
+// Shai-Hulud v2 registered infected machines as self-hosted runners. Under the
+// default profile the fixture's deploy job must be refused for that runner.
+func TestSelfHostedDeployRefusedUnderGitHubProfile(t *testing.T) {
+	data, err := os.ReadFile("../../testdata/attacks/shai-hulud-runner-2025-11.yml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := strings.Join(codes(run("shai.yml", data, GitHub)), " ")
+	if !strings.Contains(got, "runs-on-self-hosted") {
+		t.Fatalf("github profile codes = %q, want runs-on-self-hosted", got)
+	}
+	build := []byte("on:\n  push:\n    branches: [main]\npermissions:\n  contents: read\njobs:\n  test:\n    runs-on: [self-hosted, linux]\n    steps:\n      - run: make test\n")
+	if c := codes(run("b.yml", build, GitHub)); len(c) != 0 {
+		t.Fatalf("a non-deploy job on a self-hosted runner = %v, want no refusal", c)
+	}
+}
+
+// Ordinary workflows must not trip rules meant for the cdlock subset.
+func TestGitHubProfileOrdinaryWorkflows(t *testing.T) {
+	for name, src := range map[string]string{
+		"release trigger":   "on:\n  release:\n    types: [published]\npermissions:\n  contents: read\njobs:\n  t:\n    runs-on: ubuntu-latest\n    steps:\n      - run: make\n",
+		"reusable workflow": "on:\n  workflow_call: {}\npermissions:\n  contents: read\njobs:\n  t:\n    runs-on: ubuntu-latest\n    steps:\n      - run: make\n",
+		"GITHUB_TOKEN":      "on:\n  push:\n    branches: [main]\npermissions:\n  contents: read\njobs:\n  t:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683\n        with:\n          persist-credentials: \"false\"\n          token: ${{ secrets.GITHUB_TOKEN }}\n",
+	} {
+		if c := codes(run("x.yml", []byte(src), GitHub)); len(c) != 0 {
+			t.Errorf("%s: codes = %v, want none", name, c)
+		}
+	}
+	// Dangerous triggers keep their refusal.
+	prt := "on:\n  pull_request_target: {}\npermissions:\n  contents: read\njobs:\n  t:\n    runs-on: ubuntu-latest\n    steps:\n      - run: make\n"
+	if c := strings.Join(codes(run("p.yml", []byte(prt), GitHub)), " "); !strings.Contains(c, "trigger-forbidden") {
+		t.Errorf("pull_request_target codes = %q, want trigger-forbidden", c)
+	}
+	// Any other secret still counts.
+	other := "on:\n  push:\n    branches: [main]\npermissions:\n  contents: read\njobs:\n  t:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo hi\n        env:\n          T: ${{ secrets.NPM_TOKEN }}\n"
+	if c := strings.Join(codes(run("s.yml", []byte(other), GitHub)), " "); !strings.Contains(c, "secrets-reference") {
+		t.Errorf("secrets.NPM_TOKEN codes = %q, want secrets-reference", c)
+	}
+}

@@ -45,6 +45,12 @@ inputs:
   archivista-token:
     description: "verify mode and the gate: token for reading evidence from the platform's Archivista, if it requires one. Pass it from a secret."
     default: ""
+  archivista-url:
+    description: >-
+      verify mode: read evidence from this Archivista (https) instead of the one
+      the platform's discovery document names. With it set, verify makes no
+      call to the platform: your keys, your evidence store.
+    default: ""
   paths:
     description: >-
       Workflow files or directories to check, separated by spaces. Directories
@@ -188,6 +194,7 @@ runs:
         CDLOCK_POLICY_KEY: ${{ inputs.policy-key }}
         CDLOCK_PLATFORM_URL: ${{ inputs.platform-url }}
         CDLOCK_ARCHIVISTA_TOKEN: ${{ inputs.archivista-token }}
+        CDLOCK_ARCHIVISTA_URL: ${{ inputs.archivista-url }}
         CDLOCK_ENVIRONMENT: ${{ inputs.environment }}
         CDLOCK_REPO: ${{ inputs.repo }}
       with:
@@ -216,6 +223,7 @@ runs:
         CDLOCK_POLICY_KEY: ${{ inputs.policy-key }}
         CDLOCK_PLATFORM_URL: ${{ inputs.platform-url }}
         CDLOCK_ARCHIVISTA_TOKEN: ${{ inputs.archivista-token }}
+        CDLOCK_ARCHIVISTA_URL: ${{ inputs.archivista-url }}
         CDLOCK_ENVIRONMENT: ${{ inputs.environment }}
         CDLOCK_REPO: ${{ inputs.repo }}
       run: bash "$ACTION_PATH/shim/run.sh"
