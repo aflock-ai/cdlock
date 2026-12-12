@@ -65,7 +65,7 @@ Kyverno:
 
 ## Not covered by this run
 
-- The Action on a GitHub-hosted runner: the repository is private and no release is published, so `shim/install.sh` has nothing to download.
+- The Action's verify, trust and gate modes on a GitHub-hosted runner with real credentials. Its check mode has run there from the published v0.1.1 release: cdlock's own pull-request check (`.github/workflows/cdlock.yml`), run 48905251628, `3 file(s), 0 refusal(s)`.
 - `trust` mode with `role-arn` against a real AWS role.
 - The supply-chain policy through `cdlock-verifier` (CLI and cluster) with a credential that may do the producer lookup.
 
