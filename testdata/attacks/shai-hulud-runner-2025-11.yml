@@ -1,7 +1,7 @@
 # Shai-Hulud v2, 2025-11: infected hosts registered as self-hosted runners.
-# A cdlock deploy job never runs on a host label and never runs repo code.
-# profile: cdlock
-# expect: deploy-no-artifact, deploy-step-forbidden, runs-on-class, secrets-reference, uses-unpinned
+# A deploy job on a self-hosted runner runs on whatever host took that label.
+# profile: github
+# expect: runs-on-self-hosted, uses-unpinned
 on:
   push:
     branches: [main]

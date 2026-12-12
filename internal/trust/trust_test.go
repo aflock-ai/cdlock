@@ -108,3 +108,60 @@ func TestIsTrustPolicy(t *testing.T) {
 		t.Error("the hardened example's trust policy was not recognised")
 	}
 }
+
+// GitHub repositories created after 2026-07-15 (or opted in) get immutable
+// subjects: repo:OWNER@OWNER_ID/NAME@REPO_ID:... Both forms must lint, and an
+// immutable subject must carry the ids it is checked against.
+func TestImmutableSubject(t *testing.T) {
+	doc := func(sub string) []byte {
+		return []byte(`{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":{"Federated":"arn:aws:iam::123456789012:oidc-provider/token.actions.githubusercontent.com"},"Action":"sts:AssumeRoleWithWebIdentity","Condition":{"StringEquals":{"token.actions.githubusercontent.com:aud":"sts.amazonaws.com","token.actions.githubusercontent.com:sub":"` + sub + `"}}}]}`)
+	}
+	o := Options{Environment: "production", Repo: "aflock-ai/cdlock", OwnerID: "201", RepoID: "1492080903"}
+	for _, c := range []struct {
+		sub  string
+		want []string
+	}{
+		{"repo:aflock-ai@201/cdlock@1492080903:environment:production", nil},
+		{"repo:aflock-ai/cdlock:environment:production", nil},
+		{"repo:aflock-ai@201/cdlock@999:environment:production", []string{"trust-sub-repo"}},
+		{"repo:aflock-ai@202/cdlock@1492080903:environment:production", []string{"trust-sub-repo"}},
+		{"repo:aflock-ai@201/cdlock:environment:production", []string{"trust-sub-repo"}},
+		{"repo:other@201/cdlock@1492080903:environment:production", []string{"trust-sub-repo"}},
+		{"repo:aflock-ai@x/cdlock@1492080903:environment:production", []string{"trust-sub-repo"}},
+	} {
+		fs, err := CheckAWS("r.json", doc(c.sub), o)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var got []string
+		for _, f := range fs {
+			got = append(got, f.Code)
+		}
+		if !reflect.DeepEqual(got, c.want) {
+			t.Errorf("%s: codes = %v, want %v", c.sub, got, c.want)
+		}
+	}
+}
+
+func TestGenerateImmutableSubject(t *testing.T) {
+	g := Generate{Repo: "aflock-ai/cdlock", Environment: "production", Account: "123456789012", OwnerID: "201", RepoID: "1492080903"}
+	b, err := g.JSON()
+	if err != nil {
+		t.Fatal(err)
+	}
+	fs, err := CheckAWS("g.json", b, Options{Environment: "production", Repo: "aflock-ai/cdlock", OwnerID: "201", RepoID: "1492080903"})
+	if err != nil || len(fs) != 0 {
+		t.Fatalf("generated immutable policy: findings %v, err %v", fs, err)
+	}
+	if !reflect.DeepEqual(g.subject(), "repo:aflock-ai@201/cdlock@1492080903:environment:production") {
+		t.Fatalf("subject = %q", g.subject())
+	}
+	for _, bad := range []Generate{
+		{Repo: "a/b", Environment: "p", Account: "123456789012", OwnerID: "1"},
+		{Repo: "a/b", Environment: "p", Account: "123456789012", OwnerID: "x", RepoID: "2"},
+	} {
+		if _, err := bad.JSON(); err == nil {
+			t.Errorf("%+v: no error", bad)
+		}
+	}
+}

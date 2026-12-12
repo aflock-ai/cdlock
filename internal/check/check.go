@@ -76,7 +76,11 @@ func File(path string, data []byte, profile Profile) (*workflow.Workflow, []diag
 	if profile == GitHub {
 		kept := fs[:0]
 		for _, f := range fs {
-			if f.Code != "key-not-in-subset" && f.Code != "expression-unknown" {
+			// Triggers outside the cdlock subset are refused only when they
+			// are dangerous (pull_request_target, workflow_run): those
+			// carry their own reason, the rest say "is not in the subset".
+			unknownTrigger := f.Code == "trigger-forbidden" && strings.HasSuffix(f.Message, "is not in the subset")
+			if f.Code != "key-not-in-subset" && f.Code != "expression-unknown" && !unknownTrigger {
 				kept = append(kept, f)
 			}
 		}
@@ -107,6 +111,16 @@ func deployReason(j *workflow.Job) string {
 // without one. The deploy-job rules apply to both.
 func (c *checker) deploying(j *workflow.Job) bool {
 	return j.IsDeploy() || c.profile == GitHub && deployReason(j) != ""
+}
+
+// selfHosted reports a runs-on that names the self-hosted label.
+func selfHosted(runsOn string) bool {
+	for _, l := range strings.Split(runsOn, ",") {
+		if strings.EqualFold(strings.TrimSpace(l), "self-hosted") {
+			return true
+		}
+	}
+	return false
 }
 
 // deployFile: some job in the file deploys.
@@ -260,6 +274,9 @@ func (c *checker) job(j *workflow.Job) {
 		if why := deployReason(j); why != "" {
 			c.refuse(j.Line, "deploy-no-environment", "job %s deploys (%s) but declares no environment:, so no required reviewer gates it, a cloud's OIDC trust cannot pin an environment, and any secret it reads is a repository secret any branch can read; give it environment: with required reviewers", j.ID, why)
 		}
+	}
+	if c.profile == GitHub && c.deploying(j) && selfHosted(j.RunsOn) {
+		c.refuse(w.Lines.At(path+".runs-on"), "runs-on-self-hosted", "deploy job %s runs on a self-hosted runner (%s); a runner host that outlives the job keeps what one job leaves for the next, and Shai-Hulud registered infected machines as runners; deploy from a GitHub-hosted runner, or an ephemeral runner that serves one job", j.ID, j.RunsOn)
 	}
 	if c.profile == GitHub {
 		if j.EgressSet {
@@ -578,6 +595,9 @@ func (c *checker) textCtx(s string, line int, j *workflow.Job, earlier map[strin
 		refs, probs := expr.Validate(body, expr.Context{AllowSecrets: secretsOK})
 		for _, p := range probs {
 			msg := p.Message
+			if p.Code == "secrets-reference" && c.profile == GitHub && strings.HasPrefix(msg, "secrets.GITHUB_TOKEN:") {
+				continue // the job's own token, the same as github.token, which permissions: scopes
+			}
 			if p.Code == "secrets-reference" && c.profile == GitHub {
 				// A repository secret is readable by any workflow pushed to any
 				// branch, whatever permissions it declares (HashiCorp,

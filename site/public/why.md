@@ -210,15 +210,15 @@ jobs:
 
 ## Shai-Hulud v2, 2025-11
 
-Shai-Hulud v2, 2025-11: infected hosts registered as self-hosted runners. A cdlock deploy job never runs on a host label and never runs repo code.
+Shai-Hulud v2, 2025-11: infected hosts registered as self-hosted runners. A deploy job on a self-hosted runner runs on whatever host took that label.
 
 Source: https://www.wiz.io/blog/shai-hulud-2-0-ongoing-supply-chain-attack
 
 Reproduce it (from a clone of https://github.com/aflock-ai/cdlock):
 
-    cdlock check -profile cdlock testdata/attacks/shai-hulud-runner-2025-11.yml
+    cdlock check -profile github testdata/attacks/shai-hulud-runner-2025-11.yml
 
-Expected: exit status 1, and exactly these codes: `deploy-no-artifact`, `deploy-step-forbidden`, `runs-on-class`, `secrets-reference`, `uses-unpinned`.
+Expected: exit status 1, and exactly these codes: `runs-on-self-hosted`, `uses-unpinned`.
 
 <details><summary>The workflow</summary>
 
