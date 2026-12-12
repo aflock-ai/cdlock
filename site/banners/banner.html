@@ -1,0 +1,127 @@
+<!doctype html>
+<!-- Social cards for cdlock.dev. Render with site/banners/render.md; each
+     variant is selected by ?v= (home, pricing, start, github).
+     Terminal lines are real cdlock output (README, examples/aws-ecs). -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>cdlock social card</title>
+<style>
+@font-face { font-family: 'DM Sans Variable'; font-weight: 100 1000; src: url(../public/fonts/dm-sans-latin-wght-normal.woff2) format('woff2-variations'); }
+@font-face { font-family: 'DM Mono'; font-weight: 400; src: url(../public/fonts/dm-mono-latin-400-normal.woff2) format('woff2'); }
+@font-face { font-family: 'DM Mono'; font-weight: 500; src: url(../public/fonts/dm-mono-latin-500-normal.woff2) format('woff2'); }
+:root {
+  --paper: #1a1d21; --ink: #e8eaed; --muted: #aeb4c0; --line: #34373d;
+  --accent: #ffa624; --panel: #222529; --panel-2: #26292e;
+  --red: #f2655a; --red-ink: #f2877d; --red-soft: #2a1f1e; --red-line: #5a2e2a;
+  --green: #3dba83; --term-ink: #c9ced6;
+  --sans: 'DM Sans Variable', system-ui, sans-serif;
+  --mono: 'DM Mono', ui-monospace, monospace;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--paper); }
+.card { position: relative; width: 1200px; height: 630px; overflow: hidden; color: var(--ink); font-family: var(--sans);
+  background: radial-gradient(900px 520px at 100% 0%, rgba(255,166,36,.13), transparent 60%), var(--paper);
+  display: grid; grid-template-columns: 560px 1fr; gap: 40px; padding: 64px 64px 56px; }
+body.github .card { width: 1280px; height: 640px; grid-template-columns: 600px 1fr; padding: 72px 72px 60px; }
+.card::after { content: ""; position: absolute; inset: 0; border-top: 6px solid var(--accent); pointer-events: none; }
+.left { display: flex; flex-direction: column; min-width: 0; }
+.brand { display: flex; align-items: center; gap: 14px; font-weight: 700; font-size: 34px; letter-spacing: -.02em; }
+.brand svg { width: 40px; height: 40px; color: var(--accent); }
+.brand .keyhole { fill: var(--paper); }
+h1 { margin: 42px 0 0; font-size: 76px; line-height: .98; letter-spacing: -.05em; font-weight: 750; text-wrap: balance; }
+.sub { margin: 22px 0 0; font-size: 28px; line-height: 1.25; color: var(--ink); font-weight: 550; letter-spacing: -.01em; }
+.foot { margin-top: auto; font: 500 20px var(--mono); color: var(--muted); letter-spacing: .01em; }
+.foot b { color: var(--accent); font-weight: 500; }
+.right { display: flex; align-items: center; min-width: 0; }
+.term { width: 100%; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 30px 80px rgba(0,0,0,.45); overflow: hidden; }
+.term-top { display: flex; align-items: center; gap: 10px; padding: 14px 18px; background: var(--panel-2); border-bottom: 1px solid var(--line); font: 500 15px var(--mono); color: var(--muted); }
+.dots { display: flex; gap: 7px; } .dots i { width: 11px; height: 11px; border-radius: 50%; background: #3b3f46; display: block; }
+.term-body { padding: 22px 22px 24px; font: 400 17px/1.6 var(--mono); color: var(--term-ink); }
+.prompt { color: var(--accent); margin-right: 10px; }
+.l { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ref { display: flex; gap: 12px; align-items: baseline; margin-top: 8px; }
+.ref .at { color: var(--muted); min-width: 54px; }
+.code { color: var(--red-ink); background: var(--red-soft); border: 1px solid var(--red-line); border-radius: 6px; padding: 1px 8px; font-size: 16px; }
+.sum { margin-top: 14px; color: #e2a03f; }
+.ok { color: var(--green); }
+.tiers { display: grid; gap: 14px; width: 100%; }
+.tier { display: flex; align-items: baseline; gap: 16px; padding: 22px 26px; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; }
+.tier .n { font: 500 15px var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--muted); width: 140px; }
+.tier .p { font-size: 40px; font-weight: 750; letter-spacing: -.03em; }
+.tier .u { font-size: 18px; color: var(--muted); }
+.tier.free { border-color: rgba(61,186,131,.45); }
+.tier.free .p { color: var(--green); }
+.steps { list-style: none; margin: 18px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.steps li { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; font-size: 17px; font-weight: 600; display: flex; gap: 10px; align-items: center; }
+.steps b { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--accent); color: var(--paper); font: 600 15px var(--mono); }
+.variant { display: none; } .variant.on { display: contents; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="left">
+    <div class="brand"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M8.5 12V9.5a5.5 5.5 0 0 1 11 0V12" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><rect x="4.5" y="12" width="19" height="13.5" rx="3.5" fill="currentColor"/><path class="keyhole" d="M14 16.2a1.9 1.9 0 0 0-1 3.5v2h2v-2a1.9 1.9 0 0 0-1-3.5z"/></svg>cdlock</div>
+
+    <div class="variant" data-v="home github">
+      <h1>Lock the last mile.</h1>
+      <p class="sub">Secure-by-default CD for GitHub Actions. Refuses the deploy patterns behind real credential thefts.</p>
+    </div>
+    <div class="variant" data-v="pricing">
+      <h1>The core is free.</h1>
+      <p class="sub">Check, trust, verify and admit are open source. Hosted, signed evidence when you want it.</p>
+    </div>
+    <div class="variant" data-v="start">
+      <h1>Set up cdlock in about ten minutes.</h1>
+      <p class="sub">Step by step, or hand one sentence to your coding agent.</p>
+    </div>
+
+    <div class="foot"><b>cdlock.dev</b> · Apache-2.0 · open source</div>
+  </div>
+
+  <div class="right">
+    <div class="variant" data-v="home github">
+      <div class="term">
+        <div class="term-top"><span class="dots"><i></i><i></i><i></i></span>AWS's ECS deploy workflow, from its docs</div>
+        <div class="term-body">
+          <div class="l"><span class="prompt">$</span>cdlock check aws-ecs/github.yml</div>
+          <div class="ref"><span class="at">:1</span><span class="code">permissions-missing</span></div>
+          <div class="ref"><span class="at">:13</span><span class="code">checkout-persist-credentials</span></div>
+          <div class="ref"><span class="at">:13</span><span class="code">deploy-checkout</span></div>
+          <div class="ref"><span class="at">:13</span><span class="code">uses-unpinned</span></div>
+          <div class="ref"><span class="at">:15</span><span class="code">static-cloud-key</span></div>
+          <div class="ref"><span class="at">:15</span><span class="code">static-cloud-key</span></div>
+          <div class="l sum">… 1 file(s), 11 refusal(s)</div>
+        </div>
+      </div>
+    </div>
+    <div class="variant" data-v="pricing">
+      <div class="tiers">
+        <div class="tier free"><span class="n">Community</span><span class="p">$0</span><span class="u">open source</span></div>
+        <div class="tier"><span class="n">Developer</span><span class="p">$8.99</span><span class="u">per developer / month</span></div>
+        <div class="tier"><span class="n">Platform</span><span class="p">$59</span><span class="u">per user / month</span></div>
+      </div>
+    </div>
+    <div class="variant" data-v="start">
+      <div style="width:100%">
+      <div class="term">
+        <div class="term-top"><span class="dots"><i></i><i></i><i></i></span>your terminal</div>
+        <div class="term-body">
+          <div class="l"><span class="prompt">$</span>curl -fsSL cdlock.dev/install.sh | sh</div>
+          <div class="l ok" style="font-size:14.5px">Installed ~/.local/bin/cdlock (v0.1.2, sha256 …)</div>
+          <div class="l" style="margin-top:12px"><span class="prompt">$</span>cdlock check .github/workflows</div>
+        </div>
+      </div>
+      <ol class="steps"><li><b>1</b>Install</li><li><b>2</b>Check</li><li><b>3</b>Fix</li><li><b>4</b>PRs</li></ol>
+      </div>
+    </div>
+  </div>
+  </div>
+</div>
+<script>
+const v = new URLSearchParams(location.search).get('v') || (location.hash || '#home').slice(1);
+if (v === 'github') document.body.classList.add('github');
+document.querySelectorAll('.variant').forEach(el => { if (el.dataset.v.split(' ').includes(v)) el.classList.add('on'); });
+</script>
+</body>
+</html>

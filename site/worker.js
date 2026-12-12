@@ -11,7 +11,7 @@ const ASSETS = new Set(["/", "/index.html", "/pricing", "/pricing/", "/pricing.h
   "/check/cdlock.wasm", "/check/wasm_exec.js", "/check/samples.json"]);
 // The walkthrough films, their recordings and narration (site/walkthrough),
 // and one Markdown page per example.
-const MEDIA = /^\/(casts\/[a-z0-9-]+\.cast|narration\/[a-z0-9-]+\.mp3|films\/[a-z0-9-]+(\.html)?|examples\/[a-z0-9-]+\.md)$/;
+const MEDIA = /^\/(og\/[a-z]+\.png|casts\/[a-z0-9-]+\.cast|narration\/[a-z0-9-]+\.mp3|films\/[a-z0-9-]+(\.html)?|examples\/[a-z0-9-]+\.md)$/;
 // A page's Markdown twin, for a client that asks for text/markdown.
 const MARKDOWN = { "/": "/index.md", "/index.html": "/index.md", "/pricing": "/pricing.md", "/pricing.html": "/pricing.md", "/start": "/start.md", "/start.html": "/start.md" };
 // Where an agent finds the Markdown, the index and the docs (RFC 8288).
