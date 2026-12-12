@@ -19,7 +19,7 @@
 # POSIX sh: under `curl | sh` the shebang is never read.
 set -eu
 
-VERSION="v0.1.1"
+VERSION="v0.1.2"
 BASE="${CDLOCK_BASE_URL:-https://github.com/aflock-ai/cdlock/releases/download/$VERSION}"
 BIN_DIR="${CDLOCK_BIN_DIR:-$HOME/.local/bin}"
 
@@ -41,10 +41,10 @@ esac
 
 asset="cdlock_${os}_${arch}"
 case "$asset" in
-  cdlock_darwin_amd64) want="3e2fa7243917c6e2edbe0d827eba01cf204f0c0aeae19968274dacc6e068780b" ;;
-  cdlock_darwin_arm64) want="3ba229728b5ba7a883ef69c779ac2f8461c27719863203575d97f9f5d19654fa" ;;
-  cdlock_linux_amd64) want="c4747996daaf0cc029b25006ece00e36e00eb4b87996b130dfde5beab6bae0a9" ;;
-  cdlock_linux_arm64) want="eb333e134856e85e350db356af29f5b2627602018bfdf4ec6c980777e991c5ad" ;;
+  cdlock_darwin_amd64) want="68be45c5d6e2260c31d2b2e71a46e95590416dc9afcb80a746a0779e458943b6" ;;
+  cdlock_darwin_arm64) want="66a3d6b335bc8cd58eaad82e51266530c27e9573434923b1afcf7e2c1756a6f2" ;;
+  cdlock_linux_amd64) want="55fc3c9e7eaff6425167ac54e4f01151525b5e38b0d1b210f131db8265cabcc5" ;;
+  cdlock_linux_arm64) want="fd0b4c6b71592067b0c70201b78bf7ef8b9c2bb067cc6ef0759e404e07e93c4c" ;;
   *) fail "no pinned build for $asset" ;;
 esac
 
