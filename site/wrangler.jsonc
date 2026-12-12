@@ -9,5 +9,13 @@
   },
   "workers_dev": true,
   "routes": [{ "pattern": "cdlock.dev", "custom_domain": true }],
-  "observability": { "enabled": false }
+  "observability": { "enabled": false },
+  // Page loads and /cl/e beacon events (edge/capture.js). Created with
+  // `wrangler d1 create cdlock-analytics` and edge/schema.sql applied.
+  "d1_databases": [
+    { "binding": "DB", "database_name": "cdlock-analytics", "database_id": "33f9140b-d7a7-46f2-9184-7a1a4fc07478" }
+  ],
+  // /api/journey (edge/journey.js): salespot's CdlockProducer entrypoint signs
+  // cdlock.dev journey events with its own key, so this Worker holds none.
+  "services": [{ "binding": "SALESPOT", "service": "salespot", "entrypoint": "CdlockProducer" }]
 }
