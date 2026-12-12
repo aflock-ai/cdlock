@@ -43,8 +43,8 @@ const GOOGLE_ADS = "https://googleads.g.doubleclick.net https://pagead2.googlesy
 
 const SECURITY_HEADERS = {
   "content-security-policy":
-    `default-src 'none'; script-src 'self' 'wasm-unsafe-eval' ${GOOGLE} https://www.google.com; style-src 'self' ${BANNER_STYLE_HASH}; font-src 'self'; ` +
-    `img-src 'self' data: ${GOOGLE} ${GOOGLE_ADS}; media-src 'self'; connect-src 'self' ${GOOGLE} ${GOOGLE_ADS} https://ad.doubleclick.net; ` +
+    `default-src 'none'; script-src 'self' 'wasm-unsafe-eval' ${GOOGLE} https://www.google.com https://googleads.g.doubleclick.net; style-src 'self' ${BANNER_STYLE_HASH}; font-src 'self'; ` +
+    `img-src 'self' data: ${GOOGLE} ${GOOGLE_ADS} https://ad.doubleclick.net; media-src 'self'; connect-src 'self' ${GOOGLE} ${GOOGLE_ADS} https://ad.doubleclick.net; ` +
     "frame-src https://www.googletagmanager.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
   "strict-transport-security": "max-age=63072000; includeSubDomains; preload",
   "x-content-type-options": "nosniff",
