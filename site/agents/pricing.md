@@ -12,8 +12,7 @@ Archivista you run. The Action's verify mode and the gate read the TestifySec
 platform. The TestifySec platform provides the attestations:
 signed, stored evidence for every check, build and deploy.
 
-- **Community**: $0, Apache-2.0. The Action (check, verify, trust, gate; installs
-  from v0.1.1), the
+- **Community**: $0, Apache-2.0. The Action (check, verify, trust, gate), the
   `cdlock` CLI including `trust generate`, `cdlock-verifier` (admission
   webhook or behind Kyverno), every refusal code, the incident suite and the
   examples. The CLI and cluster verifiers with your own keys and Archivista,

@@ -12,7 +12,7 @@ that blocks you.
 ## 1. Install the CLI
 
     go version
-    go install github.com/aflock-ai/cdlock/cmd/cdlock@main
+    go install github.com/aflock-ai/cdlock/cmd/cdlock@latest
     cdlock version
 
 It needs Go 1.27.4 or later. If `go` is missing or older, stop.
@@ -52,20 +52,15 @@ Show your human the diff before you commit it.
 
 ## 4. Run the check on every pull request
 
-Add `.github/workflows/cdlock.yml`. Pin cdlock to the commit you installed:
-
-    git ls-remote https://github.com/aflock-ai/cdlock main
-
-Put that commit in place of COMMIT:
+Add `.github/workflows/cdlock.yml`. It runs the cdlock Action pinned to the
+v0.1.1 release commit, with `attest: "false"`, so nothing leaves the runner:
 
 ```yaml
 JOB
 ```
 
 Run `cdlock check -profile github .github/workflows/cdlock.yml` on it too; it
-passes. Once the Action's first release (v0.1.1) is published you can replace
-the last two steps with `uses: aflock-ai/cdlock@<commit>`; see
-https://github.com/aflock-ai/cdlock#add-it-to-github-actions.
+passes. cdlock runs this exact file on its own repository.
 
 ## 5. Optional: verify and trust
 

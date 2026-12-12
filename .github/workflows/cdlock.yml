@@ -1,0 +1,16 @@
+name: cdlock
+on:
+  pull_request:
+    paths: [".github/workflows/**"]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: "false"
+      - uses: aflock-ai/cdlock@34543e2eeb4115cbf66a0f8c6b888d963d891687 # v0.1.1
+        with:
+          attest: "false"

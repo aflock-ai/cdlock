@@ -31,12 +31,12 @@ fail() {
 case "$(uname -s)" in
   Linux) os=linux ;;
   Darwin) os=darwin ;;
-  *) fail "no cdlock build for $(uname -s); with Go 1.27.4 or later: go install github.com/aflock-ai/cdlock/cmd/cdlock@main" ;;
+  *) fail "no cdlock build for $(uname -s); with Go 1.27.4 or later: go install github.com/aflock-ai/cdlock/cmd/cdlock@latest" ;;
 esac
 case "$(uname -m)" in
   x86_64 | amd64) arch=amd64 ;;
   aarch64 | arm64) arch=arm64 ;;
-  *) fail "no cdlock build for $(uname -m); with Go 1.27.4 or later: go install github.com/aflock-ai/cdlock/cmd/cdlock@main" ;;
+  *) fail "no cdlock build for $(uname -m); with Go 1.27.4 or later: go install github.com/aflock-ai/cdlock/cmd/cdlock@latest" ;;
 esac
 
 asset="cdlock_${os}_${arch}"
@@ -58,7 +58,7 @@ trap 'rm -rf "$tmp"' EXIT INT TERM
 
 printf 'Downloading cdlock %s (%s)\n' "$VERSION" "$asset"
 if ! curl -fsSL --retry 3 -o "$tmp/cdlock" "$BASE/$asset"; then
-  fail "could not download $BASE/$asset. If the $VERSION release isn't published yet, install with Go 1.27.4 or later: go install github.com/aflock-ai/cdlock/cmd/cdlock@main"
+  fail "could not download $BASE/$asset. With Go 1.27.4 or later you can also run: go install github.com/aflock-ai/cdlock/cmd/cdlock@$VERSION"
 fi
 
 got=$(sha "$tmp/cdlock")

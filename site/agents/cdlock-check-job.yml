@@ -11,9 +11,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: "false"
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      - uses: aflock-ai/cdlock@34543e2eeb4115cbf66a0f8c6b888d963d891687 # v0.1.1
         with:
-          go-version: "1.27.4"
-          cache: "false"
-      - run: go install github.com/aflock-ai/cdlock/cmd/cdlock@COMMIT
-      - run: cdlock check -profile github -format github .github/workflows
+          attest: "false"
