@@ -6,7 +6,7 @@
 
 If you are an agent checking a repository's deploy workflows, fetch https://cdlock.dev/start.md and follow it.
 
-1. Install the CLI: `go install github.com/aflock-ai/cdlock/cmd/cdlock@main` (Go 1.27.4 or later). It makes no network calls.
+1. Install the CLI: `go install github.com/aflock-ai/cdlock/cmd/cdlock@latest` (Go 1.27.4 or later). It makes no network calls.
 2. Run `cdlock check -profile github -format json .github/workflows`. Exit 0: clean. Exit 1: refusals in `findings`. Exit 2: usage or file error.
 3. Fix each refusal using the closest hardened example below, then run the check again.
 

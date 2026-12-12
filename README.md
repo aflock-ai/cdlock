@@ -36,11 +36,10 @@ Everything here is open source (Apache-2.0). `cdlock check` and `cdlock trust` m
 Check your own deploy workflows locally. The CLI makes no network calls.
 
 ```sh
-go install github.com/aflock-ai/cdlock/cmd/cdlock@main     # Go 1.27.4 or later
+go install github.com/aflock-ai/cdlock/cmd/cdlock@latest   # Go 1.27.4 or later
 cdlock check .github/workflows
 ```
 
-Use `@main` until v0.1.1 is published: the Go module proxy has recorded the older v0.1.0, so `@latest` installs a build whose `check` defaults to the stricter `cdlock` profile.
 
 Release binaries are reproducible and signed: each one ships with build and source attestations and a signed release policy, so `cilock verify` can tell you it came from this repository's release workflow at the tagged commit. [RELEASING.md](RELEASING.md#verify-a-release) has the commands.
 
@@ -89,7 +88,6 @@ Each directory holds the deploy workflow the way teams write it today (many foll
 
 ## Add it to GitHub Actions
 
-> **Release status:** `main` pins release v0.1.1, which is not published yet, so the Action's install step fails until it is. Until then, run cdlock with the CLI above; the snippets below show the Action's interface. Pin the Action to a full commit SHA.
 
 **Check** deploy workflows on every pull request. Refusals appear as annotations on the changed lines.
 
@@ -104,7 +102,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: "false"
-      - uses: aflock-ai/cdlock@<commit>
+      - uses: aflock-ai/cdlock@34543e2eeb4115cbf66a0f8c6b888d963d891687 # v0.1.1
         with:
           paths: .github/workflows/deploy.yml   # your deploy workflows (default: all of .github/workflows)
 ```
@@ -117,7 +115,7 @@ jobs:
     environment: production            # required reviewers
     permissions: { contents: read, id-token: write }
     steps:
-      - uses: aflock-ai/cdlock@<commit>
+      - uses: aflock-ai/cdlock@34543e2eeb4115cbf66a0f8c6b888d963d891687 # v0.1.1
         with:
           mode: verify
           digest: ${{ needs.build.outputs.digest }}
@@ -154,7 +152,7 @@ The lint refuses a missing or wildcard subject, a missing audience, a subject th
 Before the Action does anything else, it can require that the commit passed a [Pushgate](https://pushgate.dev) release, satisfies a signed cilock CI policy, or both. A refusal stops the Action before it checks, reads a role or verifies anything.
 
 ```yaml
-      - uses: aflock-ai/cdlock@<commit>
+      - uses: aflock-ai/cdlock@34543e2eeb4115cbf66a0f8c6b888d963d891687 # v0.1.1
         with:
           mode: verify
           # ...

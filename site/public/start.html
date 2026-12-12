@@ -105,7 +105,7 @@
   <div class="wrap steps">
     <article class="step" id="step-1">
       <div class="step-head"><span class="step-n">1</span><h2>Install the CLI</h2><span class="tier tier-free">Free</span></div>
-      <div class="copy-block"><code id="cmd-install">go install github.com/aflock-ai/cdlock/cmd/cdlock@main</code><button type="button" class="copy" data-copy="cmd-install">Copy</button></div>
+      <div class="copy-block"><code id="cmd-install">go install github.com/aflock-ai/cdlock/cmd/cdlock@latest</code><button type="button" class="copy" data-copy="cmd-install">Copy</button></div>
       <dl class="what">
         <div><dt>Needs</dt><dd>Go 1.27.4 or later (<code>go version</code>). Older Go 1.21+ downloads 1.27.4 by itself the first time.</dd></div>
         <div><dt>What happens</dt><dd>Go downloads cdlock's source and builds one binary, <code>cdlock</code>, into <code>$(go env GOPATH)/bin</code>. It takes a few seconds.</dd></div>
@@ -175,7 +175,7 @@
 
     <article class="step" id="step-4">
       <div class="step-head"><span class="step-n">4</span><h2>Check every pull request</h2><span class="tier tier-free">Free</span></div>
-      <p>Add this as <code>.github/workflows/cdlock.yml</code>. Put the commit you installed in place of <code>COMMIT</code> (<code>git ls-remote https://github.com/aflock-ai/cdlock main</code>), so the check can't change under you.</p>
+      <p>Add this as <code>.github/workflows/cdlock.yml</code>. It runs the cdlock Action pinned to the v0.1.1 release commit, so the check can't change under you, and cdlock runs this same file on its own repository.</p>
       <div class="copy-block copy-pre"><pre id="cmd-job">name: cdlock
 on:
   pull_request:
@@ -189,16 +189,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: "false"
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      - uses: aflock-ai/cdlock@34543e2eeb4115cbf66a0f8c6b888d963d891687 # v0.1.1
         with:
-          go-version: "1.27.4"
-          cache: "false"
-      - run: go install github.com/aflock-ai/cdlock/cmd/cdlock@COMMIT
-      - run: cdlock check -profile github -format github .github/workflows</pre><button type="button" class="copy" data-copy="cmd-job">Copy</button></div>
+          attest: "false"</pre><button type="button" class="copy" data-copy="cmd-job">Copy</button></div>
       <dl class="what">
         <div><dt>What happens</dt><dd>On every pull request that changes a workflow, GitHub runs the check and shows each refusal as an annotation on the changed line. The job fails if anything is refused.</dd></div>
-        <div><dt>Permissions</dt><dd>Read-only: it reads the repository and nothing else. It holds no secrets. cdlock checks this file too, and it passes.</dd></div>
-        <div><dt>Later</dt><dd>When v0.1.1 is published, the last two steps become <code>uses: aflock-ai/cdlock@&lt;commit&gt;</code>.</dd></div>
+        <div><dt>Permissions</dt><dd>Read-only: it reads the repository and nothing else. It holds no secrets, and with <code>attest: "false"</code> nothing leaves the runner. cdlock checks this file too, and it passes.</dd></div>
       </dl>
     </article>
 

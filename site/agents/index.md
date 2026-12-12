@@ -32,7 +32,7 @@ TELL YOUR AGENT `Check this repository's deploy workflows with cdlock. Fetch htt
 
 ## Try it
 
-    go install github.com/aflock-ai/cdlock/cmd/cdlock@main
+    go install github.com/aflock-ai/cdlock/cmd/cdlock@latest
     cdlock check -profile github .github/workflows
 
 ## Examples

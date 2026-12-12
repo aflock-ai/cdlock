@@ -12,7 +12,7 @@ that blocks you.
 ## 1. Install the CLI
 
     go version
-    go install github.com/aflock-ai/cdlock/cmd/cdlock@main
+    go install github.com/aflock-ai/cdlock/cmd/cdlock@latest
     cdlock version
 
 It needs Go 1.27.4 or later. If `go` is missing or older, stop.
@@ -68,11 +68,8 @@ Show your human the diff before you commit it.
 
 ## 4. Run the check on every pull request
 
-Add `.github/workflows/cdlock.yml`. Pin cdlock to the commit you installed:
-
-    git ls-remote https://github.com/aflock-ai/cdlock main
-
-Put that commit in place of COMMIT:
+Add `.github/workflows/cdlock.yml`. It runs the cdlock Action pinned to the
+v0.1.1 release commit, with `attest: "false"`, so nothing leaves the runner:
 
 ```yaml
 name: cdlock
@@ -88,18 +85,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: "false"
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      - uses: aflock-ai/cdlock@34543e2eeb4115cbf66a0f8c6b888d963d891687 # v0.1.1
         with:
-          go-version: "1.27.4"
-          cache: "false"
-      - run: go install github.com/aflock-ai/cdlock/cmd/cdlock@COMMIT
-      - run: cdlock check -profile github -format github .github/workflows
+          attest: "false"
 ```
 
 Run `cdlock check -profile github .github/workflows/cdlock.yml` on it too; it
-passes. Once the Action's first release (v0.1.1) is published you can replace
-the last two steps with `uses: aflock-ai/cdlock@<commit>`; see
-https://github.com/aflock-ai/cdlock#add-it-to-github-actions.
+passes. cdlock runs this exact file on its own repository.
 
 ## 5. Optional: verify and trust
 
