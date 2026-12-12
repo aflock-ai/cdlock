@@ -34,7 +34,8 @@ if [ "${CDLOCK_MODE:-check}" = trust ]; then
   if [ -n "${CDLOCK_ROLE_FILE:-}" ]; then
     # The role this job assumed must trust this repository, whatever the
     # repo input says.
-    exec "$bin" trust ${envflag[@]+"${envflag[@]}"} -repo "${GITHUB_REPOSITORY:?}" "$CDLOCK_ROLE_FILE"
+    exec "$bin" trust ${envflag[@]+"${envflag[@]}"} -repo "${GITHUB_REPOSITORY:?}" \
+      -owner-id "${GITHUB_REPOSITORY_OWNER_ID:-}" -repo-id "${GITHUB_REPOSITORY_ID:-}" "$CDLOCK_ROLE_FILE"
   fi
   repo="${CDLOCK_REPO:-${GITHUB_REPOSITORY:-}}"
   [ "$repo" = any ] && repo=""

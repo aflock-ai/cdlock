@@ -15,6 +15,10 @@ type Generate struct {
 	Repo        string // OWNER/NAME
 	Environment string
 	Account     string // 12-digit AWS account id
+	// OwnerID and RepoID, both set, select GitHub's immutable subject
+	// (repo:OWNER@OWNER_ID/NAME@REPO_ID:environment:ENV), the default for
+	// repositories created after 2026-07-15 and those opted in.
+	OwnerID, RepoID string
 }
 
 var (
@@ -31,6 +35,10 @@ func (g Generate) validate() error {
 		return fmt.Errorf("environment %q must be a literal GitHub environment name", g.Environment)
 	case !accountRe.MatchString(g.Account):
 		return fmt.Errorf("account %q must be a 12-digit AWS account id", g.Account)
+	case (g.OwnerID == "") != (g.RepoID == ""):
+		return fmt.Errorf("owner-id and repo-id go together: GitHub's immutable subject carries both")
+	case g.OwnerID != "" && (!numeric(g.OwnerID) || !numeric(g.RepoID)):
+		return fmt.Errorf("owner-id %q and repo-id %q must be numeric GitHub ids", g.OwnerID, g.RepoID)
 	}
 	return nil
 }
@@ -40,6 +48,10 @@ func (g Generate) provider() string {
 }
 
 func (g Generate) subject() string {
+	if g.OwnerID != "" {
+		owner, name, _ := strings.Cut(g.Repo, "/")
+		return "repo:" + owner + "@" + g.OwnerID + "/" + name + "@" + g.RepoID + ":environment:" + g.Environment
+	}
 	return "repo:" + g.Repo + ":environment:" + g.Environment
 }
 

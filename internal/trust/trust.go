@@ -27,6 +27,11 @@ type Options struct {
 	// subject must name exactly it (GitHub owner and repository names are
 	// case-insensitive).
 	Repo string
+	// OwnerID and RepoID, when set, are the numeric ids GitHub puts in an
+	// immutable subject (repo:OWNER@OWNER_ID/NAME@REPO_ID:...). A subject
+	// in that form must carry exactly these ids. Subjects in the older
+	// name-only form are still accepted.
+	OwnerID, RepoID string
 }
 
 // CheckAWS lints one AWS trust policy.
@@ -57,7 +62,7 @@ func CheckAWS(file string, data []byte, o Options) ([]diag.Finding, error) {
 		}
 		wild, noEnv, otherRepo := false, false, false
 		for _, v := range sub {
-			if o.Repo != "" && !pinsRepo(v.value, o.Repo) {
+			if o.Repo != "" && !pinsRepo(v.value, o) {
 				otherRepo = true
 			}
 			if v.like && strings.ContainsAny(v.value, "*?") {
@@ -71,7 +76,7 @@ func CheckAWS(file string, data []byte, o Options) ([]diag.Finding, error) {
 			refuse("trust-sub-wildcard", "%s: a wildcard subject lets other repositories, branches or pull requests assume this role", where)
 		}
 		if otherRepo {
-			refuse("trust-sub-repo", "%s: the subject must name repository %s (repo:%s:environment:NAME), so no other repository's jobs can assume this role", where, o.Repo, o.Repo)
+			refuse("trust-sub-repo", "%s: the subject must name repository %s (repo:%s:environment:NAME, or repo:OWNER@OWNER_ID/NAME@REPO_ID:environment:NAME for repositories with immutable subjects), so no other repository's jobs can assume this role", where, o.Repo, o.Repo)
 		}
 		if noEnv {
 			want := "a GitHub environment"
@@ -126,8 +131,54 @@ func exactly(vs []condValue, want string) bool {
 	return true
 }
 
-func pinsRepo(sub, repo string) bool {
-	return strings.HasPrefix(strings.ToLower(sub), "repo:"+strings.ToLower(repo)+":")
+// pinsRepo reports whether a subject names o.Repo, in either of GitHub's
+// formats: repo:OWNER/NAME:... or, for repositories created after
+// 2026-07-15 or opted in, the immutable repo:OWNER@OWNER_ID/NAME@REPO_ID:...
+// An immutable subject's ids must be numeric, and equal o.OwnerID and
+// o.RepoID when those are known.
+func pinsRepo(sub string, o Options) bool {
+	s := strings.ToLower(sub)
+	if !strings.HasPrefix(s, "repo:") {
+		return false
+	}
+	path, _, ok := strings.Cut(s[len("repo:"):], ":")
+	if !ok {
+		return false
+	}
+	owner, name, ok := strings.Cut(path, "/")
+	if !ok {
+		return false
+	}
+	ownerName, ownerID, ownerHasID := strings.Cut(owner, "@")
+	repoName, repoID, repoHasID := strings.Cut(name, "@")
+	if ownerHasID != repoHasID {
+		return false
+	}
+	wantOwner, wantName, _ := strings.Cut(strings.ToLower(o.Repo), "/")
+	if ownerName != wantOwner || repoName != wantName {
+		return false
+	}
+	if ownerHasID {
+		if !numeric(ownerID) || !numeric(repoID) {
+			return false
+		}
+		if o.OwnerID != "" && ownerID != o.OwnerID || o.RepoID != "" && repoID != o.RepoID {
+			return false
+		}
+	}
+	return true
+}
+
+func numeric(s string) bool {
+	if s == "" {
+		return false
+	}
+	for _, r := range s {
+		if r < '0' || r > '9' {
+			return false
+		}
+	}
+	return true
 }
 
 // IsTrustPolicy reports whether data is a policy document with at least one

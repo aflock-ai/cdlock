@@ -35,8 +35,8 @@ const usage = `cdlock: secure-by-default deploy workflows in GitHub Actions synt
   cdlock transpose -to workflow POLICY
   cdlock refine -policy SIGNED [-format text|json] WORKFLOW
   cdlock digest IMAGE.tar
-  cdlock trust [-environment NAME] [-repo OWNER/NAME] [-skip-non-trust] [-format text|json] ROLE.json...   (AWS role trust policy or get-role output)
-  cdlock trust generate -repo OWNER/NAME -environment NAME -account ID [-format json|terraform|cloudformation]
+  cdlock trust [-environment NAME] [-repo OWNER/NAME [-owner-id ID -repo-id ID]] [-skip-non-trust] [-format text|json] ROLE.json...   (AWS role trust policy or get-role output)
+  cdlock trust generate -repo OWNER/NAME [-owner-id ID -repo-id ID] -environment NAME -account ID [-format json|terraform|cloudformation]
   cdlock version
 
 Exit status: 0 clean, 1 refused, 2 usage or I/O error.
@@ -387,6 +387,8 @@ func cmdTrust(args []string, stdout io.Writer) (exit, error) {
 	fl := flag.NewFlagSet("trust", flag.ContinueOnError)
 	env := fl.String("environment", "", "the GitHub environment the role is for")
 	repo := fl.String("repo", "", "OWNER/NAME whose jobs may assume the role")
+	ownerID := fl.String("owner-id", "", "numeric owner id; an immutable subject (OWNER@ID/NAME@ID) must carry it")
+	repoID := fl.String("repo-id", "", "numeric repository id; an immutable subject must carry it")
 	skip := fl.Bool("skip-non-trust", false, "skip files with no Principal (permission policies) instead of refusing them")
 	format := fl.String("format", "text", "text or json")
 	if err := fl.Parse(args); err != nil {
@@ -409,7 +411,7 @@ func cmdTrust(args []string, stdout io.Writer) (exit, error) {
 			continue
 		}
 		checked++
-		fs, err := trust.CheckAWS(p, b, trust.Options{Environment: *env, Repo: *repo})
+		fs, err := trust.CheckAWS(p, b, trust.Options{Environment: *env, Repo: *repo, OwnerID: *ownerID, RepoID: *repoID})
 		if err != nil {
 			return 2, err
 		}
@@ -437,13 +439,15 @@ func cmdTrust(args []string, stdout io.Writer) (exit, error) {
 func cmdTrustGenerate(args []string, stdout io.Writer) (exit, error) {
 	fl := flag.NewFlagSet("trust generate", flag.ContinueOnError)
 	repo := fl.String("repo", "", "OWNER/NAME of the repository that deploys")
+	ownerID := fl.String("owner-id", "", "numeric owner id, for repositories with immutable OIDC subjects (created after 2026-07-15 or opted in)")
+	repoID := fl.String("repo-id", "", "numeric repository id, with -owner-id")
 	env := fl.String("environment", "", "the GitHub environment of the deploy job")
 	account := fl.String("account", "", "12-digit AWS account id holding the GitHub OIDC provider")
 	format := fl.String("format", "json", "json, terraform or cloudformation")
 	if err := fl.Parse(args); err != nil {
 		return 2, err
 	}
-	g := trust.Generate{Repo: *repo, Environment: *env, Account: *account}
+	g := trust.Generate{Repo: *repo, Environment: *env, Account: *account, OwnerID: *ownerID, RepoID: *repoID}
 	var out []byte
 	var err error
 	switch *format {
