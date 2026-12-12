@@ -147,7 +147,7 @@ jobs:
 
 mistralai, 2026-05: fork code ran under pull_request_target and poisoned a cache; the publish job restored it and its code stole the OIDC token.
 
-Source: no public write-up is linked here yet; the fixture records the pattern.
+Source: https://nesbitt.io/2026/05/25/github-actions-security-in-python-packages.html
 
 Reproduce it (from a clone of https://github.com/aflock-ai/cdlock):
 

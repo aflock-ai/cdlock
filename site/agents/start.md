@@ -3,24 +3,28 @@
 cdlock reads GitHub Actions workflows and refuses the patterns attackers have
 used to steal deploy credentials: actions pinned by tag, `${{ }}` in shell,
 long-lived cloud keys, checkouts and builds beside a deploy credential, deploy
-jobs with no `environment:`. Each refusal has a stable code and the line it is
-on, so you can fix it and run the check again.
+jobs with no `environment:`, deploy jobs on self-hosted runners. Each refusal
+has a stable code and the line it is on, so you can fix it and run the check
+again.
 
-You do the work. Say to your human only the lines marked SAY, plus anything
-that blocks you.
+Start read-only. Run the check and report what it found before you change
+anything, and ask your human before you edit or commit.
 
 ## 1. Install the CLI
 
-    go version
-    go install github.com/aflock-ai/cdlock/cmd/cdlock@latest
+    curl -fsSL https://cdlock.dev/install.sh | sh
     cdlock version
 
-It needs Go 1.27.4 or later. If `go` is missing or older, stop.
-SAY: "cdlock's CLI needs Go 1.27.4 or later. Install it from https://go.dev/dl/ and I'll continue."
+The installer downloads the release binary for this machine and refuses it
+unless its SHA-256 matches the hash pinned in the script. It installs to
+`~/.local/bin` and needs no Go, account or sudo. If `~/.local/bin` is not on
+PATH, run it as `~/.local/bin/cdlock`. Alternatives:
+`brew install aflock-ai/tap/cdlock`, or with Go 1.27.4 or later,
+`go install github.com/aflock-ai/cdlock/cmd/cdlock@latest`.
 
 The CLI makes no network calls. Nothing leaves this machine.
 
-## 2. Run the check
+## 2. Run the check (read-only)
 
     cdlock check -profile github -format json .github/workflows
 
@@ -28,17 +32,20 @@ Exit status: 0 means no refusals, 1 means refusals (listed in `findings`), 2
 means a usage or file error (fix the command, don't treat it as a pass).
 
 Each finding is `{"code", "message", "file", "line"}`. The message says what
-to change. The codes are listed at https://cdlock.dev/llms-full.txt.
+to change. Every code is explained at
+https://www.testifysec.com/docs/cdlock/codes.
 
-If there are no deploy workflows (nothing logs in to a cloud, pushes an image
-or runs a deploy command), there is little for cdlock to do.
-SAY: "cdlock found no deploy workflows here; it checks the workflows that deploy."
+Report to your human: the files checked, and the findings grouped by file and
+code. If no workflow deploys (nothing logs in to a cloud, pushes an image or
+runs a deploy command), say so; cdlock checks the workflows that deploy.
 
-## 3. Fix the refusals
+## 3. Fix the refusals, with your human's go-ahead
 
 Find the example closest to where this repository deploys and read its
 hardened workflow. Each example has the workflow as most teams write it, the
-refusals cdlock gives it, and the same deploy rewritten to pass:
+refusals cdlock gives it, and the same deploy rewritten to pass. The hardened
+files are templates: keep this repository's triggers, targets, paths and
+credentials, and change only what the refusals name.
 
 EXAMPLES
 
@@ -47,13 +54,14 @@ a deploy job with `environment:` (required reviewers) checks out nothing and
 builds nothing, takes a short-lived OIDC credential, and deploys exactly that
 digest. Actions are pinned to full commit SHAs.
 
-Change one workflow at a time and run the check again after each change.
-Show your human the diff before you commit it.
+Propose the changes as a diff and wait for approval. Change one workflow at a
+time and run the check again after each change.
 
 ## 4. Run the check on every pull request
 
-Add `.github/workflows/cdlock.yml`. It runs the cdlock Action pinned to the
-v0.1.1 release commit, with `attest: "false"`, so nothing leaves the runner:
+With your human's approval, add `.github/workflows/cdlock.yml`. It runs the
+cdlock Action pinned to a release commit, reads the repository and nothing
+else, and with `attest: "false"` sends nothing anywhere:
 
 ```yaml
 JOB
@@ -67,11 +75,21 @@ passes. cdlock runs this exact file on its own repository.
 These need decisions from your human; don't set them up unasked.
 
 - Verify: the deploy job's first step proves the artifact's signed build
-  evidence against a signed policy. It needs CI that signs evidence
+  evidence against a signed policy, from the platform or from your own
+  Archivista (`archivista-url`). It needs CI that signs evidence
   (https://cilock.dev) and a policy. Docs: https://www.testifysec.com/docs/cdlock/
 - Trust: `cdlock trust generate -repo OWNER/NAME -environment production -account ID`
-  writes an AWS role trust policy pinned to one repository and environment;
-  `cdlock trust -environment production ROLE.json` lints one.
+  writes an AWS IAM role trust policy pinned to one repository and
+  environment. Repositories created after 2026-07-15 use GitHub's immutable
+  OIDC subjects: add `-owner-id` and `-repo-id`
+  (`gh api repos/OWNER/NAME -q '.owner.id, .id'`). `cdlock trust -environment
+  production ROLE.json` lints one.
+
+## When you finish
+
+Tell your human what you checked, what you changed (with the diffs), what
+still refuses and why, and any GitHub or cloud settings they need to make
+themselves, such as required reviewers on the deploy environment.
 
 ## Rules
 

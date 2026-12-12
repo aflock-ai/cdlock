@@ -32,7 +32,7 @@
   <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/><path d="m3 17.5 9 5 9-5"/></symbol>
 </svg>
 
-<a class="launch-bar" href="/docs"><span class="lb-pill">Open source</span> cdlock is the CD half of cilock <span aria-hidden="true">→</span></a>
+<a class="launch-bar" href="https://github.com/aflock-ai/cdlock"><span class="lb-pill">Open source</span> Apache-2.0, on GitHub <span aria-hidden="true">→</span></a>
 
 <header class="site-header">
   <div class="wrap header-row">
@@ -41,12 +41,11 @@
       <span>cdlock</span>
     </a>
     <nav aria-label="Main navigation">
-      <a href="#tour">Tour</a>
-      <a href="#checks">Checks</a>
-      <a href="#hashicorp">HashiCorp</a>
-      <a href="#fit">Compare</a>
-      <a href="#examples">Examples</a>
+      <a href="/#checks">Checks</a>
+      <a href="/#examples">Examples</a>
       <a href="/pricing">Pricing</a>
+      <a href="https://www.testifysec.com/docs/cdlock">Docs</a>
+      <a href="https://github.com/aflock-ai/cdlock">GitHub</a>
     </nav>
     <div class="header-actions">
       <button class="theme-toggle" id="theme" type="button">Light</button>
@@ -60,7 +59,8 @@
 <section class="hero2">
     <div class="wrap hero2-copy">
     <h1>Lock the last mile.</h1>
-    <p class="hero-description">tj-actions, Ultralytics, Nx and GhostAction all got in through a CI workflow and left with credentials a job was holding. cdlock is a GitHub Action and an in-cluster verifier that put four checks between a pull request and production.</p>
+    <p class="hero-sub">Secure-by-default CD for GitHub Actions. Open source, Apache-2.0.</p>
+    <p class="hero-description">tj-actions, Ultralytics, Nx and GhostAction each ended with credentials taken from a CI job. cdlock is a GitHub Action and an in-cluster verifier that puts four checks between a pull request and production.</p>
     <div class="hero-actions">
       <a class="button" href="/start">Get started</a>
       <a class="button button-outline" href="#tour">Watch how it works <span aria-hidden="true">▸</span></a>
@@ -272,11 +272,11 @@
     <div class="player" role="group" aria-label="Tour controls">
       <button class="play" id="play" type="button" aria-label="Pause the tour"><span class="i-pause" aria-hidden="true"></span></button>
       <ol class="chapters" id="chapters">
-        <li><button type="button" data-ch="1" aria-current="step"><span class="bar"><i></i></span><span class="chl"><svg class="ico"><use href="#i-pr"/></svg><span class="cht">Pull request</span></span></button></li>
-        <li><button type="button" data-ch="2"><span class="bar"><i></i></span><span class="chl"><svg class="ico"><use href="#i-flow"/></svg><span class="cht">CI signs</span></span></button></li>
-        <li><button type="button" data-ch="3"><span class="bar"><i></i></span><span class="chl"><svg class="ico"><use href="#i-key"/></svg><span class="cht">Deploy job</span></span></button></li>
-        <li><button type="button" data-ch="4"><span class="bar"><i></i></span><span class="chl"><svg class="ico"><use href="#i-role"/></svg><span class="cht">Cloud role</span></span></button></li>
-        <li><button type="button" data-ch="5"><span class="bar"><i></i></span><span class="chl"><svg class="ico"><use href="#i-cluster"/></svg><span class="cht">Cluster</span></span></button></li>
+        <li><button type="button" data-ch="1" aria-label="1. Pull request" aria-current="step"><span class="bar"><i></i></span><span class="chl"><svg class="ico"><use href="#i-pr"/></svg><span class="cht">Pull request</span></span></button></li>
+        <li><button type="button" data-ch="2" aria-label="2. CI signs"><span class="bar"><i></i></span><span class="chl"><svg class="ico"><use href="#i-flow"/></svg><span class="cht">CI signs</span></span></button></li>
+        <li><button type="button" data-ch="3" aria-label="3. Deploy job"><span class="bar"><i></i></span><span class="chl"><svg class="ico"><use href="#i-key"/></svg><span class="cht">Deploy job</span></span></button></li>
+        <li><button type="button" data-ch="4" aria-label="4. Cloud role"><span class="bar"><i></i></span><span class="chl"><svg class="ico"><use href="#i-role"/></svg><span class="cht">Cloud role</span></span></button></li>
+        <li><button type="button" data-ch="5" aria-label="5. Cluster"><span class="bar"><i></i></span><span class="chl"><svg class="ico"><use href="#i-cluster"/></svg><span class="cht">Cluster</span></span></button></li>
       </ol>
     </div>
     <ol class="captions" id="captions" hidden>
@@ -291,9 +291,9 @@
   <div class="wrap">
     <ul class="stats">
       <li><b>4</b><span>checks from pull request to cluster</span></li>
-      <li><b>8</b><span>real incidents replayed as tests</span></li>
+      <li><b>8</b><span>real incidents reproduced as test fixtures</span></li>
       <li><b>17</b><span>deploy targets in the examples</span></li>
-      <li><b>0</b><span>long-lived cloud keys allowed in deploy jobs</span></li>
+      <li><b>0</b><span>accounts needed to check a workflow</span></li>
     </ul>
   </div>
 </section>
@@ -308,7 +308,7 @@
       <div class="try-in">
         <div class="try-bar">
           <label class="try-pick"><span>Sample</span><select id="try-sample" aria-label="Sample workflow"><option value="kubernetes">Kubernetes</option><option value="gke">GKE</option><option value="helm">Helm</option><option value="aws-ecs" selected>Amazon ECS</option><option value="aws-lambda">AWS Lambda</option><option value="elastic-beanstalk">Elastic Beanstalk</option><option value="aws-s3-static-site">Amazon S3</option><option value="gcp-cloud-run">Cloud Run</option><option value="app-engine">App Engine</option><option value="azure-container-apps">Azure Container Apps</option><option value="azure-app-service">Azure App Service</option><option value="cloudflare-workers">Cloudflare Workers</option><option value="vercel">Vercel</option><option value="heroku">Heroku</option><option value="fly-io">Fly.io</option><option value="terraform">Terraform</option><option value="vm-systemd">VMs (systemd)</option></select></label>
-          <label class="try-file" for="try-upload">Open a file</label><input type="file" id="try-upload" accept=".yml,.yaml" hidden>
+          <label class="try-file" for="try-upload">Open a file</label><input type="file" id="try-upload" accept=".yml,.yaml" class="sr-only">
           <button type="button" id="try-run" class="button">Check it</button>
         </div>
         <textarea id="try-text" spellcheck="false" autocomplete="off" aria-label="Workflow YAML"># The AWS-documented ECS pipeline: long-lived keys in secrets, actions by tag.
@@ -376,22 +376,22 @@ jobs:
       <article class="card3d" tabindex="0">
         <span class="c3-n" aria-hidden="true">02</span>
         <h3><svg class="ico c3-ico"><use href="#i-seal"/></svg>Verify</h3>
-        <div class="c3-tiers"><span class="tier tier-free">Free</span><span class="tier tier-dev">Developer: evidence hosted for you</span></div>
-        <p>The deploy job's first step proves the image digest against your signed policy, with every step's evidence bound to the commit it was built from. Without that evidence the job stops before it takes a credential.</p>
+        <div class="c3-tiers"><span class="tier tier-free">Free</span><span class="tier tier-dev">Developer</span></div>
+        <p>The deploy job's first step proves the image digest, and the commit it was built from, against your signed policy. Without passing evidence the job stops before it takes a credential. Bring your own Archivista, or let the Developer plan host the evidence.</p>
         <code class="c3-code">mode: verify</code>
       </article>
       <article class="card3d" tabindex="0">
         <span class="c3-n" aria-hidden="true">03</span>
         <h3><svg class="ico c3-ico"><use href="#i-role"/></svg>Trust</h3>
         <div class="c3-tiers"><span class="tier tier-free">Free</span></div>
-        <p>Writes the role's trust policy pinned to one repository and environment, lints it in CI, and re-reads the live role before every deploy.</p>
+        <p>Writes the AWS IAM role's trust policy pinned to one repository and environment, lints it in CI, and checks the live role in the deploy job before it runs.</p>
         <code class="c3-code">✕ trust-sub-wildcard</code>
       </article>
       <article class="card3d" tabindex="0">
         <span class="c3-n" aria-hidden="true">04</span>
         <h3><svg class="ico c3-ico"><use href="#i-cluster"/></svg>Admit</h3>
         <div class="c3-tiers"><span class="tier tier-free">Free</span></div>
-        <p><code>cdlock-verifier</code> admits a workload only by digest and only with passing evidence. An admission webhook, or behind Kyverno 1.19 and earlier. Fails closed.</p>
+        <p><code>cdlock-verifier</code> admits a workload only by digest and only with passing evidence. An admission webhook, or behind Kyverno. Fails closed.</p>
         <code class="c3-code">✕ image-not-digest</code>
       </article>
     </div>
@@ -405,7 +405,7 @@ jobs:
       <h2>Add the check in one step.</h2>
       <p class="lede">Point it at your deploy workflows. Refusals land on the exact line of the pull request. Add verify and trust to your deploy job when you're ready; each stands on its own.</p>
       <ul class="facts">
-        <li>Signs an attestation when your repository is enrolled in the TestifySec platform; runs unsigned otherwise</li>
+        <li>With <code>attest: "false"</code> nothing leaves the runner. Enroll the repository and each run signs an attestation instead</li>
         <li>Pinning the Action commit pins its binary by sha256</li>
         <li>Optional gate: require a Pushgate verdict or a signed CI policy for the commit before anything runs</li>
       </ul>
@@ -414,18 +414,19 @@ jobs:
       <div class="sample-terminal code-card reveal" role="region" aria-label="The pull request check job">
         <div class="terminal-top"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span>.github/workflows/cdlock.yml</span><span class="sample-tag">yaml</span></div>
 <pre><code><span class="k">on</span>: pull_request
+<span class="k">permissions</span>:
+  <span class="k">contents</span>: read
 <span class="k">jobs</span>:
   <span class="k">cdlock</span>:
     <span class="k">runs-on</span>: ubuntu-latest
-    <span class="k">permissions</span>: { <span class="k">contents</span>: read, <span class="k">id-token</span>: write }
     <span class="k">steps</span>:
-      - <span class="k">uses</span>: actions/checkout@11bd7190…
+      - <span class="k">uses</span>: actions/checkout@3d3c42e5…
         <span class="k">with</span>: { <span class="k">persist-credentials</span>: "false" }
-      - <span class="k">uses</span>: aflock-ai/cdlock@&lt;commit&gt;
-        <span class="k">with</span>: { <span class="k">paths</span>: .github/workflows/deploy.yml, <span class="k">profile</span>: github }</code></pre>
+      - <span class="k">uses</span>: aflock-ai/cdlock@072e0d96… <span class="c"># v0.1.2</span>
+        <span class="k">with</span>: { <span class="k">attest</span>: "false" }</code></pre>
       </div>
       <div class="annotations reveal" role="region" aria-label="Pull request annotations from cdlock">
-        <div class="ann-head"><span class="ann-x" aria-hidden="true">✕</span><b>cdlock</b><span>6 errors</span></div>
+        <div class="ann-head"><span class="ann-x" aria-hidden="true">✕</span><b>cdlock</b><span>3 of 6 errors</span></div>
         <div class="ann"><span class="ann-file">deploy.yml#L15</span><span class="ann-code">deploy-checkout</span><span class="ann-msg">a deploy job takes a built artifact, not the repository: checked-out code would run beside the credential</span></div>
         <div class="ann"><span class="ann-file">deploy.yml#L16</span><span class="ann-code">static-cloud-key</span><span class="ann-msg">with.aws-secret-access-key passes a long-lived cloud key; use OIDC so a stolen value expires in minutes</span></div>
         <div class="ann"><span class="ann-file">deploy.yml#L21</span><span class="ann-code">run-interpolation</span><span class="ann-msg">${{ }} in run: is expanded before the shell parses it; pass the value through env: and read "$NAME"</span></div>
@@ -437,8 +438,8 @@ jobs:
 <section id="why" class="section">
   <div class="wrap">
     <span class="eyebrow">Why</span>
-    <h2>Every incident, refused by a test.</h2>
-    <p class="lede wide">Masking secrets didn't stop these, because payloads read them from runner memory. Signed provenance didn't either, because the attacker was inside the real publish job. Each incident is a fixture in cdlock's test suite, and these are the refusals the tests expect.</p>
+    <h2>Eight incidents, reproduced as test fixtures.</h2>
+    <p class="lede wide">Each incident is a fixture in cdlock's test suite. These are the refusals the tests expect from the default profile, the one the Action and the CLI run.</p>
     <div class="table-wrap reveal">
       <table class="incidents">
         <thead><tr><th scope="col">When</th><th scope="col">Incident</th><th scope="col">How the credential left</th><th scope="col">cdlock refuses</th></tr></thead>
@@ -448,13 +449,13 @@ jobs:
           <tr><td class="when">2025-03</td><th scope="row">tj-actions</th><td>every tag was moved to a commit that dumped runner memory</td><td><code>uses-unpinned</code></td></tr>
           <tr><td class="when">2025-08</td><th scope="row">Nx s1ngularity</th><td>a pull request title expanded into bash with a read/write token</td><td><code>trigger-forbidden</code> <code>event-expression</code> <code>run-interpolation</code> <code>permissions-missing</code></td></tr>
           <tr><td class="when">2025-09</td><th scope="row">GhostAction</th><td>a stolen token pushed a workflow that posted every secret to the attacker</td><td><code>secrets-reference</code> <code>run-interpolation</code> <code>permissions-missing</code></td></tr>
-          <tr><td class="when">2025-11</td><th scope="row">Shai-Hulud 2.0</th><td>infected machines were registered as self-hosted runners, so a job sent to that label ran on attacker hardware with the job's credentials</td><td><code>runs-on-class</code> <code>secrets-reference</code> <code>uses-unpinned</code> <code>deploy-step-forbidden</code> <code>deploy-no-artifact</code></td></tr>
+          <tr><td class="when">2025-11</td><th scope="row">Shai-Hulud 2.0</th><td>infected machines were registered as self-hosted runners, so a job sent to that label ran on attacker hardware with the job's credentials</td><td><code>runs-on-self-hosted</code> <code>uses-unpinned</code></td></tr>
           <tr><td class="when">2026-05</td><th scope="row">mistralai</th><td>fork code poisoned a cache that the trusted publisher restored, then read its OIDC token</td><td><code>trigger-forbidden</code> <code>cache-in-deploy-file</code> <code>deploy-checkout</code> <code>checkout-persist-credentials</code></td></tr>
           <tr><td class="when">2026-12</td><th scope="row">HashiCorp (HCSEC-2026-64)</th><td>compromised bot accounts pushed branches whose own push workflows read repository secrets; by researchers' accounts, release-signing and registry credentials were among them</td><td><code>secrets-reference</code> <code>run-interpolation</code> <code>permissions-broad</code></td></tr>
         </tbody>
       </table>
     </div>
-    <p class="table-note">Check any row yourself: <a href="/why.md">why.md</a> links each incident's public write-up and gives the one command that reproduces its refusals.</p>
+    <p class="table-note">Check any row yourself: <a href="/why.md">why.md</a> links each incident's public write-up and gives the one command that reproduces its refusals. How cdlock holds up against each kind of attacker is in the <a href="https://www.testifysec.com/docs/cdlock/threat-model">threat model</a>.</p>
   </div>
 </section>
 
@@ -462,14 +463,13 @@ jobs:
   <div class="wrap split2">
     <div class="split2-copy">
       <span class="eyebrow"><svg class="ico eb-ico"><use href="#i-layers"/></svg>HCSEC-2026-64 · 5 December 2026</span>
-      <h2>HashiCorp: what cdlock would have kept from the attackers.</h2>
-      <p class="lede">Two compromised bot accounts pushed branches whose workflows ran on push and read repository secrets, including release signing keys, signing-service credentials and the registry sync token. With cdlock in place, those workflows would have found nothing to take.</p>
+      <h2>HashiCorp: what cdlock flags in the workflows that leaked.</h2>
+      <p class="lede">Aikido reports that two compromised bot accounts pushed branches whose workflows ran on push and read repository secrets, with release signing keys and a registry sync token among the targets. HashiCorp says it has found no evidence the signing key was taken. cdlock refuses exactly those reads, which moves the secrets where a pushed branch can't reach them.</p>
       <ul class="prevent">
-        <li><b>The signing keys and registry token.</b> <code>cdlock check</code> refuses any workflow that reads them outside a deploy job (<code>secrets-reference</code>), so they live as environment secrets behind a required reviewer. A workflow pushed to a branch can't read them.</li>
-        <li><b>The cloud keys.</b> Long-lived cloud keys are refused outright (<code>static-cloud-key</code>). Their replacement is a role that <code>cdlock trust</code> pins to the production environment, which issues nothing to a pushed branch.</li>
-        <li><b>A role someone loosens later.</b> <code>trust</code> re-reads the live role before every deploy and stops the deploy.</li>
+        <li><b>The signing keys and registry token.</b> <code>cdlock check</code> refuses any workflow that reads them outside a deploy job (<code>secrets-reference</code>). Stored as environment secrets behind a required reviewer, they are out of reach of a workflow pushed to a branch.</li>
+        <li><b>The cloud keys.</b> Long-lived AWS, GCP and Azure keys are refused in deploy jobs (<code>static-cloud-key</code>). Their replacement is an AWS role that <code>cdlock trust</code> pins to the production environment, which issues nothing to a pushed branch.</li>
+        <li><b>A role someone loosens later.</b> <code>trust</code> checks the live role in the deploy job and stops the deploy.</li>
       </ul>
-      <p class="note-line">cdlock doesn't block the push itself: its check runs on pull requests. It takes away what a pushed branch can reach.</p>
       <p class="sources">Sources: <a href="https://discuss.hashicorp.com/t/hcsec-2026-64-security-update-regarding-hashicorp-ci-systems-updated-december-9-2026/78844">HashiCorp bulletin</a> · <a href="https://www.aikido.dev/blog/stolen-hashicorp-release-keys-users-at-risk">Aikido</a> · <a href="https://www.stepsecurity.io/blog/hashicorp-ci-bot-compromise-timeline">StepSecurity</a></p>
     </div>
     <div class="step-art">
@@ -483,12 +483,12 @@ jobs:
           <p class="t-line t-wait">1 file(s), 4 refusal(s)</p>
         </div>
       </div>
-      <div class="sample-terminal code-card reveal" role="region" aria-label="cdlock trust passes a role pinned to production and refuses the same role loosened to any branch">
+      <div class="sample-terminal code-card reveal" role="region" aria-label="cdlock trust passes a role pinned to production and refuses the same role pointed at a branch">
         <div class="terminal-top"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span>the deploy role</span><span class="sample-tag">trust</span></div>
         <div class="terminal-body wrap-lines">
           <p class="t-line"><span class="prompt">$</span>cdlock trust -environment production -repo acme/api role.json</p>
           <p class="t-line t-green">1 polic(ies), 0 refusal(s)</p>
-          <p class="t-line t-muted"># the same role, loosened to any branch</p>
+          <p class="t-line t-muted"># the same role, pointed at a branch instead of production</p>
           <p class="t-line"><span class="prompt">$</span>cdlock trust -environment production -repo acme/api loosened.json</p>
           <p class="t-line t-red">loosened.json:1: trust-sub-environment: statement 1: the subject must pin environment production …</p>
           <p class="t-line t-wait">1 polic(ies), 1 refusal(s)</p>
@@ -502,16 +502,16 @@ jobs:
   <div class="wrap">
     <span class="eyebrow">Where cdlock fits</span>
     <h2>How it fits with the tools you already run.</h2>
-    <p class="lede wide">zizmor's workflow lint is broader than cdlock's <code>check</code>; run both. What no other tool here does out of the box is lint and live-check the cloud role's trust policy, and prove the artifact against a signed policy <em>before</em> the deploy job holds a credential. Admission controllers check images after CI has already held its credentials.</p>
+    <p class="lede wide">zizmor's workflow lint is broader than cdlock's <code>check</code>; run both. What no other tool here does out of the box is lint and live-check the AWS role's trust policy, and prove the artifact against a signed policy <em>before</em> the deploy job holds a credential. Admission controllers check images after CI has already held its credentials.</p>
     <div class="table-wrap reveal">
       <table class="compare-table fit">
-        <thead><tr><th scope="col">Tool</th><th scope="col">Workflow lint</th><th scope="col">Cloud role trust policy</th><th scope="col">Verify before deploy credentials</th><th scope="col">Admission by digest + evidence</th></tr></thead>
+        <thead><tr><th scope="col">Tool</th><th scope="col">Workflow lint</th><th scope="col">AWS role trust policy</th><th scope="col">Verify before deploy credentials</th><th scope="col">Admission by digest + evidence</th></tr></thead>
         <tbody>
-          <tr><th scope="row" class="is-cdlock">cdlock</th><td class="c-yes is-cdlock">yes</td><td class="c-yes is-cdlock">lint + live check</td><td class="c-yes is-cdlock">yes</td><td class="c-yes is-cdlock">yes, same signed policy</td></tr>
-          <tr><th scope="row"><a href="https://docs.zizmor.sh/audits/">zizmor</a></th><td class="c-yes">yes, broad</td><td class="c-no">no</td><td class="c-no">no</td><td class="c-no">no</td></tr>
-          <tr><th scope="row"><a href="https://github.com/rhysd/actionlint/blob/main/docs/checks.md">actionlint</a>, <a href="https://github.com/boostsecurityio/poutine">poutine</a></th><td class="c-yes">yes</td><td class="c-no">no</td><td class="c-no">no</td><td class="c-no">no</td></tr>
-          <tr><th scope="row"><a href="https://docs.sigstore.dev/policy-controller/overview/">policy-controller</a>, <a href="https://kyverno.io/docs/policy-types/image-validating-policy/">Kyverno</a></th><td class="c-no">no</td><td class="c-no">no</td><td class="c-no">no</td><td class="c-yes">yes</td></tr>
-          <tr><th scope="row"><a href="https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments">GitHub settings</a></th><td class="c-mid">pinning policy</td><td class="c-mid">AWS refuses a missing or wildcard-only sub</td><td class="c-mid">gh attestation verify, if you wire it</td><td class="c-no">no</td></tr>
+          <tr><th scope="row" class="is-cdlock">cdlock</th><td data-col="Workflow lint" class="c-yes is-cdlock">yes</td><td data-col="AWS role trust policy" class="c-yes is-cdlock">lint + live check</td><td data-col="Verify before deploy credentials" class="c-yes is-cdlock">yes</td><td data-col="Admission by digest + evidence" class="c-yes is-cdlock">yes, same signed policy</td></tr>
+          <tr><th scope="row"><a href="https://docs.zizmor.sh/audits/">zizmor</a></th><td data-col="Workflow lint" class="c-yes">yes, broad</td><td data-col="AWS role trust policy" class="c-no">no</td><td data-col="Verify before deploy credentials" class="c-no">no</td><td data-col="Admission by digest + evidence" class="c-no">no</td></tr>
+          <tr><th scope="row"><a href="https://github.com/rhysd/actionlint/blob/main/docs/checks.md">actionlint</a>, <a href="https://github.com/boostsecurityio/poutine">poutine</a></th><td data-col="Workflow lint" class="c-yes">yes</td><td data-col="AWS role trust policy" class="c-no">no</td><td data-col="Verify before deploy credentials" class="c-no">no</td><td data-col="Admission by digest + evidence" class="c-no">no</td></tr>
+          <tr><th scope="row"><a href="https://docs.sigstore.dev/policy-controller/overview/">policy-controller</a>, <a href="https://kyverno.io/docs/policy-types/image-validating-policy/">Kyverno</a></th><td data-col="Workflow lint" class="c-no">no</td><td data-col="AWS role trust policy" class="c-no">no</td><td data-col="Verify before deploy credentials" class="c-no">no</td><td data-col="Admission by digest + evidence" class="c-yes">yes</td></tr>
+          <tr><th scope="row"><a href="https://docs.github.com/en/actions/security-for-github-actions/using-artifact-attestations">GitHub and AWS built-ins</a></th><td data-col="Workflow lint" class="c-mid">SHA pinning policy</td><td data-col="AWS role trust policy" class="c-mid">AWS IAM checks the sub you write</td><td data-col="Verify before deploy credentials" class="c-mid">gh attestation verify, if you wire it</td><td data-col="Admission by digest + evidence" class="c-mid">artifact attestations, with policy-controller</td></tr>
         </tbody>
       </table>
     </div>
@@ -846,26 +846,6 @@ jobs:
 </section>
 <!-- examples:end -->
 
-<section class="section">
-  <div class="wrap">
-    <span class="eyebrow">Coverage</span>
-    <h2>What cdlock enforces.</h2>
-    <div class="table-wrap reveal">
-      <table class="compare-table">
-        <thead><tr><th scope="col">Attack</th><th scope="col">Secret masking</th><th scope="col">Signed provenance</th><th scope="col" class="is-cdlock">cdlock</th></tr></thead>
-        <tbody>
-          <tr><th scope="row">Attacker text expanded into shell</th><td class="c-no">no</td><td class="c-no">no</td><td class="c-yes is-cdlock">refused at check</td></tr>
-          <tr><th scope="row">Action tag moved to malicious code</th><td class="c-no">no</td><td class="c-no">no</td><td class="c-yes is-cdlock">refused unless pinned</td></tr>
-          <tr><th scope="row">Release restores a poisoned cache</th><td class="c-no">no</td><td class="c-no">no</td><td class="c-yes is-cdlock">refused in deploy files</td></tr>
-          <tr><th scope="row">Long-lived cloud keys in the deploy job</th><td class="c-no">no</td><td class="c-no">no</td><td class="c-yes is-cdlock">refused at check</td></tr>
-          <tr><th scope="row">Cloud role any repository can assume</th><td class="c-no">no</td><td class="c-no">no</td><td class="c-yes is-cdlock">refused by trust in CI</td></tr>
-          <tr><th scope="row">Trust policy loosened after review</th><td class="c-no">no</td><td class="c-no">no</td><td class="c-yes is-cdlock">refused at deploy by trust</td></tr>
-          <tr><th scope="row">An image that skipped the scans, or failed them</th><td class="c-no">no</td><td class="c-mid">if checked</td><td class="c-yes is-cdlock">refused by verify, and at admission</td></tr>
-        </tbody>
-      </table>
-    </div>
-  </div>
-</section>
 
 <section class="section cta-band">
   <div class="wrap cta-row">
@@ -875,7 +855,7 @@ jobs:
     </div>
     <div class="hero-actions">
       <a class="button" href="/start">Get started</a>
-      <a class="button button-outline" href="https://cilock.dev">cilock</a>
+      <a class="button button-outline" href="https://www.testifysec.com/docs/cdlock">Read the docs</a>
     </div>
   </div>
 </section>
@@ -884,7 +864,7 @@ jobs:
 <footer class="site-footer">
   <div class="wrap footer-row">
     <span>cdlock is a TestifySec project · Apache 2.0</span>
-    <nav aria-label="Family"><a href="/pricing">Pricing</a><a href="https://cilock.dev">cilock</a><a href="https://pushgate.dev">Pushgate</a><a href="/docs">Docs</a></nav>
+    <nav aria-label="Family"><a href="https://github.com/aflock-ai/cdlock">GitHub</a><a href="https://www.testifysec.com/docs/cdlock">Docs</a><a href="https://www.testifysec.com/docs/cdlock/threat-model">Threat model</a><a href="https://github.com/aflock-ai/cdlock/blob/main/SECURITY.md">Security</a><a href="https://github.com/aflock-ai/cdlock/releases">Releases</a><a href="/pricing">Pricing</a><a href="https://cilock.dev">cilock</a><a href="https://pushgate.dev">Pushgate</a></nav>
   </div>
 </footer>
 </body>

@@ -102,7 +102,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: "false"
-      - uses: aflock-ai/cdlock@34543e2eeb4115cbf66a0f8c6b888d963d891687 # v0.1.1
+      - uses: aflock-ai/cdlock@072e0d96d287321b094b184eea0c2c5ad370e98f # v0.1.2
         with:
           paths: .github/workflows/deploy.yml   # your deploy workflows (default: all of .github/workflows)
 ```
@@ -115,7 +115,7 @@ jobs:
     environment: production            # required reviewers
     permissions: { contents: read, id-token: write }
     steps:
-      - uses: aflock-ai/cdlock@34543e2eeb4115cbf66a0f8c6b888d963d891687 # v0.1.1
+      - uses: aflock-ai/cdlock@072e0d96d287321b094b184eea0c2c5ad370e98f # v0.1.2
         with:
           mode: verify
           digest: ${{ needs.build.outputs.digest }}
@@ -152,7 +152,7 @@ The lint refuses a missing or wildcard subject, a missing audience, a subject th
 Before the Action does anything else, it can require that the commit passed a [Pushgate](https://pushgate.dev) release, satisfies a signed cilock CI policy, or both. A refusal stops the Action before it checks, reads a role or verifies anything.
 
 ```yaml
-      - uses: aflock-ai/cdlock@34543e2eeb4115cbf66a0f8c6b888d963d891687 # v0.1.1
+      - uses: aflock-ai/cdlock@072e0d96d287321b094b184eea0c2c5ad370e98f # v0.1.2
         with:
           mode: verify
           # ...
