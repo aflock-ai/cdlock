@@ -35,6 +35,7 @@
     tabs();
     walkthroughs();
     tryChecker();
+    copyButtons();
     additions();
     reveals();
 
@@ -502,6 +503,27 @@
       if (f.size > 1048576) { status.textContent = 'Workflow files are capped at 1 MiB.'; return; }
       f.text().then(function (t) { text.value = t; check(f.name); });
     });
+  }
+
+  // Copy buttons: data-copy names the element whose text is copied.
+  function copyButtons() {
+    Array.prototype.forEach.call(document.querySelectorAll('button[data-copy]'), function (b) {
+      b.addEventListener('click', function () {
+        var el = document.getElementById(b.getAttribute('data-copy'));
+        if (!el) return;
+        var text = el.textContent;
+        var done = function () { var t = b.textContent; b.textContent = 'Copied'; setTimeout(function () { b.textContent = t; }, 1500); };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(done, function () { selectText(el); });
+        } else {
+          selectText(el);
+        }
+      });
+    });
+    function selectText(el) {
+      var r = document.createRange(); r.selectNodeContents(el);
+      var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
+    }
   }
 
   // Annotated workflow: hovering or focusing an addition highlights its lines.

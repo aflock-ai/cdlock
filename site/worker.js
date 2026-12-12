@@ -3,7 +3,7 @@
 const DOCS_HOME = "https://www.testifysec.com/docs/";
 const DOCS_CDLOCK = "https://www.testifysec.com/docs/cdlock/";
 
-const ASSETS = new Set(["/", "/index.html", "/pricing", "/pricing/", "/pricing.html", "/style.css", "/app.js", "/favicon.svg",
+const ASSETS = new Set(["/", "/index.html", "/pricing", "/pricing/", "/pricing.html", "/start", "/start/", "/start.html", "/style.css", "/app.js", "/favicon.svg",
   "/fonts/dm-sans-latin-wght-normal.woff2", "/fonts/dm-mono-latin-400-normal.woff2", "/fonts/dm-mono-latin-500-normal.woff2",
   // For agents (site/agents, written by site/build_examples.py).
   "/llms.txt", "/llms-full.txt", "/start.md", "/why.md", "/index.md", "/pricing.md", "/robots.txt", "/sitemap.xml", "/install.sh",
@@ -13,7 +13,7 @@ const ASSETS = new Set(["/", "/index.html", "/pricing", "/pricing/", "/pricing.h
 // and one Markdown page per example.
 const MEDIA = /^\/(casts\/[a-z0-9-]+\.cast|narration\/[a-z0-9-]+\.mp3|films\/[a-z0-9-]+(\.html)?|examples\/[a-z0-9-]+\.md)$/;
 // A page's Markdown twin, for a client that asks for text/markdown.
-const MARKDOWN = { "/": "/index.md", "/index.html": "/index.md", "/pricing": "/pricing.md", "/pricing.html": "/pricing.md" };
+const MARKDOWN = { "/": "/index.md", "/index.html": "/index.md", "/pricing": "/pricing.md", "/pricing.html": "/pricing.md", "/start": "/start.md", "/start.html": "/start.md" };
 // Where an agent finds the Markdown, the index and the docs (RFC 8288).
 const LINK = '</index.md>; rel="alternate"; type="text/markdown", </llms.txt>; rel="describedby"; type="text/plain", ' +
   '<https://www.testifysec.com/docs/cdlock/>; rel="service-doc", </sitemap.xml>; rel="sitemap"; type="application/xml"';
