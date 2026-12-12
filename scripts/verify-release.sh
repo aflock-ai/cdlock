@@ -16,7 +16,7 @@
 # build step's products, for that commit.
 set -eu
 
-POLICY_SIGNER=${POLICY_SIGNER:-cole@testifysec.com}
+POLICY_SIGNER=${POLICY_SIGNER:-colek42@gmail.com}
 POLICY_ISSUER=${POLICY_ISSUER:-https://platform.testifysec.com/fulcio/oidc}
 
 [ $# -ge 3 ] || { sed -n '2,16p' "$0"; exit 2; }

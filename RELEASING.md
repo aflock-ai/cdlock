@@ -38,7 +38,7 @@ cilock verify cdlock_linux_amd64 \
   --policy-ca-roots fulcio-roots.pem \
   --policy-timestamp-servers tsa-cert-1.pem \
   --policy-timestamp-servers tsa-cert-2.pem \
-  --policy-emails cole@testifysec.com \
+  --policy-emails colek42@gmail.com \
   --policy-fulcio-oidc-issuer https://platform.testifysec.com/fulcio/oidc \
   -s "sha1:$COMMIT"
 ```
@@ -50,7 +50,7 @@ What a pass means:
 
 | Check | Where it is enforced |
 | --- | --- |
-| `release-policy.json` was signed by `cole@testifysec.com` through the TestifySec platform's Fulcio | `--policy-emails`, `--policy-fulcio-oidc-issuer`, `--policy-ca-roots` |
+| `release-policy.json` was signed by `colek42@gmail.com` through the TestifySec platform's Fulcio | `--policy-emails`, `--policy-fulcio-oidc-issuer`, `--policy-ca-roots` |
 | Both envelopes were signed by `.github/workflows/release.yml` in `aflock-ai/cdlock` (repository id 1492080903), on a GitHub-hosted runner, started by a push of a `v*` tag | the policy's functionary certificate constraints |
 | The attested commit carries a release tag | `release/rego/release-tag-at-commit.rego` |
 | The build command (`scripts/release.sh verify`) exited 0, so every binary matched its committed sha256 | `release/rego/commandrun-exit-zero.rego` |
@@ -110,7 +110,7 @@ cilock policy validate -p release/release-policy.body.json --strict
 CI refuses a stale body. Before signing, test the body against real evidence:
 sign it with a throwaway key, check that `cilock verify` passes the binaries from
 an `evidence` artifact, then remove a pin (for example the tag ref) and check
-that it fails. Then sign it as `cole@testifysec.com`:
+that it fails. Then sign it as `colek42@gmail.com`, the identity verify-release.sh pins:
 
 ```sh
 cilock sign --human -f release/release-policy.body.json -o release/release-policy.json
