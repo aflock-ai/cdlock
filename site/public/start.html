@@ -24,10 +24,11 @@
       <span>cdlock</span>
     </a>
     <nav aria-label="Main navigation">
-      <a href="/#tour">Tour</a>
       <a href="/#checks">Checks</a>
       <a href="/#examples">Examples</a>
       <a href="/pricing">Pricing</a>
+      <a href="https://www.testifysec.com/docs/cdlock">Docs</a>
+      <a href="https://github.com/aflock-ai/cdlock">GitHub</a>
     </nav>
     <div class="header-actions">
       <button class="theme-toggle" id="theme" type="button">Light</button>
@@ -94,7 +95,7 @@
       </div>
       <div class="path">
         <h3>Do it yourself</h3>
-        <p>Follow steps 1 to 4. Each one says what it installs, what it reads and what it changes. Most people finish in ten minutes; fixing refusals takes longer if there are many.</p>
+        <p>Follow steps 1 to 4. Each one says what it installs, what it reads and what it changes. It takes about ten minutes; fixing refusals takes longer if there are many.</p>
         <ol class="mini-steps"><li>Install the CLI</li><li>Run the check</li><li>Fix the refusals</li><li>Check every pull request</li></ol>
       </div>
     </div>
@@ -105,13 +106,13 @@
   <div class="wrap steps">
     <article class="step" id="step-1">
       <div class="step-head"><span class="step-n">1</span><h2>Install the CLI</h2><span class="tier tier-free">Free</span></div>
-      <div class="copy-block"><code id="cmd-install">go install github.com/aflock-ai/cdlock/cmd/cdlock@latest</code><button type="button" class="copy" data-copy="cmd-install">Copy</button></div>
+      <div class="copy-block"><code id="cmd-install">curl -fsSL https://cdlock.dev/install.sh | sh</code><button type="button" class="copy" data-copy="cmd-install">Copy</button></div>
       <dl class="what">
-        <div><dt>Needs</dt><dd>Go 1.27.4 or later (<code>go version</code>). Older Go 1.21+ downloads 1.27.4 by itself the first time.</dd></div>
-        <div><dt>What happens</dt><dd>Go downloads cdlock's source and builds one binary, <code>cdlock</code>, into <code>$(go env GOPATH)/bin</code>. It takes a few seconds.</dd></div>
-        <div><dt>Changes</dt><dd>Nothing outside Go's own folders. Uninstall by deleting that one file.</dd></div>
+        <div><dt>Needs</dt><dd>macOS or Linux, on Intel or ARM, and <code>curl</code>. No Go, no account, no sudo.</dd></div>
+        <div><dt>What happens</dt><dd>The script downloads the <code>cdlock</code> binary for your machine from the GitHub release and refuses it unless its SHA-256 matches the hash pinned in the script. It installs to <code>~/.local/bin</code>. <a href="/install.sh">Read it first</a>; it's short.</dd></div>
+        <div><dt>Changes</dt><dd>One file, <code>~/.local/bin/cdlock</code>. Uninstall by deleting it.</dd></div>
       </dl>
-      <p class="aside">No Go? The first release, v0.1.1, brings a one-line installer that checks the binary's SHA-256 against a pinned hash: <code>curl -fsSL https://cdlock.dev/install.sh | sh</code>. Until it's published, use Go.</p>
+      <p class="aside">Prefer a package manager? <code>brew install aflock-ai/tap/cdlock</code>, or with Go 1.27.4 or later, <code>go install github.com/aflock-ai/cdlock/cmd/cdlock@latest</code>. Every release can be <a href="https://github.com/aflock-ai/cdlock/blob/main/RELEASING.md#verify-a-release">verified with cilock</a>.</p>
     </article>
 
     <article class="step" id="step-2">
@@ -175,7 +176,7 @@
 
     <article class="step" id="step-4">
       <div class="step-head"><span class="step-n">4</span><h2>Check every pull request</h2><span class="tier tier-free">Free</span></div>
-      <p>Add this as <code>.github/workflows/cdlock.yml</code>. It runs the cdlock Action pinned to the v0.1.1 release commit, so the check can't change under you, and cdlock runs this same file on its own repository.</p>
+      <p>Add this as <code>.github/workflows/cdlock.yml</code>. It runs the cdlock Action pinned to the v0.1.2 release commit, so the check can't change under you, and cdlock runs this same file on its own repository.</p>
       <div class="copy-block copy-pre"><pre id="cmd-job">name: cdlock
 on:
   pull_request:
@@ -189,7 +190,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: "false"
-      - uses: aflock-ai/cdlock@34543e2eeb4115cbf66a0f8c6b888d963d891687 # v0.1.1
+      - uses: aflock-ai/cdlock@072e0d96d287321b094b184eea0c2c5ad370e98f # v0.1.2
         with:
           attest: "false"</pre><button type="button" class="copy" data-copy="cmd-job">Copy</button></div>
       <dl class="what">
@@ -202,11 +203,11 @@ jobs:
       <div class="step-head"><span class="step-n">5</span><h2>Optional: prove what you deploy</h2></div>
       <p>This is where cdlock goes past linting. It takes decisions from your team, so do it when you're ready.</p>
       <ul class="tiered">
-        <li><span class="tier tier-free">Free</span><div><b>Trust.</b> <code>cdlock trust generate -repo OWNER/NAME -environment production -account ID</code> writes an AWS role trust policy that only that repository's production jobs can assume. In the deploy job, <code>mode: trust</code> re-reads the live role before every deploy and stops it if someone loosened it.</div></li>
-        <li><span class="tier tier-free">Free</span><div><b>Verify with your own keys.</b> Sign build evidence with <a href="https://cilock.dev">cilock</a> and keep it in your own evidence store; the deploy job's first step checks the artifact's digest against your signed policy before it takes a credential.</div></li>
-        <li><span class="tier tier-free">Free</span><div><b>Admission.</b> <code>cdlock-verifier</code> admits a Kubernetes workload only by digest and only with passing evidence, as a webhook or behind Kyverno 1.19 and earlier.</div></li>
+        <li><span class="tier tier-free">Free</span><div><b>Trust.</b> <code>cdlock trust generate -repo OWNER/NAME -environment production -account ID</code> writes an AWS IAM role trust policy that only that repository's production jobs can assume. In the deploy job, <code>mode: trust</code> checks the live role and stops the deploy if someone loosened it.</div></li>
+        <li><span class="tier tier-free">Free</span><div><b>Verify with your own keys.</b> Sign build evidence with <a href="https://cilock.dev">cilock</a> into your own Archivista. In the deploy job's first step, <code>mode: verify</code> with <code>archivista-url</code> checks the artifact's digest against your signed policy before the job takes a credential.</div></li>
+        <li><span class="tier tier-free">Free</span><div><b>Admission.</b> <code>cdlock-verifier</code> admits a Kubernetes workload only by digest and only with passing evidence, as a webhook or behind Kyverno. Build its image from <code>Dockerfile.verifier</code>; the <a href="https://www.testifysec.com/docs/cdlock/verifier">verifier guide</a> has the rest.</div></li>
         <li><span class="tier tier-dev">Developer</span><div><b>Evidence handled for you.</b> Enroll the repository and every check and build is signed with keyless signing and stored, so verify and admission have evidence to read without running your own. Kept 7 days.</div></li>
-        <li><span class="tier tier-plat">Platform</span><div><b>Evidence for audits.</b> Kept with no limit for SOC 2 and other audits, policies approved by named people, the known-malicious package and CISA KEV gate, and compliance mapping.</div></li>
+        <li><span class="tier tier-plat">Platform</span><div><b>Evidence for audits.</b> Kept with no limit for SOC 2 and other audits, policies approved by named people, compliance mapping and free auditor seats.</div></li>
       </ul>
       <p class="aside">Step-by-step guides: <a href="https://www.testifysec.com/docs/cdlock/">cdlock documentation</a> · plans: <a href="/pricing">pricing</a></p>
     </article>
@@ -216,12 +217,12 @@ jobs:
 <section class="section band">
   <div class="wrap">
     <span class="eyebrow">What cdlock never does</span>
-    <h2>No surprises.</h2>
+    <h2>What stays on your machine</h2>
     <ul class="never">
-      <li>The CLI makes no network calls. Your workflows stay on your machine.</li>
+      <li>The CLI makes no network calls.</li>
       <li>It never edits your files. You, or your agent with your review, make every change.</li>
       <li>The pull-request job is read-only and holds no secrets.</li>
-      <li>In the Action, <code>attest: auto</code> only asks the TestifySec platform whether the repository is enrolled, and signs only if it is. <code>attest: "false"</code> turns that off.</li>
+      <li>The pull-request job above sets <code>attest: "false"</code>, so nothing leaves the runner. Left at <code>auto</code> in a job with <code>id-token: write</code>, the Action asks the TestifySec platform whether the repository is enrolled and signs only if it is.</li>
       <li>The browser checker on this site runs in your browser. Nothing you paste is sent anywhere.</li>
     </ul>
   </div>
@@ -231,7 +232,7 @@ jobs:
 <footer class="site-footer">
   <div class="wrap footer-row">
     <span>cdlock is a TestifySec project · Apache 2.0</span>
-    <nav aria-label="Family"><a href="/pricing">Pricing</a><a href="https://cilock.dev">cilock</a><a href="https://pushgate.dev">Pushgate</a><a href="/docs">Docs</a></nav>
+    <nav aria-label="Family"><a href="https://github.com/aflock-ai/cdlock">GitHub</a><a href="https://www.testifysec.com/docs/cdlock">Docs</a><a href="https://www.testifysec.com/docs/cdlock/threat-model">Threat model</a><a href="https://github.com/aflock-ai/cdlock/blob/main/SECURITY.md">Security</a><a href="https://github.com/aflock-ai/cdlock/releases">Releases</a><a href="/pricing">Pricing</a><a href="https://cilock.dev">cilock</a><a href="https://pushgate.dev">Pushgate</a></nav>
   </div>
 </footer>
 </body>

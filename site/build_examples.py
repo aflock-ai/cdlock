@@ -819,6 +819,7 @@ SOURCES = {
     "ghostaction-2025-09": "https://blog.gitguardian.com/ghostaction-campaign-3-325-secrets-stolen/",
     "hashicorp-branch-2026-12": "https://discuss.hashicorp.com/t/hcsec-2026-64-security-update-regarding-hashicorp-ci-systems-updated-december-9-2026/78844",
     "hashicorp-release-2026-12": "https://www.aikido.dev/blog/stolen-hashicorp-release-keys-users-at-risk",
+    "mistralai-2026-05": "https://nesbitt.io/2026/05/25/github-actions-security-in-python-packages.html",
     "shai-hulud-runner-2025-11": "https://www.wiz.io/blog/shai-hulud-2-0-ongoing-supply-chain-attack",
     "terraform-unlocked": "https://discuss.hashicorp.com/t/hcsec-2026-64-security-update-regarding-hashicorp-ci-systems-updated-december-9-2026/78844",
 }
@@ -910,7 +911,7 @@ def try_section(findings):
       <div class="try-in">
         <div class="try-bar">
           <label class="try-pick"><span>Sample</span><select id="try-sample" aria-label="Sample workflow">{opts}</select></label>
-          <label class="try-file" for="try-upload">Open a file</label><input type="file" id="try-upload" accept=".yml,.yaml" hidden>
+          <label class="try-file" for="try-upload">Open a file</label><input type="file" id="try-upload" accept=".yml,.yaml" class="sr-only">
           <button type="button" id="try-run" class="button">Check it</button>
         </div>
         <textarea id="try-text" spellcheck="false" autocomplete="off" aria-label="Workflow YAML">{html.escape(samples[first])}</textarea>

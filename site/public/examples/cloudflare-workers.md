@@ -90,7 +90,7 @@ jobs:
       cancel-in-progress: false
     steps:
       - id: verify
-        uses: aflock-ai/cdlock@46e9e3a22268f57462fb6f96e11d54f2a8cfab9e
+        uses: aflock-ai/cdlock@072e0d96d287321b094b184eea0c2c5ad370e98f # v0.1.2
         with:
           mode: verify
           digest: ${{ needs.build.outputs.digest }}

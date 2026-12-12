@@ -11,6 +11,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: "false"
-      - uses: aflock-ai/cdlock@34543e2eeb4115cbf66a0f8c6b888d963d891687 # v0.1.1
+      - uses: aflock-ai/cdlock@072e0d96d287321b094b184eea0c2c5ad370e98f # v0.1.2
         with:
           attest: "false"

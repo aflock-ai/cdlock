@@ -24,10 +24,11 @@
       <span>cdlock</span>
     </a>
     <nav aria-label="Main navigation">
-      <a href="/#tour">Tour</a>
       <a href="/#checks">Checks</a>
       <a href="/#examples">Examples</a>
       <a href="/pricing" aria-current="page">Pricing</a>
+      <a href="https://www.testifysec.com/docs/cdlock">Docs</a>
+      <a href="https://github.com/aflock-ai/cdlock">GitHub</a>
     </nav>
     <div class="header-actions">
       <button class="theme-toggle" id="theme" type="button">Light</button>
@@ -53,44 +54,43 @@
         <p class="plan-price"><b>$0</b><span>Apache 2.0</span></p>
         <p class="plan-for">Everything that runs in your repository and your cluster.</p>
         <ul class="plan-list">
-          <li>The GitHub Action: check, verify, trust and gate (verify and the gate read the platform)</li>
+          <li>The GitHub Action: check, verify, trust and gate</li>
           <li><code>cdlock</code> CLI, including <code>trust generate</code></li>
           <li><code>cdlock-verifier</code>: admission webhook, or behind Kyverno</li>
           <li>Every refusal code, the incident suite and the examples</li>
-          <li>The CLI and cluster verifiers with your own keys and your own Archivista, kept as long as you keep it</li>
+          <li>Verify with your own keys and your own Archivista, kept as long as you keep it</li>
           <li>Community support on GitHub</li>
         </ul>
-        <a class="button button-outline plan-cta" href="/start">Get started</a>
+        <a class="button plan-cta" href="/start">Get started</a>
       </article>
 
       <article class="plan plan-featured">
         <span class="plan-badge">Attestations</span>
         <h2 class="plan-name">Developer</h2>
-        <p class="plan-price"><span class="from">from</span><b>$8.99</b><span>per developer / month, billed monthly</span></p>
+        <p class="plan-price"><b>$8.99</b><span>per developer / month, billed monthly, for 1 to 3 developers</span></p>
         <p class="plan-for">The platform provides the attestations.</p>
         <ul class="plan-list">
           <li>Every cdlock check signed and stored automatically once the repository is enrolled</li>
           <li>Keyless signing: no keys to issue, rotate or leak</li>
           <li>Hosted evidence that verify and the cluster verifier read</li>
-          <li>Evidence kept for 7 days: enough to gate deploys, not an audit trail</li>
+          <li>Evidence kept for 7 days, long enough to gate a deploy</li>
           <li>Everything in Community</li>
         </ul>
-        <a class="button plan-cta" href="https://www.testifysec.com/pricing">See plans</a>
+        <a class="button button-outline plan-cta" href="https://pushgate.dev/pricing">Get Developer</a>
       </article>
 
       <article class="plan">
         <h2 class="plan-name">Platform</h2>
-        <p class="plan-price"><b>$59</b><span>per user / month, billed annually</span></p>
+        <p class="plan-price"><b>$59</b><span>per user / month, billed annually; a user is a committer in the last 90 days</span></p>
         <p class="plan-for">Attestations plus approvals, gates and compliance for teams.</p>
         <ul class="plan-list">
           <li>Policies approved by named people with <code>cilock policy publish</code></li>
-          <li>Known-malicious package and CISA KEV gate</li>
           <li>Unlimited evidence retention, for SOC 2 and other audits</li>
-          <li>Compliance mapping and free read-only auditor seats</li>
+          <li>Compliance mapping and unlimited free read-only auditor seats</li>
           <li>Standard support</li>
           <li>Everything in Developer</li>
         </ul>
-        <a class="button button-outline plan-cta" href="https://www.testifysec.com/pricing">Start a trial</a>
+        <a class="button button-outline plan-cta" href="https://www.testifysec.com/pricing#plan-platform">Start a 14-day trial</a>
       </article>
 
       <article class="plan">
@@ -104,7 +104,7 @@
           <li>Premium support with SLAs</li>
           <li>Everything in Platform</li>
         </ul>
-        <a class="button button-outline plan-cta" href="https://www.testifysec.com/pricing">Talk to us</a>
+        <a class="button button-outline plan-cta" href="https://www.testifysec.com/contact">Contact sales</a>
       </article>
     </div>
     <p class="plan-note">Already on Pushgate? cdlock is included: a Pushgate plan gives you cdlock's platform features at the same level. Pushgate checks every push before it reaches GitHub; see <a href="https://pushgate.dev">pushgate.dev</a>. Full terms at <a href="https://www.testifysec.com/pricing">testifysec.com/pricing</a>.</p>
@@ -114,16 +114,16 @@
 <section class="section band">
   <div class="wrap faq">
     <span class="eyebrow">Questions</span>
-    <h2>The short answers.</h2>
+    <h2>Signing, retention and self-hosting</h2>
     <dl>
       <div><dt>Is the free version limited?</dt>
-      <dd>Check and trust are complete without TestifySec: no account, no network calls. <code>cdlock-verifier</code>, from the CLI or in the cluster, reads any Archivista you run, with your own keys. The Action's verify mode and the gate read the TestifySec platform for evidence and signing roots.</dd></div>
+      <dd>Check and trust need no account and make no network calls. Verify reads any Archivista you run, with your own keys: <code>archivista-url</code> in the Action, <code>-archivista</code> on the CLI, or the cluster verifier's config. The optional gate reads a Pushgate verdict or a signed CI policy from the TestifySec platform.</dd></div>
       <div><dt>What does the platform add?</dt>
       <dd>The attestations. Every check, build and deploy is signed with a short-lived identity and stored, so verify and the cluster verifier have evidence to read without you running a signing service or an evidence store.</dd></div>
       <div><dt>What does cdlock send to TestifySec?</dt>
-      <dd>With <code>attest: "false"</code> in check mode, or trust mode with <code>paths</code>, nothing: the CLI makes no network calls. Verify mode and the gate read the platform at <code>platform-url</code> (default platform.testifysec.com) for evidence and signing roots. The default, <code>attest: auto</code>, asks the platform whether the repository is enrolled and signs only if it is. The verifier reads evidence only from the store you configure.</dd></div>
+      <dd>With <code>attest: "false"</code>, the check and trust modes send nothing, and the CLI makes no network calls. The default, <code>attest: auto</code>, does something only in a job with <code>id-token: write</code>: it asks the platform whether the repository is enrolled and signs the result if it is. Verify sends nothing to TestifySec when <code>archivista-url</code> points at your own Archivista; otherwise it reads the platform at <code>platform-url</code>.</dd></div>
       <div><dt>Is Developer enough for SOC 2?</dt>
-      <dd>No. Developer keeps evidence for 7 days, long enough to gate a deploy but not to show an auditor how your controls ran. A SOC 2 Type II audit looks back over months, so audits need Platform, which keeps evidence with no limit.</dd></div>
+      <dd>Developer keeps hosted evidence for 7 days, long enough to gate a deploy. A SOC 2 Type II audit looks back over months, so for an audit trail use Platform, which keeps evidence with no limit and gives auditors free read-only seats. With your own Archivista, retention is yours to set.</dd></div>
       <div><dt>Do I need Pushgate?</dt>
       <dd>No. The gate is optional; it can require a Pushgate verdict, a signed CI policy, or both. If you do have Pushgate, cdlock's platform features are included at your Pushgate plan's level.</dd></div>
     </dl>
@@ -147,7 +147,7 @@
 <footer class="site-footer">
   <div class="wrap footer-row">
     <span>cdlock is a TestifySec project · Apache 2.0</span>
-    <nav aria-label="Family"><a href="/pricing">Pricing</a><a href="https://cilock.dev">cilock</a><a href="https://pushgate.dev">Pushgate</a><a href="/docs">Docs</a></nav>
+    <nav aria-label="Family"><a href="https://github.com/aflock-ai/cdlock">GitHub</a><a href="https://www.testifysec.com/docs/cdlock">Docs</a><a href="https://www.testifysec.com/docs/cdlock/threat-model">Threat model</a><a href="https://github.com/aflock-ai/cdlock/blob/main/SECURITY.md">Security</a><a href="https://github.com/aflock-ai/cdlock/releases">Releases</a><a href="/pricing">Pricing</a><a href="https://cilock.dev">cilock</a><a href="https://pushgate.dev">Pushgate</a></nav>
   </div>
 </footer>
 </body>

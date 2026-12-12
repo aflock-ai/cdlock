@@ -110,24 +110,28 @@ commit (see https://cdlock.dev/start.md).
 cdlock reads GitHub Actions workflows and refuses the patterns attackers have
 used to steal deploy credentials: actions pinned by tag, `${{ }}` in shell,
 long-lived cloud keys, checkouts and builds beside a deploy credential, deploy
-jobs with no `environment:`. Each refusal has a stable code and the line it is
-on, so you can fix it and run the check again.
+jobs with no `environment:`, deploy jobs on self-hosted runners. Each refusal
+has a stable code and the line it is on, so you can fix it and run the check
+again.
 
-You do the work. Say to your human only the lines marked SAY, plus anything
-that blocks you.
+Start read-only. Run the check and report what it found before you change
+anything, and ask your human before you edit or commit.
 
 ## 1. Install the CLI
 
-    go version
-    go install github.com/aflock-ai/cdlock/cmd/cdlock@latest
+    curl -fsSL https://cdlock.dev/install.sh | sh
     cdlock version
 
-It needs Go 1.27.4 or later. If `go` is missing or older, stop.
-SAY: "cdlock's CLI needs Go 1.27.4 or later. Install it from https://go.dev/dl/ and I'll continue."
+The installer downloads the release binary for this machine and refuses it
+unless its SHA-256 matches the hash pinned in the script. It installs to
+`~/.local/bin` and needs no Go, account or sudo. If `~/.local/bin` is not on
+PATH, run it as `~/.local/bin/cdlock`. Alternatives:
+`brew install aflock-ai/tap/cdlock`, or with Go 1.27.4 or later,
+`go install github.com/aflock-ai/cdlock/cmd/cdlock@latest`.
 
 The CLI makes no network calls. Nothing leaves this machine.
 
-## 2. Run the check
+## 2. Run the check (read-only)
 
     cdlock check -profile github -format json .github/workflows
 
@@ -135,17 +139,20 @@ Exit status: 0 means no refusals, 1 means refusals (listed in `findings`), 2
 means a usage or file error (fix the command, don't treat it as a pass).
 
 Each finding is `{"code", "message", "file", "line"}`. The message says what
-to change. The codes are listed at https://cdlock.dev/llms-full.txt.
+to change. Every code is explained at
+https://www.testifysec.com/docs/cdlock/codes.
 
-If there are no deploy workflows (nothing logs in to a cloud, pushes an image
-or runs a deploy command), there is little for cdlock to do.
-SAY: "cdlock found no deploy workflows here; it checks the workflows that deploy."
+Report to your human: the files checked, and the findings grouped by file and
+code. If no workflow deploys (nothing logs in to a cloud, pushes an image or
+runs a deploy command), say so; cdlock checks the workflows that deploy.
 
-## 3. Fix the refusals
+## 3. Fix the refusals, with your human's go-ahead
 
 Find the example closest to where this repository deploys and read its
 hardened workflow. Each example has the workflow as most teams write it, the
-refusals cdlock gives it, and the same deploy rewritten to pass:
+refusals cdlock gives it, and the same deploy rewritten to pass. The hardened
+files are templates: keep this repository's triggers, targets, paths and
+credentials, and change only what the refusals name.
 
 - Kubernetes: https://cdlock.dev/examples/kubernetes.md
 - GKE: https://cdlock.dev/examples/gke.md
@@ -170,13 +177,14 @@ a deploy job with `environment:` (required reviewers) checks out nothing and
 builds nothing, takes a short-lived OIDC credential, and deploys exactly that
 digest. Actions are pinned to full commit SHAs.
 
-Change one workflow at a time and run the check again after each change.
-Show your human the diff before you commit it.
+Propose the changes as a diff and wait for approval. Change one workflow at a
+time and run the check again after each change.
 
 ## 4. Run the check on every pull request
 
-Add `.github/workflows/cdlock.yml`. It runs the cdlock Action pinned to the
-v0.1.1 release commit, with `attest: "false"`, so nothing leaves the runner:
+With your human's approval, add `.github/workflows/cdlock.yml`. It runs the
+cdlock Action pinned to a release commit, reads the repository and nothing
+else, and with `attest: "false"` sends nothing anywhere:
 
 ```yaml
 name: cdlock
@@ -192,7 +200,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: "false"
-      - uses: aflock-ai/cdlock@34543e2eeb4115cbf66a0f8c6b888d963d891687 # v0.1.1
+      - uses: aflock-ai/cdlock@072e0d96d287321b094b184eea0c2c5ad370e98f # v0.1.2
         with:
           attest: "false"
 ```
@@ -205,11 +213,21 @@ passes. cdlock runs this exact file on its own repository.
 These need decisions from your human; don't set them up unasked.
 
 - Verify: the deploy job's first step proves the artifact's signed build
-  evidence against a signed policy. It needs CI that signs evidence
+  evidence against a signed policy, from the platform or from your own
+  Archivista (`archivista-url`). It needs CI that signs evidence
   (https://cilock.dev) and a policy. Docs: https://www.testifysec.com/docs/cdlock/
 - Trust: `cdlock trust generate -repo OWNER/NAME -environment production -account ID`
-  writes an AWS role trust policy pinned to one repository and environment;
-  `cdlock trust -environment production ROLE.json` lints one.
+  writes an AWS IAM role trust policy pinned to one repository and
+  environment. Repositories created after 2026-07-15 use GitHub's immutable
+  OIDC subjects: add `-owner-id` and `-repo-id`
+  (`gh api repos/OWNER/NAME -q '.owner.id, .id'`). `cdlock trust -environment
+  production ROLE.json` lints one.
+
+## When you finish
+
+Tell your human what you checked, what you changed (with the diffs), what
+still refuses and why, and any GitHub or cloud settings they need to make
+themselves, such as required reviewers on the deploy environment.
 
 ## Rules
 
@@ -369,7 +387,7 @@ jobs:
 
 mistralai, 2026-05: fork code ran under pull_request_target and poisoned a cache; the publish job restored it and its code stole the OIDC token.
 
-Source: no public write-up is linked here yet; the fixture records the pattern.
+Source: https://nesbitt.io/2026/05/25/github-actions-security-in-python-packages.html
 
 Reproduce it (from a clone of https://github.com/aflock-ai/cdlock):
 
@@ -677,25 +695,25 @@ url: "https://cdlock.dev/pricing"
 
 # cdlock pricing
 
-The GitHub Action, the CLI and the in-cluster verifier are open source. Check
-and trust need no account, and the CLI and cluster verifiers read any
-Archivista you run. The Action's verify mode and the gate read the TestifySec
-platform. The TestifySec platform provides the attestations:
-signed, stored evidence for every check, build and deploy.
+The GitHub Action, the CLI and the in-cluster verifier are open source.
+Check and trust need no account and make no network calls. Verify reads any
+Archivista you run, with your own keys (`archivista-url` in the Action,
+`-archivista` on the CLI). The TestifySec platform provides hosted,
+signed evidence.
 
 - **Community**: $0, Apache-2.0. The Action (check, verify, trust, gate), the
   `cdlock` CLI including `trust generate`, `cdlock-verifier` (admission
   webhook or behind Kyverno), every refusal code, the incident suite and the
-  examples. The CLI and cluster verifiers with your own keys and Archivista,
-  kept as long as you keep it.
-- **Developer**: from $8.99 per developer per month, billed monthly. Every
-  cdlock check signed and stored automatically once the repository is
+  examples. Verify with your own keys and Archivista, kept as long as you
+  keep it.
+- **Developer**: $8.99 per developer per month, billed monthly, for 1 to 3
+  developers. cdlock checks signed and stored once the repository is
   enrolled; keyless signing; hosted evidence that verify and the cluster
-  verifier read. Evidence is kept for 7 days: enough to gate deploys, not an
-  audit trail.
-- **Platform**: $59 per user per month, billed annually. Unlimited evidence
-  retention for SOC 2 and other audits; policies approved by named people;
-  the known-malicious package and CISA KEV gate; compliance mapping and read-only auditor seats.
+  verifier read. Evidence is kept for 7 days, long enough to gate a deploy.
+- **Platform**: $59 per user per month, billed annually; a user is a
+  committer in the last 90 days. 14-day free trial, no credit card.
+  Unlimited evidence retention; policies approved by named people;
+  compliance mapping and unlimited free read-only auditor seats.
 - **Enterprise**: custom. Self-hosted platform or single-host appliance,
   air-gapped deployments, your key management and evidence storage, premium
   support with SLAs.
@@ -703,8 +721,9 @@ signed, stored evidence for every check, build and deploy.
 Already on Pushgate? cdlock is included: a Pushgate plan gives you cdlock's
 platform features at the same level.
 
-Is Developer enough for SOC 2? No. A SOC 2 Type II audit looks back over
-months; Developer keeps evidence for 7 days. Audits need Platform.
+SOC 2: a Type II audit looks back over months. Developer keeps hosted
+evidence for 7 days, so use Platform for an audit trail, or your own
+Archivista with the retention you choose.
 
 Full terms: https://www.testifysec.com/pricing
 
@@ -833,7 +852,7 @@ jobs:
       cancel-in-progress: false
     steps:
       - id: verify
-        uses: aflock-ai/cdlock@46e9e3a22268f57462fb6f96e11d54f2a8cfab9e
+        uses: aflock-ai/cdlock@072e0d96d287321b094b184eea0c2c5ad370e98f # v0.1.2
         with:
           mode: verify
           digest: ${{ needs.build.outputs.digest }}
@@ -848,7 +867,7 @@ jobs:
           aws-region: us-east-1
       - id: trust
         name: refuse to deploy if the role's live trust policy was loosened
-        uses: aflock-ai/cdlock@46e9e3a22268f57462fb6f96e11d54f2a8cfab9e
+        uses: aflock-ai/cdlock@072e0d96d287321b094b184eea0c2c5ad370e98f # v0.1.2
         with:
           mode: trust
           role-arn: arn:aws:iam::123456789012:role/deploy-api-production
@@ -1006,7 +1025,7 @@ jobs:
       cancel-in-progress: false
     steps:
       - id: verify
-        uses: aflock-ai/cdlock@46e9e3a22268f57462fb6f96e11d54f2a8cfab9e
+        uses: aflock-ai/cdlock@072e0d96d287321b094b184eea0c2c5ad370e98f # v0.1.2
         with:
           mode: verify
           digest: ${{ needs.build.outputs.digest }}
@@ -1144,7 +1163,7 @@ jobs:
       cancel-in-progress: false
     steps:
       - id: verify
-        uses: aflock-ai/cdlock@46e9e3a22268f57462fb6f96e11d54f2a8cfab9e
+        uses: aflock-ai/cdlock@072e0d96d287321b094b184eea0c2c5ad370e98f # v0.1.2
         with:
           mode: verify
           digest: ${{ needs.build.outputs.digest }}
@@ -1159,7 +1178,7 @@ jobs:
           aws-region: us-east-1
       - id: trust
         name: refuse to deploy if the role's live trust policy was loosened
-        uses: aflock-ai/cdlock@46e9e3a22268f57462fb6f96e11d54f2a8cfab9e
+        uses: aflock-ai/cdlock@072e0d96d287321b094b184eea0c2c5ad370e98f # v0.1.2
         with:
           mode: trust
           role-arn: arn:aws:iam::123456789012:role/deploy-web-production
@@ -1301,7 +1320,7 @@ jobs:
       cancel-in-progress: false
     steps:
       - id: verify
-        uses: aflock-ai/cdlock@46e9e3a22268f57462fb6f96e11d54f2a8cfab9e
+        uses: aflock-ai/cdlock@072e0d96d287321b094b184eea0c2c5ad370e98f # v0.1.2
         with:
           mode: verify
           digest: ${{ needs.build.outputs.digest }}
@@ -1316,7 +1335,7 @@ jobs:
           aws-region: us-east-1
       - id: trust
         name: refuse to deploy if the role's live trust policy was loosened
-        uses: aflock-ai/cdlock@46e9e3a22268f57462fb6f96e11d54f2a8cfab9e
+        uses: aflock-ai/cdlock@072e0d96d287321b094b184eea0c2c5ad370e98f # v0.1.2
         with:
           mode: trust
           role-arn: arn:aws:iam::123456789012:role/deploy-api-production
@@ -1445,7 +1464,7 @@ jobs:
       cancel-in-progress: false
     steps:
       - id: verify
-        uses: aflock-ai/cdlock@46e9e3a22268f57462fb6f96e11d54f2a8cfab9e
+        uses: aflock-ai/cdlock@072e0d96d287321b094b184eea0c2c5ad370e98f # v0.1.2
         with:
           mode: verify
           digest: ${{ needs.build.outputs.digest }}
@@ -1460,7 +1479,7 @@ jobs:
           aws-region: us-east-1
       - id: trust
         name: refuse to deploy if the role's live trust policy was loosened
-        uses: aflock-ai/cdlock@46e9e3a22268f57462fb6f96e11d54f2a8cfab9e
+        uses: aflock-ai/cdlock@072e0d96d287321b094b184eea0c2c5ad370e98f # v0.1.2
         with:
           mode: trust
           role-arn: arn:aws:iam::123456789012:role/deploy-orders-production
@@ -1586,7 +1605,7 @@ jobs:
       cancel-in-progress: false
     steps:
       - id: verify
-        uses: aflock-ai/cdlock@46e9e3a22268f57462fb6f96e11d54f2a8cfab9e
+        uses: aflock-ai/cdlock@072e0d96d287321b094b184eea0c2c5ad370e98f # v0.1.2
         with:
           mode: verify
           digest: ${{ needs.build.outputs.digest }}
@@ -1610,7 +1629,7 @@ jobs:
           aws-region: us-west-2
       - id: trust
         name: refuse to deploy if the role's live trust policy was loosened
-        uses: aflock-ai/cdlock@46e9e3a22268f57462fb6f96e11d54f2a8cfab9e
+        uses: aflock-ai/cdlock@072e0d96d287321b094b184eea0c2c5ad370e98f # v0.1.2
         with:
           mode: trust
           role-arn: arn:aws:iam::123456789012:role/eb-deploy-production
@@ -1740,7 +1759,7 @@ jobs:
       cancel-in-progress: false
     steps:
       - id: verify
-        uses: aflock-ai/cdlock@46e9e3a22268f57462fb6f96e11d54f2a8cfab9e
+        uses: aflock-ai/cdlock@072e0d96d287321b094b184eea0c2c5ad370e98f # v0.1.2
         with:
           mode: verify
           digest: ${{ needs.build.outputs.digest }}
@@ -1764,7 +1783,7 @@ jobs:
           aws-region: us-east-1
       - id: trust
         name: refuse to deploy if the role's live trust policy was loosened
-        uses: aflock-ai/cdlock@46e9e3a22268f57462fb6f96e11d54f2a8cfab9e
+        uses: aflock-ai/cdlock@072e0d96d287321b094b184eea0c2c5ad370e98f # v0.1.2
         with:
           mode: trust
           role-arn: arn:aws:iam::123456789012:role/docs-deploy-production
@@ -1882,7 +1901,7 @@ jobs:
       cancel-in-progress: false
     steps:
       - id: verify
-        uses: aflock-ai/cdlock@46e9e3a22268f57462fb6f96e11d54f2a8cfab9e
+        uses: aflock-ai/cdlock@072e0d96d287321b094b184eea0c2c5ad370e98f # v0.1.2
         with:
           mode: verify
           digest: ${{ needs.build.outputs.digest }}
@@ -2007,7 +2026,7 @@ jobs:
       cancel-in-progress: false
     steps:
       - id: verify
-        uses: aflock-ai/cdlock@46e9e3a22268f57462fb6f96e11d54f2a8cfab9e
+        uses: aflock-ai/cdlock@072e0d96d287321b094b184eea0c2c5ad370e98f # v0.1.2
         with:
           mode: verify
           digest: ${{ needs.build.outputs.digest }}
@@ -2139,7 +2158,7 @@ jobs:
       cancel-in-progress: false
     steps:
       - id: verify
-        uses: aflock-ai/cdlock@46e9e3a22268f57462fb6f96e11d54f2a8cfab9e
+        uses: aflock-ai/cdlock@072e0d96d287321b094b184eea0c2c5ad370e98f # v0.1.2
         with:
           mode: verify
           digest: ${{ needs.build.outputs.digest }}
@@ -2290,7 +2309,7 @@ jobs:
       cancel-in-progress: false
     steps:
       - id: verify
-        uses: aflock-ai/cdlock@46e9e3a22268f57462fb6f96e11d54f2a8cfab9e
+        uses: aflock-ai/cdlock@072e0d96d287321b094b184eea0c2c5ad370e98f # v0.1.2
         with:
           mode: verify
           digest: ${{ needs.build.outputs.digest }}
@@ -2412,7 +2431,7 @@ jobs:
       cancel-in-progress: false
     steps:
       - id: verify
-        uses: aflock-ai/cdlock@46e9e3a22268f57462fb6f96e11d54f2a8cfab9e
+        uses: aflock-ai/cdlock@072e0d96d287321b094b184eea0c2c5ad370e98f # v0.1.2
         with:
           mode: verify
           digest: ${{ needs.build.outputs.digest }}
@@ -2563,7 +2582,7 @@ jobs:
       cancel-in-progress: false
     steps:
       - id: verify
-        uses: aflock-ai/cdlock@46e9e3a22268f57462fb6f96e11d54f2a8cfab9e
+        uses: aflock-ai/cdlock@072e0d96d287321b094b184eea0c2c5ad370e98f # v0.1.2
         with:
           mode: verify
           digest: ${{ needs.build.outputs.digest }}
@@ -2712,7 +2731,7 @@ jobs:
       cancel-in-progress: false
     steps:
       - id: verify
-        uses: aflock-ai/cdlock@46e9e3a22268f57462fb6f96e11d54f2a8cfab9e
+        uses: aflock-ai/cdlock@072e0d96d287321b094b184eea0c2c5ad370e98f # v0.1.2
         with:
           mode: verify
           digest: ${{ needs.build.outputs.digest }}
@@ -2845,7 +2864,7 @@ jobs:
       cancel-in-progress: false
     steps:
       - id: verify
-        uses: aflock-ai/cdlock@46e9e3a22268f57462fb6f96e11d54f2a8cfab9e
+        uses: aflock-ai/cdlock@072e0d96d287321b094b184eea0c2c5ad370e98f # v0.1.2
         with:
           mode: verify
           digest: ${{ needs.build.outputs.digest }}
@@ -2991,7 +3010,7 @@ jobs:
       cancel-in-progress: false
     steps:
       - id: verify
-        uses: aflock-ai/cdlock@46e9e3a22268f57462fb6f96e11d54f2a8cfab9e
+        uses: aflock-ai/cdlock@072e0d96d287321b094b184eea0c2c5ad370e98f # v0.1.2
         with:
           mode: verify
           digest: ${{ needs.build.outputs.digest }}
@@ -3019,7 +3038,7 @@ jobs:
           aws-region: us-east-1
       - id: trust
         name: refuse to deploy if the role's live trust policy was loosened
-        uses: aflock-ai/cdlock@46e9e3a22268f57462fb6f96e11d54f2a8cfab9e
+        uses: aflock-ai/cdlock@072e0d96d287321b094b184eea0c2c5ad370e98f # v0.1.2
         with:
           mode: trust
           role-arn: arn:aws:iam::123456789012:role/terraform-production
@@ -3155,7 +3174,7 @@ jobs:
       cancel-in-progress: false
     steps:
       - id: verify
-        uses: aflock-ai/cdlock@46e9e3a22268f57462fb6f96e11d54f2a8cfab9e
+        uses: aflock-ai/cdlock@072e0d96d287321b094b184eea0c2c5ad370e98f # v0.1.2
         with:
           mode: verify
           digest: ${{ needs.build.outputs.digest }}
