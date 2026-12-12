@@ -1,0 +1,8 @@
+# Copies from testifysec/judge at 054d8d913cf671736833226065e797adbcfe578d; site/README.md says where each comes from.
+# Checked by site/edge/measurement.test.mjs. Re-copy, then update these lines.
+d7771d181cad1deb9a8e207451a97000e4fdd75cf65ccbd22e61cb768fe5091c  site/public/marketing/runtime.mjs
+bdbead086974336f19b7195d003b425692a48771c7c5f365cd2235ee9cccff20  site/public/marketing/model.mjs
+4b7d17c8a1c97e84f6f168bfdcbae5039a336967298c09415fc5948d1ca1c80b  site/public/marketing/consent.mjs
+4b7d17c8a1c97e84f6f168bfdcbae5039a336967298c09415fc5948d1ca1c80b  site/edge/consent.generated.js
+d2b77deab087143054c2c2e6f89e4fa0b634222fada34f429fb880df1d4e978f  site/edge/journey-relay.generated.js
+d2969e01d40b270be978bccc804f705fed4142ffbc0647ca024b323e0f84f1b4  site/edge/schema.sql

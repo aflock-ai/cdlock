@@ -37,6 +37,9 @@ jobs:
       - id: action-pins
         name: every pinned aflock-ai/cdlock commit pins a release
         run: scripts/check-action-pins.sh
+      - id: site-measurement
+        name: cdlock.dev measurement matches its judge copies and its CSP
+        run: node --test site/edge/measurement.test.mjs
       - id: check-job
         name: the job cdlock.dev tells people to add is the one this repository runs
         run: cmp site/agents/cdlock-check-job.yml .github/workflows/cdlock.yml
