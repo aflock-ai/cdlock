@@ -278,7 +278,7 @@ html.dark .ex-code .k { color: #9aaeff; }
 /* footer */
 .site-footer { border-top: 1px solid var(--line); color: var(--muted); font-size: 15px; padding-bottom: env(safe-area-inset-bottom, 0px); }
 .footer-row { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; padding-block: 28px; }
-.site-footer nav { display: flex; gap: 22px; }
+.site-footer nav { display: flex; flex-wrap: wrap; gap: 10px 22px; }
 .site-footer a { text-decoration: none; }
 .site-footer a:hover { color: var(--ink); }
 
