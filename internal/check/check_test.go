@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -186,6 +187,40 @@ func TestPermissionNoneIsNotBroad(t *testing.T) {
 	}
 	if len(got) != 1 || !strings.Contains(got[0], "issues:write") {
 		t.Fatalf("permissions-broad = %q, want only issues:write", got)
+	}
+}
+
+// GitHub's documented Pages deploy: actions/deploy-pages needs pages: write
+// and id-token: write on the deploy job
+// (https://github.com/actions/deploy-pages#security-considerations).
+func TestGitHubPagesDeployPasses(t *testing.T) {
+	src := []byte("on:\n  push:\n    branches: [main]\npermissions:\n  contents: read\njobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5\n        with:\n          persist-credentials: false\n      - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa\n        with:\n          path: _site\n  deploy:\n    needs: build\n    runs-on: ubuntu-latest\n    environment:\n      name: github-pages\n    permissions:\n      pages: write\n      id-token: write\n    steps:\n      - uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e\n")
+	if fs := run("x.yml", src, GitHub); len(fs) != 0 {
+		t.Fatalf("GitHub Pages deploy was refused: %v", fs)
+	}
+}
+
+// pages: write is a deploy scope: a job that is not a deploy job still may not
+// hold it.
+func TestPagesWriteOutsideDeployJobIsBroad(t *testing.T) {
+	src := []byte("on:\n  push:\n    branches: [main]\npermissions:\n  contents: read\njobs:\n  test:\n    runs-on: ubuntu-latest\n    permissions:\n      pages: write\n    steps:\n      - run: make test\n")
+	var got []string
+	for _, f := range run("x.yml", src, GitHub) {
+		if f.Code == "permissions-broad" {
+			got = append(got, f.Message)
+		}
+	}
+	if len(got) != 1 || !strings.Contains(got[0], "pages:write") {
+		t.Fatalf("permissions-broad = %q, want pages:write refused outside a deploy job", got)
+	}
+}
+
+// actions/deploy-pages deploys: a job that calls it is a deploy job even
+// without environment:, so the deploy-job rules apply to it.
+func TestDeployPagesIsADeployAction(t *testing.T) {
+	src := []byte("on:\n  push:\n    branches: [main]\npermissions:\n  contents: read\njobs:\n  deploy:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5\n        with:\n          persist-credentials: false\n      - uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e\n")
+	if !slices.Contains(codes(run("x.yml", src, GitHub)), "deploy-checkout") {
+		t.Fatalf("a job calling actions/deploy-pages was not treated as a deploy job: %v", codes(run("x.yml", src, GitHub)))
 	}
 }
 
