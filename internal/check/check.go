@@ -47,7 +47,11 @@ var (
 		"google-github-actions/get-gke-credentials", "azure/login", "azure/webapps-deploy", "azure/container-apps-deploy-action",
 		"azure/k8s-deploy", "azure/k8s-set-context", "cloudflare/wrangler-action", "einaregilsson/beanstalk-deploy",
 		"akhileshns/heroku-deploy", "superfly/flyctl-actions", "amondnet/vercel-action", "appleboy/ssh-action", "appleboy/scp-action"}
-	deployRunRe  = regexp.MustCompile(`(?m)\b(kubectl\s+(apply|set\s+image|rollout\s+restart)|helm\s+(upgrade|install)\b|aws\s+(ecs\s+update-service|lambda\s+update-function-code|s3\s+sync|elasticbeanstalk\s+update-environment|cloudformation\s+deploy)|gcloud\s+(run\s+deploy|app\s+deploy)|az\s+(webapp|containerapp)\s+(update|deploy|create|config)|wrangler\s+deploy|terraform\s+apply|flyctl\s+deploy|fly\s+deploy|vercel\s+deploy|heroku\s+container:release|git\s+push\s+heroku)`)
+	// deployFlags: the flags a tool takes before its subcommand on the same
+	// line (-n prod, --namespace=prod, --context "prod east", -chdir=infra,
+	// --insecure), so kubectl -n prod apply deploys as kubectl apply does.
+	deployFlags  = `(?:[ \t]+-{1,2}[\w.-]+(?:=(?:"[^"\n]*"|'[^'\n]*'|\S+)|[ \t]+(?:"[^"\n]*"|'[^'\n]*'|[^\s-]\S*))?)*`
+	deployRunRe  = regexp.MustCompile(`(?m)\b(kubectl` + deployFlags + `\s+(apply|set\s+image|rollout\s+restart)|helm` + deployFlags + `\s+(upgrade|install)\b|aws` + deployFlags + `\s+(ecs\s+update-service|lambda\s+update-function-code|s3\s+sync|elasticbeanstalk\s+update-environment|cloudformation\s+deploy)|gcloud` + deployFlags + `\s+(run\s+deploy|app\s+deploy)|az` + deployFlags + `\s+(webapp|containerapp)\s+(update|deploy|create|config)|wrangler` + deployFlags + `\s+deploy|terraform` + deployFlags + `\s+apply|flyctl` + deployFlags + `\s+deploy|fly` + deployFlags + `\s+deploy|vercel` + deployFlags + `\s+deploy|heroku` + deployFlags + `\s+container:release|git` + deployFlags + `\s+push\s+heroku)`)
 	staticKeyEnv = regexp.MustCompile(`(?i)(ACCESS_KEY_ID|SECRET_ACCESS_KEY|SERVICE_ACCOUNT_KEY|GOOGLE_CREDENTIALS|CLIENT_SECRET|AZURE_CREDENTIALS)`)
 )
 

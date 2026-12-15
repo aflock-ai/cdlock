@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 
@@ -159,6 +160,43 @@ func TestDeployWithoutEnvironment(t *testing.T) {
 	plain := []byte("on:\n  push:\n    branches: [main]\npermissions:\n  contents: read\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - run: make test\n")
 	if fs := run("x.yml", plain, GitHub); len(fs) != 0 {
 		t.Fatalf("a job that deploys nothing was refused: %v", fs)
+	}
+}
+
+// A deploy command with flags before its subcommand deploys as the plain
+// spelling does; a read with the same flags deploys nothing (#31).
+func TestDeployCommandWithFlagsFirst(t *testing.T) {
+	for _, c := range []struct {
+		cmd    string
+		deploy bool
+	}{
+		{"kubectl apply -f k8s/", true},
+		{"kubectl -n prod apply -f k8s/", true},
+		{"kubectl --namespace prod apply -f k8s/", true},
+		{"kubectl --namespace=prod apply -f k8s/", true},
+		{"kubectl --context prod -n api apply -f k8s/", true},
+		{"kubectl --context \"prod east\" apply -f k8s/", true},
+		{"KUBECONFIG=kubeconfig kubectl --namespace prod apply -f k8s/", true},
+		{"helm -n prod upgrade --install api ./chart", true},
+		{"aws --region us-east-1 ecs update-service --cluster c --service s", true},
+		{"gcloud --project p run deploy api --image x", true},
+		{"terraform -chdir=infra apply -auto-approve", true},
+		{"az --subscription s webapp deploy --name api", true},
+		{"git -C site push heroku main", true},
+		{"kubectl get pods", false},
+		{"kubectl -n prod get pods", false},
+		{"kubectl --namespace prod diff -f k8s/", false},
+		{"helm -n prod template api ./chart", false},
+		{"terraform -chdir=infra plan", false},
+		{"aws --region us-east-1 s3 ls", false},
+		{"echo kubectl", false},
+		{"kubectl -n\nprod apply -f k8s/", false},
+	} {
+		src := []byte("on:\n  push:\n    branches: [main]\npermissions:\n  contents: read\njobs:\n  ship:\n    runs-on: ubuntu-latest\n    steps:\n      - run: " + c.cmd + "\n")
+		got := slices.Contains(diag.Codes(run("x.yml", src, GitHub)), "deploy-no-environment")
+		if got != c.deploy {
+			t.Errorf("%q: seen as a deploy = %v, want %v", c.cmd, got, c.deploy)
+		}
 	}
 }
 
