@@ -55,9 +55,31 @@ jobs:
           git diff --exit-code release/release-policy.body.json
           sh -n scripts/verify-release.sh
       - id: pinned
-        name: this runner reproduces the pinned release sha256s
+        name: a new release pin reproduces from this tree
         run: |
-          if [ -n "$(jq -r '.version // ""' shim/release.json)" ]; then
+          version=$(jq -r '.version // ""' shim/release.json)
+          if [ -z "$version" ]; then exit 0; fi
+          # The pin is checked when it changes: a release pull request pins a
+          # version whose tag does not exist yet, and this tree must build
+          # exactly those sha256s. A pin whose tag exists was checked when it
+          # was made, and the release workflow checks it again at the tag;
+          # here it only must not drift, because the Action reads it.
+          # ls-remote exits 2 when the tag does not exist; any other failure
+          # (network, rate limit) stops here instead of looking like a new pin.
+          rc=0
+          git ls-remote --exit-code --tags origin "refs/tags/$version" >/dev/null || rc=$?
+          if [ "$rc" -ne 0 ] && [ "$rc" -ne 2 ]; then
+            echo "::error::could not look up tag $version (git ls-remote exit $rc)"
+            exit "$rc"
+          fi
+          if [ "$rc" -eq 0 ]; then
+            git fetch --no-tags --depth 1 origin "refs/tags/$version:refs/tags/$version"
+            if ! git show "refs/tags/$version:shim/release.json" | cmp -s - shim/release.json; then
+              echo "::error::shim/release.json differs from the one at tag $version"
+              exit 1
+            fi
+            echo "shim/release.json pins $version, unchanged since its tag; nothing new to reproduce"
+          else
             scripts/release.sh verify
             mv dist dist-pinned
           fi
