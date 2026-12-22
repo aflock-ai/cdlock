@@ -64,7 +64,16 @@ jobs:
           # exactly those sha256s. A pin whose tag exists was checked when it
           # was made, and the release workflow checks it again at the tag;
           # here it only must not drift, because the Action reads it.
-          if git fetch --no-tags --depth 1 origin "refs/tags/$version:refs/tags/$version"; then
+          # ls-remote exits 2 when the tag does not exist; any other failure
+          # (network, rate limit) stops here instead of looking like a new pin.
+          rc=0
+          git ls-remote --exit-code --tags origin "refs/tags/$version" >/dev/null || rc=$?
+          if [ "$rc" -ne 0 ] && [ "$rc" -ne 2 ]; then
+            echo "::error::could not look up tag $version (git ls-remote exit $rc)"
+            exit "$rc"
+          fi
+          if [ "$rc" -eq 0 ]; then
+            git fetch --no-tags --depth 1 origin "refs/tags/$version:refs/tags/$version"
             if ! git show "refs/tags/$version:shim/release.json" | cmp -s - shim/release.json; then
               echo "::error::shim/release.json differs from the one at tag $version"
               exit 1
