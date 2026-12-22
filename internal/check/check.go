@@ -46,7 +46,8 @@ var (
 		"google-github-actions/auth", "google-github-actions/deploy-cloudrun", "google-github-actions/deploy-appengine",
 		"google-github-actions/get-gke-credentials", "azure/login", "azure/webapps-deploy", "azure/container-apps-deploy-action",
 		"azure/k8s-deploy", "azure/k8s-set-context", "cloudflare/wrangler-action", "einaregilsson/beanstalk-deploy",
-		"akhileshns/heroku-deploy", "superfly/flyctl-actions", "amondnet/vercel-action", "appleboy/ssh-action", "appleboy/scp-action"}
+		"akhileshns/heroku-deploy", "superfly/flyctl-actions", "amondnet/vercel-action", "appleboy/ssh-action", "appleboy/scp-action",
+		"actions/deploy-pages"}
 	deployRunRe  = regexp.MustCompile(`(?m)\b(kubectl\s+(apply|set\s+image|rollout\s+restart)|helm\s+(upgrade|install)\b|aws\s+(ecs\s+update-service|lambda\s+update-function-code|s3\s+sync|elasticbeanstalk\s+update-environment|cloudformation\s+deploy)|gcloud\s+(run\s+deploy|app\s+deploy)|az\s+(webapp|containerapp)\s+(update|deploy|create|config)|wrangler\s+deploy|terraform\s+apply|flyctl\s+deploy|fly\s+deploy|vercel\s+deploy|heroku\s+container:release|git\s+push\s+heroku)`)
 	staticKeyEnv = regexp.MustCompile(`(?i)(ACCESS_KEY_ID|SECRET_ACCESS_KEY|SERVICE_ACCOUNT_KEY|GOOGLE_CREDENTIALS|CLIENT_SECRET|AZURE_CREDENTIALS)`)
 )
@@ -216,6 +217,7 @@ func (c *checker) perms(set, empty bool, grants []string, line int, deployJob, t
 		if deployJob {
 			allowed["deployments:write"] = true
 			allowed["contents:write"] = true // publishing a release is a deploy
+			allowed["pages:write"] = true    // actions/deploy-pages needs it on the deploy job
 		}
 	}
 	for _, g := range grants {
